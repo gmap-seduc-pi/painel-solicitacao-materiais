@@ -1,0 +1,24 @@
+services:
+  ai-memory:
+    image: akitaonrails/ai-memory:latest
+    container_name: ai-memory-painel-gmap
+    restart: unless-stopped
+    command:
+      - serve
+      - --transport
+      - http
+      - --bind
+      - 0.0.0.0:49374
+      - --enable-web
+    environment:
+      AI_MEMORY_DATA_DIR: /data
+      AI_MEMORY_ALLOWED_HOSTS: localhost,127.0.0.1,::1,host.docker.internal
+      AI_MEMORY_IN_CONTAINER: "1"
+    ports:
+      - 127.0.0.1:49375:49374
+    volumes:
+      - ai-memory-painel-gmap-data:/data
+
+volumes:
+  ai-memory-painel-gmap-data:
+    name: ai-memory-painel-gmap-data
