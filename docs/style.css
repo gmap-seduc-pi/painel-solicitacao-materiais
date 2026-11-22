@@ -1,0 +1,88 @@
+:root {
+  --bg: #f3f5f8;
+  --card: #ffffff;
+  --ink: #231f20;
+  --muted: #5c6670;
+  --line: #dce1e7;
+  --brand: #034ea2;
+  --soft: #e8f0fa;
+  --ok: #007932;
+  --yellow: #fdb913;
+  --red: #ef4123;
+  --shadow: 0 12px 30px rgba(35, 31, 32, 0.07);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Montserrat, "Segoe UI", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+button, a { font: inherit; }
+a { color: inherit; }
+
+.topbar {
+  align-items: center;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 0 clamp(20px, 5vw, 72px);
+}
+
+.brand { align-items: center; display: inline-flex; gap: 12px; text-decoration: none; }
+.brand-mark { color: var(--brand); font-size: 1.2rem; font-weight: 800; letter-spacing: -0.04em; }
+.brand-name { border-left: 1px solid var(--line); color: var(--muted); padding-left: 12px; }
+.environment-badge, .notice-status { color: var(--brand); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.environment-badge { background: var(--soft); border-radius: 999px; padding: 6px 12px; }
+
+.page-shell { margin: 0 auto; max-width: 1280px; padding: 56px clamp(20px, 5vw, 72px) 32px; }
+.page-heading, .section-heading { align-items: flex-end; display: flex; gap: 24px; justify-content: space-between; }
+.page-heading { margin-bottom: 36px; }
+.eyebrow { color: var(--brand); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; margin: 0 0 8px; text-transform: uppercase; }
+h1, h2, h3 { line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -0.04em; }
+h2 { font-size: clamp(1.35rem, 2vw, 1.8rem); }
+h3 { font-size: 1rem; margin-top: 14px; }
+.lead { color: var(--muted); font-size: 1.05rem; margin: 14px 0 0; max-width: 680px; }
+.button { border: 0; border-radius: 8px; cursor: not-allowed; font-weight: 700; padding: 12px 18px; }
+.button-primary { background: var(--brand); color: #fff; opacity: 0.48; }
+
+.notice, .content-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.notice { align-items: flex-start; display: flex; gap: 16px; margin-bottom: 48px; padding: 22px 24px; }
+.notice-icon { align-items: center; background: var(--soft); border-radius: 50%; color: var(--brand); display: flex; flex: 0 0 32px; font-weight: 800; height: 32px; justify-content: center; }
+.notice h2 { font-size: 1rem; }
+.notice p { color: var(--muted); margin: 6px 0 0; }
+.notice .notice-status { color: var(--brand); margin-top: 12px; }
+.muted-label, .kpi-card small { color: var(--muted); font-size: 0.82rem; }
+
+.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); margin-top: 18px; }
+.kpi-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 132px; padding: 20px; }
+.kpi-card > span { color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+.kpi-card strong { color: var(--brand); font-size: 2.1rem; letter-spacing: -0.05em; margin-top: auto; }
+.kpi-card small { margin-top: 2px; }
+.content-card { margin-top: 48px; padding: 28px; }
+.next-grid { display: grid; gap: 24px; grid-template-columns: repeat(3, 1fr); margin-top: 28px; }
+.next-grid > div { border-top: 2px solid var(--brand); padding-top: 16px; }
+.step-number { color: var(--brand); font-size: 0.8rem; font-weight: 800; }
+.next-grid p { color: var(--muted); font-size: 0.92rem; margin: 8px 0 0; }
+.footer { color: var(--muted); font-size: 0.78rem; padding: 0 clamp(20px, 5vw, 72px) 32px; text-align: center; }
+
+@media (max-width: 800px) {
+  .page-heading, .section-heading { align-items: flex-start; flex-direction: column; }
+  .page-heading .button { width: 100%; }
+  .kpi-grid, .next-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .topbar { min-height: 64px; }
+  .brand-name { display: none; }
+  .page-shell { padding-top: 36px; }
+  .kpi-grid, .next-grid { grid-template-columns: 1fr; }
+  .notice { padding: 18px; }
+}

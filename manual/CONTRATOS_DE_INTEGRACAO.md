@@ -16,6 +16,21 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
 
+## Atualização pela SPEC v1.2
+
+A SPEC `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` passa a prevalecer sobre a v1.1 exclusivamente em modelagem, persistência e localização dos bancos. A implementação local foi preparada com a migration [`supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql`](../supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql), ainda não executada.
+
+O Excel `Base Modelo Solicitações GMAP.xlsx` não foi localizado em `C:\DevFelipeGMAP` nesta etapa. Os números e mapeamentos quantitativos descritos pela SPEC v1.2 foram tratados como evidência documental fornecida, não como uma nova leitura independente do arquivo. O nome do Excel está protegido no `.gitignore`; ele não deve ser movido para o Git nem importado no Supabase.
+
+Decisões incorporadas:
+
+- somente `public.ps_solicitacoes` e `public.ps_itens_solicitacao` podem ser criadas;
+- referências a entidades, materiais e usuários permanecem `TEXT` lógicas até confirmar os projetos e contratos externos;
+- a única FK SQL é `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id`;
+- localizadores, provas visuais e histórico permanecem em JSONB nas duas tabelas;
+- RLS permanece habilitada e sem policies permissivas até validar Auth/RBAC entre projetos;
+- o Supabase de Felipe não será modificado.
+
 ## Referência arquitetural
 
 O repositório público [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) é referência de organização e infraestrutura: site em `docs/` com HTML/CSS/JavaScript puros, Supabase com PostgreSQL/RLS/Storage, migrations versionadas, scripts administrativos, manual e changelog.
