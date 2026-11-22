@@ -6,7 +6,7 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 | Área | Estado | Evidência atual |
 |---|---|---|
-| Projeto Supabase | Pendente de identificação | O projeto foi criado; URL, project ref e ambiente ainda não foram registrados neste repositório. |
+| Projeto Supabase | Identificado | Fonte única: `kwxdctyrxfkpgmkigrao` (`https://kwxdctyrxfkpgmkigrao.supabase.co`). |
 | `auth.users` | Não verificado | Depende da inspeção do projeto Supabase operacional. |
 | `public.entidades` | Não verificado | A especificação exige reutilização, mas a estrutura e as policies reais ainda não foram consultadas. |
 | `public.perfis` | Não verificado | É necessário confirmar colunas de perfil, situação, bloqueio e o trigger de novos usuários. |
@@ -16,20 +16,32 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
 
-## Projetos Supabase identificados
+## Guardrail de escrita
 
-Os project refs informados confirmam dois projetos PostgreSQL distintos:
+Mesmo com a centralização dos projetos no Supabase de Felipe, os agentes deste repositório têm autorização de escrita somente para:
+
+- `public.ps_solicitacoes`;
+- `public.ps_itens_solicitacao`.
+
+O domínio de O.S. e os cadastros compartilhados de usuários, perfis, entidades e materiais permanecem somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada pelo responsável diretamente ao Felipe e executada manualmente pelo responsável. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar a exceção.
+
+## Projetos Supabase identificados e decisão de fonte única
+
+Os project refs informados identificaram dois projetos, mas a decisão atual utiliza somente o projeto de Felipe:
 
 | Projeto | Project ref | URL |
 |---|---|---|
-| Painel O.S. / Felipe | `kwxdctyrxfkpgmkigrao` | `https://kwxdctyrxfkpgmkigrao.supabase.co` |
-| Painel de Solicitações | `yalowuzaeppcthxdvjgv` | `https://yalowuzaeppcthxdvjgv.supabase.co` |
+| Painel O.S. / Felipe — fonte única ativa | `kwxdctyrxfkpgmkigrao` | `https://kwxdctyrxfkpgmkigrao.supabase.co` |
+| Painel de Solicitações — excluído do escopo | `yalowuzaeppcthxdvjgv` | Não acessar, configurar ou migrar |
+
+A decisão atual é utilizar exclusivamente o projeto de Felipe para o Painel O.S., os cadastros mestres e o domínio de Solicitações. O segundo projeto não faz parte da implementação.
 
 Consequências:
 
 - `entidade_ref`, `material_ref` e referências de usuários permanecem identificadores lógicos `TEXT`;
 - não haverá `FOREIGN KEY` entre os projetos;
-- o Supabase de Felipe será consultado somente por integração autorizada e somente leitura;
+- o Supabase de Felipe será a fonte única, com escrita limitada às duas tabelas do domínio de Solicitações;
+- o projeto `yalowuzaeppcthxdvjgv` não deve ser acessado por agentes;
 - a autorização GitHub informada para a integração Supabase não comprova, sozinha, os contratos de schema, RLS, Auth ou a fonte das ilhas N1/N2/N3;
 - nenhuma chave secreta foi adicionada ao repositório; o `.env.local` contém apenas refs e URLs e está ignorado pelo Git.
 

@@ -6,7 +6,9 @@
 -- Escopo deliberadamente limitado a duas tabelas locais:
 --   public.ps_solicitacoes
 --   public.ps_itens_solicitacao
--- Entidades, materiais, usuários e perfis são referências externas TEXT.
+-- O projeto Supabase de Felipe é a fonte única. Entidades, materiais, usuários
+-- e perfis existentes são somente leitura e permanecem referências externas TEXT.
+-- O projeto yalowuzaeppcthxdvjgv está fora do escopo e não deve ser acessado.
 
 BEGIN;
 
@@ -103,7 +105,7 @@ CREATE INDEX ps_itens_solicitacao_pai_idx
 CREATE INDEX ps_itens_solicitacao_material_idx
     ON public.ps_itens_solicitacao(material_ref);
 
--- RLS fechada por padrão. Policies só entram após validar Auth/RBAC cross-project.
+-- RLS fechada por padrão. Policies só entram após validar Auth/RBAC no projeto único.
 ALTER TABLE public.ps_solicitacoes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ps_itens_solicitacao ENABLE ROW LEVEL SECURITY;
 

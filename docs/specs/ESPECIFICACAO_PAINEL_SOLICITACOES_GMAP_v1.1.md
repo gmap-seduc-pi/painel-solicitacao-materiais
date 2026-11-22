@@ -1,5 +1,7 @@
 # PAINEL DE SOLICITAÇÕES — GMAP / SEDUC-PI
 
+> **GUARDRAIL DE AUTORIZAÇÃO:** agentes deste projeto podem escrever somente no domínio de Solicitações de Materiais. O domínio de O.S. e os cadastros compartilhados de usuários, perfis, entidades e materiais, originalmente mantidos no projeto de O.S., são somente leitura para agentes. Exceções dependem de autorização direta do Felipe ao responsável e devem ser executadas manualmente pelo responsável, não pelo agente.
+
 **Especificação funcional, arquitetural e de integração**  
 **Versão:** 1.1 (resolução dos quatro conflitos; demais especificações preservadas)  
 **Data de referência:** 19/11/2026  
