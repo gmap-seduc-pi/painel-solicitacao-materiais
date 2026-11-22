@@ -16,6 +16,23 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
 
+## Projetos Supabase identificados
+
+Os project refs informados confirmam dois projetos PostgreSQL distintos:
+
+| Projeto | Project ref | URL |
+|---|---|---|
+| Painel O.S. / Felipe | `kwxdctyrxfkpgmkigrao` | `https://kwxdctyrxfkpgmkigrao.supabase.co` |
+| Painel de Solicitações | `yalowuzaeppcthxdvjgv` | `https://yalowuzaeppcthxdvjgv.supabase.co` |
+
+Consequências:
+
+- `entidade_ref`, `material_ref` e referências de usuários permanecem identificadores lógicos `TEXT`;
+- não haverá `FOREIGN KEY` entre os projetos;
+- o Supabase de Felipe será consultado somente por integração autorizada e somente leitura;
+- a autorização GitHub informada para a integração Supabase não comprova, sozinha, os contratos de schema, RLS, Auth ou a fonte das ilhas N1/N2/N3;
+- nenhuma chave secreta foi adicionada ao repositório; o `.env.local` contém apenas refs e URLs e está ignorado pelo Git.
+
 ## Atualização pela SPEC v1.2
 
 A SPEC `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` passa a prevalecer sobre a v1.1 exclusivamente em modelagem, persistência e localização dos bancos. A implementação local foi preparada com a migration [`supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql`](../supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql), ainda não executada.
