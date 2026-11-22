@@ -1,0 +1,67 @@
+# Contratos de integração — Slice 0
+
+Este documento registra o diagnóstico do contrato entre o Painel de Solicitações e o Supabase compartilhado com o Painel O.S. de Climatização.
+
+## Estado do diagnóstico
+
+| Área | Estado | Evidência atual |
+|---|---|---|
+| Projeto Supabase | Pendente de identificação | O projeto foi criado; URL, project ref e ambiente ainda não foram registrados neste repositório. |
+| `auth.users` | Não verificado | Depende da inspeção do projeto Supabase operacional. |
+| `public.entidades` | Não verificado | A especificação exige reutilização, mas a estrutura e as policies reais ainda não foram consultadas. |
+| `public.perfis` | Não verificado | É necessário confirmar colunas de perfil, situação, bloqueio e o trigger de novos usuários. |
+| RLS e policies | Não verificado | Nenhuma policy deve ser presumida a partir da documentação do projeto de referência. |
+| Catálogo de materiais | Bloqueante | Ainda não foi confirmada a tabela canônica, sua PK, unidade, atividade e origem autoritativa. |
+| Storage | Não verificado | É necessário confirmar buckets, privacidade e policies antes de definir anexos. |
+
+O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
+
+## Referência arquitetural
+
+O repositório público [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) é referência de organização e infraestrutura: site em `docs/` com HTML/CSS/JavaScript puros, Supabase com PostgreSQL/RLS/Storage, migrations versionadas, scripts administrativos, manual e changelog.
+
+Esses padrões serão adaptados ao novo bounded context. Regras de negócio de O.S., tabelas de contratos, medição, glosa ou faturamento não serão copiadas para Solicitações.
+
+## Inventário necessário
+
+O script [`supabase/scripts/diagnostico_integracao.sql`](../supabase/scripts/diagnostico_integracao.sql) contém consultas somente leitura para executar no SQL Editor do projeto correto. O resultado deve ser salvo fora do Git ou resumido neste documento sem dados operacionais ou credenciais.
+
+O inventário precisa confirmar:
+
+1. projeto, ambiente e versão do PostgreSQL;
+2. tabelas, views, colunas e tipos efetivos no schema `public`;
+3. PKs, FKs, checks e índices de `public.entidades`, `public.perfis` e candidatos a catálogo;
+4. RLS, policies e escopo de leitura das entidades;
+5. funções e triggers relacionados a `novo_usuario`, perfil, gestão e equipe;
+6. buckets e policies do Storage;
+7. existência de `public.materiais`, `public.material`, views ou outro catálogo institucional;
+8. diferença semântica entre qualquer catálogo encontrado e `public.contrato_itens`.
+
+## Acesso e segurança
+
+- A URL do projeto e a chave pública `anon` só serão necessárias quando o frontend precisar conectar ao Supabase para testes locais.
+- A chave `service_role` não deve ser enviada no chat, gravada no Git ou colocada em `docs/config.js`.
+- Para o inventário administrativo, usar o SQL Editor, Supabase CLI autenticado ou uma conexão temporária autorizada; registrar apenas resultados técnicos necessários.
+- Se for criado um arquivo local de configuração, ele deve permanecer ignorado pelo Git e conter somente valores de desenvolvimento autorizados.
+
+## Gate de saída do Slice 0
+
+O Slice 0 só pode ser encerrado quando houver evidência suficiente para:
+
+- identificar o projeto Supabase e o ambiente alvo;
+- confirmar o contrato real de `public.entidades` e `public.perfis`;
+- verificar as policies que atendem os papéis compartilhados;
+- identificar o catálogo canônico de materiais ou registrar formalmente que ele ainda não existe;
+- definir os tipos reais de todas as futuras FKs;
+- documentar riscos, responsável pela validação e plano de rollback;
+- demonstrar que nenhuma alteração amplia as permissões do Painel O.S.
+
+Até esse gate, o próximo incremento deve permanecer em diagnóstico e documentação. Não criar catálogo fictício, não criar migration de domínio e não alterar tabelas do Painel O.S.
+
+## Pendências
+
+- [ ] Registrar project ref, URL e ambiente do Supabase.
+- [ ] Executar o diagnóstico somente leitura no projeto correto.
+- [ ] Comparar os resultados com os contratos descritos na especificação.
+- [ ] Obter a definição aprovada do catálogo de materiais.
+- [ ] Registrar divergências e decisões com evidência.
