@@ -578,6 +578,21 @@ Plano futuro:
 
 Cada slice deve entregar migrações incrementais, critérios de aceite, testes positivos e negativos por papel, nota de reversão e atualização de changelog. Não começar o próximo slice se o anterior comprometer permissões do Painel O.S.
 
+### 16.1 Registro obrigatório no ai-memory
+
+Cada alteração realizada no projeto deve ser registrada no serviço `ai-memory-painel-gmap`, para apoiar a continuidade do desenvolvimento e preservar o contexto técnico entre incrementos. O registro deve ser feito junto da entrega da alteração e conter, no mínimo:
+
+- objetivo e escopo do incremento;
+- arquivos criados ou alterados;
+- decisões técnicas e regras de negócio consideradas;
+- validações executadas e seus resultados;
+- riscos, pendências e próximo passo;
+- referência ao commit Git correspondente, quando houver.
+
+O registro no ai-memory complementa o histórico Git e não o substitui. Cada incremento deve manter a separação entre código versionado, estado do repositório e memória de apoio. Quando não houver commit Git por decisão do responsável pelo repositório, registrar explicitamente essa situação e o estado de validação no ai-memory.
+
+Ao finalizar cada demanda isolada, o desenvolvimento deve ser interrompido para revisão do responsável e decisão sobre o commit Git. O agente não deve criar o commit automaticamente sem autorização explícita; depois do commit, o próximo incremento só começa com o estado do repositório conferido.
+
 ## 17. Registro de decisões e pendências
 
 ### Decisões adotadas nesta proposta
