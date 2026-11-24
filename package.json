@@ -1,0 +1,13 @@
+{
+  "name": "painel-solicitacao-materiais",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/domain.test.mjs",
+    "supabase": "supabase"
+  },
+  "devDependencies": {
+    "supabase": "^3.3.0"
+  }
+}

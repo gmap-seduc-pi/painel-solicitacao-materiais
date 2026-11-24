@@ -2,3 +2,5 @@
 Base Modelo Solicitações GMAP.xlsx
 docs/config.js
 .env.local
+node_modules/
+supabase/.temp/
