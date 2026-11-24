@@ -109,6 +109,11 @@ CREATE INDEX ps_itens_solicitacao_material_idx
 ALTER TABLE public.ps_solicitacoes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ps_itens_solicitacao ENABLE ROW LEVEL SECURITY;
 
+-- Fechamento explícito para os papéis de cliente enquanto o RBAC de Solicitações
+-- não estiver definido. O service_role/admin continua fora deste escopo.
+REVOKE ALL ON TABLE public.ps_solicitacoes FROM anon, authenticated;
+REVOKE ALL ON TABLE public.ps_itens_solicitacao FROM anon, authenticated;
+
 -- Não definir policies permissivas nem conceder acesso ao papel anon/authenticated.
 -- Não realizar INSERT/UPDATE direto no navegador. RPC/gateway, validação de
 -- transições, integridade dos JSONB e auditoria ficam para slices seguintes.

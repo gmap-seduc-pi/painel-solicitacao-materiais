@@ -7,12 +7,12 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 | Área | Estado | Evidência atual |
 |---|---|---|
 | Projeto Supabase | Identificado | Fonte única: `kwxdctyrxfkpgmkigrao` (`https://kwxdctyrxfkpgmkigrao.supabase.co`). |
-| `auth.users` | Não verificado | Depende da inspeção do projeto Supabase operacional. |
-| `public.entidades` | Não verificado | A especificação exige reutilização, mas a estrutura e as policies reais ainda não foram consultadas. |
-| `public.perfis` | Não verificado | É necessário confirmar colunas de perfil, situação, bloqueio e o trigger de novos usuários. |
-| RLS e policies | Não verificado | Nenhuma policy deve ser presumida a partir da documentação do projeto de referência. |
-| Catálogo de materiais | Bloqueante | Ainda não foi confirmada a tabela canônica, sua PK, unidade, atividade e origem autoritativa. |
-| Storage | Não verificado | É necessário confirmar buckets, privacidade e policies antes de definir anexos. |
+| `auth.users` | Confirmado | `public.perfis.user_id` é `UUID` e referencia `auth.users(id)`; trigger `ao_criar_usuario` chama `public.novo_usuario()`. |
+| `public.entidades` | Confirmado | `id TEXT` é PK; `tipo` é limitado a `escola`/`outra`; há policy `ent_leitura` para usuário com perfil. |
+| `public.perfis` | Confirmado | `user_id UUID` é PK/FK de `auth.users`; perfis permitidos: `gmap`, `tecnico`, `consultivo`, `empresa`; `situacao` e `ativo` existem. |
+| RLS e policies | Confirmado | Todas as tabelas públicas existentes consultadas têm RLS habilitada; policies do O.S. permanecem intocadas. |
+| Catálogo de materiais | Bloqueante confirmado | Não existe `public.materiais` nem tabela genérica equivalente; `public.contrato_itens` é contratual, com `id BIGINT`, e não será reutilizada. |
+| Storage | Confirmado | Existe apenas bucket privado `os-assinadas`, PDF até 10 MiB; não reutilizar para provas de Solicitações. |
 
 O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
 
@@ -24,6 +24,23 @@ Mesmo com a centralização dos projetos no Supabase de Felipe, os agentes deste
 - `public.ps_itens_solicitacao`.
 
 O domínio de O.S. e os cadastros compartilhados de usuários, perfis, entidades e materiais permanecem somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada pelo responsável diretamente ao Felipe e executada manualmente pelo responsável. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar a exceção.
+
+## Evidência do diagnóstico remoto
+
+Executado em 24/11/2026 com `npx supabase db query --remote --read-only` no projeto `kwxdctyrxfkpgmkigrao`, sem alteração de dados ou schema:
+
+- PostgreSQL `17.11`; `gen_random_uuid()` disponível.
+- Não existem tabelas `public.ps_*`.
+- `public.entidades` tem PK `id TEXT` e check `tipo IN ('escola','outra')`.
+- `public.perfis` tem PK/FK `user_id UUID`, check de perfil (`gmap`, `tecnico`, `consultivo`, `empresa`) e situação (`pendente`, `aprovado`, `recusado`, `bloqueado`).
+- `auth.users` possui trigger `ao_criar_usuario`, que executa `public.novo_usuario()` e insere perfil inicialmente `pendente`.
+- `public.eh_equipe()` e `public.eh_gestao()` consideram o perfil-base ativo, mas não existe evidência de atribuição individual N1/N2/N3.
+- `public.entidades` e `public.perfis` possuem leitura protegida por RLS/policies existentes; nenhuma policy foi modificada.
+- O projeto possui somente o bucket privado `os-assinadas` para PDFs do O.S.
+
+### Consequência para a migration
+
+A `ps_001` continua sem FKs para os cadastros mestres e usa referências `TEXT`, embora os tipos de entidade e usuário já tenham sido observados. Isso preserva o guardrail e evita acoplamento antes de definir a autorização das ilhas. A migration foi reforçada com `REVOKE ALL` para `anon` e `authenticated` nas duas tabelas novas, mantendo RLS fechada até o próximo slice de RBAC.
 
 ## Projetos Supabase identificados e decisão de fonte única
 
