@@ -10,6 +10,7 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 | `auth.users` | Confirmado | `public.perfis.user_id` é `UUID` e referencia `auth.users(id)`; trigger `ao_criar_usuario` chama `public.novo_usuario()`. |
 | `public.entidades` | Confirmado | `id TEXT` é PK; `tipo` é limitado a `escola`/`outra`; há policy `ent_leitura` para usuário com perfil. |
 | `public.perfis` | Confirmado | `user_id UUID` é PK/FK de `auth.users`; perfis permitidos: `gmap`, `tecnico`, `consultivo`, `empresa`; `situacao` e `ativo` existem. |
+| Fonte de autorização N1/N2/N3 | Bloqueante confirmado | `public.acessos` é somente log de acesso; `public.perfis` não possui campos de ilha ou nível N1/N2/N3; a fonte canônica ainda não foi identificada. |
 | RLS e policies | Confirmado | Todas as tabelas públicas existentes consultadas têm RLS habilitada; policies do O.S. permanecem intocadas. |
 | Catálogo de materiais | Bloqueante confirmado | Não existe `public.materiais` nem tabela genérica equivalente; `public.contrato_itens` é contratual, com `id BIGINT`, e não será reutilizada. |
 | Storage | Confirmado | Existe apenas bucket privado `os-assinadas`, PDF até 10 MiB; não reutilizar para provas de Solicitações. |
@@ -35,6 +36,10 @@ Executado em 24/11/2026 com `npx supabase db query --remote --read-only` no proj
 - `public.perfis` tem PK/FK `user_id UUID`, check de perfil (`gmap`, `tecnico`, `consultivo`, `empresa`) e situação (`pendente`, `aprovado`, `recusado`, `bloqueado`).
 - `auth.users` possui trigger `ao_criar_usuario`, que executa `public.novo_usuario()` e insere perfil inicialmente `pendente`.
 - `public.eh_equipe()` e `public.eh_gestao()` consideram o perfil-base ativo, mas não existe evidência de atribuição individual N1/N2/N3.
+- `public.acessos` contém somente `id BIGINT`, `user_id UUID`, `acessado_em TIMESTAMPTZ` e `agente TEXT`; sua única constraint é a chave primária de `id`.
+- `public.perfis` contém `perfil`, `empresa`, `funcao`, `todas_empresas` e `empresas TEXT[]`, mas não contém coluna de ilha, N1, N2 ou N3; suas constraints existentes tratam identidade, perfil, situação e empresa.
+- As policies encontradas são `acessos_insere`/`acessos_leitura` e `perfis_leitura`; elas não implementam autorização granular por ilha.
+- A busca no catálogo de colunas públicas não encontrou nomes relacionados a `ilha`, `n1`, `n2`, `n3`, `nivel` ou `regional`. Algumas funções legadas do O.S. possuem referências textuais a “ilha”, mas não foi confirmada uma função de autorização reutilizável para Solicitações.
 - `public.entidades` e `public.perfis` possuem leitura protegida por RLS/policies existentes; nenhuma policy foi modificada.
 - O projeto possui somente o bucket privado `os-assinadas` para PDFs do O.S.
 
@@ -122,7 +127,8 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 ## Pendências
 
 - [ ] Registrar project ref, URL e ambiente do Supabase.
-- [ ] Executar o diagnóstico somente leitura no projeto correto.
-- [ ] Comparar os resultados com os contratos descritos na especificação.
+- [x] Executar o diagnóstico somente leitura no projeto correto.
+- [x] Comparar os resultados com os contratos descritos na especificação.
 - [ ] Obter a definição aprovada do catálogo de materiais.
+- [ ] Obter com Felipe a fonte canônica e o contrato de autorização granular N1/N2/N3/ilhas.
 - [ ] Registrar divergências e decisões com evidência.
