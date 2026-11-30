@@ -58,6 +58,8 @@
 
 ## 2. Diagrama do domínio — exatamente duas tabelas locais
 
+> **Revisão de schema:** a definição executável desta SPEC não inclui `finalizacao_modo`, `versao`, `historico` ou `legado_metadados`. Esses campos foram descartados como residuais. A decisão de aprovação por item é representada pelas quantidades e pela justificativa, e a auditoria operacional será tratada por serviços autorizados em slice próprio.
+
 ```mermaid
 erDiagram
     ENTIDADES_EXTERNAS ||--o{ PS_SOLICITACOES : "entidade_ref (referência lógica)"
@@ -70,18 +72,22 @@ erDiagram
       text entidade_ref
       jsonb localizadores
       text status
-      jsonb historico
-      jsonb legado_metadados
+      text motivo_solicitacao
+      text ambiente
+      uuid criado_por
+      uuid aprovado_por
+      uuid responsavel_por
+      uuid delegado_para
+      uuid executado_por
+      uuid finalizada_por
     }
     PS_ITENS_SOLICITACAO {
       uuid id PK
       uuid solicitacao_id FK
-      bigint legado_id UK
       text material_ref
       numeric quantidade_solicitada
       numeric quantidade_liberada
       jsonb provas_visuais
-      jsonb historico
     }
 ```
 
@@ -95,57 +101,41 @@ erDiagram
 | `legado_id` | BIGINT UNIQUE NULL | `ID`; mantém rastreabilidade e idempotência de importação |
 | `codigo` | TEXT UNIQUE NULL | Identificador de apresentação do novo sistema (gerado por serviço, opcional no legado) |
 | `entidade_ref` | TEXT NOT NULL | **ID canônico de `cadastros-gmap`**, resolvido por mapeamento de `FKEntidadeSolicitante`, nunca o número legado automaticamente |
-| `entidade_nome_snapshot` | TEXT NULL | `FKEntidadeSolicitante: NomeEntidadeMaisMunicipio` como histórico; não é cadastro mestre |
 | `status` | TEXT NOT NULL, `TRIAGEM`, `NOVA`, `ANALISADA`, `DESPACHADA`, `FINALIZADA` | `Status` normalizado |
+| `motivo_solicitacao` | TEXT NOT NULL; vocabulário fechado | Motivo funcional da solicitação |
+| `ambiente` | TEXT NOT NULL; vocabulário fechado | Ambiente da entidade onde o material será utilizado |
 | `localizadores` | JSONB NOT NULL DEFAULT `[]`, sempre array | `Origem` + `IDLocalizador`, decompostos em tags de objetos |
 | `observacao_n1` | TEXT NULL | `ObservacaoN1` |
 | `observacao_aprov` | TEXT NULL | `ObservacaoAprov` |
 | `observacao_n2` | TEXT NULL | `ObservacaoN2` |
 | `observacao_n3` | TEXT NULL | `ObservacaoN3` |
-| `criado_por_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKCriadaPor` |
-| `aprovado_por_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKAprovadaPor` |
-| `responsavel_por_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKResponsavelPor` |
-| `delegado_para_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKDelegado` |
-| `executado_por_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKExecutadaPor` |
-| `finalizado_por_ref` | TEXT NULL | Usuário canônico externo, quando resolvido a partir de `FKFinalizadaPor` |
-| `ultima_atualizacao_por_ref` | TEXT NULL | ID externo canônico **se conhecido**; não inferir a partir do nome |
-| `ultima_atualizacao_por_nome` | TEXT NULL | `UltimoUsuarioAtt`, snapshot textual, não FK |
+| `criado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `aprovado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `responsavel_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `delegado_para` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `executado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `finalizada_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
 | `criado_em` | TIMESTAMPTZ DEFAULT now() | `DataHoraInsercao`, converter serial Excel e fuso com critério documentado |
 | `aprovado_em` | TIMESTAMPTZ NULL | `DataHoraAprovacao` |
 | `executado_em` | TIMESTAMPTZ NULL | `DataHoraExecucao` (despacho) |
 | `finalizado_em` | TIMESTAMPTZ NULL | `DataHoraFinalizacao` |
 | `atualizado_em` | TIMESTAMPTZ DEFAULT now() | `DataHoraLastAtt`; escrita nativa deve atualizar via transação |
-| `finalizacao_modo` | TEXT NULL, `MANUAL` ou `AUTOMATICA_REJEICAO_TOTAL` | Campo novo; no legado, se não comprovável, manter NULL, sem inferência |
-| `versao` | INTEGER NOT NULL DEFAULT 1; `>=1` | Controle de concorrência otimista (novo) |
-| `historico` | JSONB NOT NULL DEFAULT `[]` | Eventos do processo na própria linha, pois não se pode criar tabela de eventos |
-| `legado_metadados` | JSONB NOT NULL DEFAULT `{}` | IDs legados de atores, `Origem`, `IDLocalizador` original e avisos de qualidade de migração |
-
-**Importante:** nomes `criado_por_ref`, `aprovado_por_ref` etc. representam **identificadores resolvidos**. Enquanto o mapeamento do usuário legado para Felipe não estiver comprovado, deixar esses campos nulos e conservar o ID bruto em `legado_metadados`; não atribuir o ator incorreto.
+**Importante:** os campos de ator são UUIDs lógicos correspondentes a `public.perfis.user_id` no Shared Kernel. Como os projetos Supabase são separados, não há FK física cross-project; a aplicação deve validar o usuário pelo adapter autenticado antes de gravar.
 
 ## 4. Dicionário de dados — `public.ps_itens_solicitacao`
 
 | Coluna proposta | Tipo / restrição | Fonte legada / interpretação |
 |---|---|---|
 | `id` | UUID, PK, default `gen_random_uuid()` | Novo identificador local |
-| `legado_id` | BIGINT UNIQUE NULL | `ID`, para migração idempotente |
 | `solicitacao_id` | UUID NOT NULL REFERENCES `ps_solicitacoes(id)` ON DELETE RESTRICT | `FKAprovacaoRef` **após** resolver o `legado_id` do pai |
 | `material_ref` | TEXT NOT NULL | Código canônico de `cadastros-gmap`, após resolução de `FKMaterial` legado |
 | `material_descricao_snapshot` | TEXT NULL | `FKMaterial: DescricaoMaterial`, histórico de exibição |
 | `prioridade` | TEXT NULL; `CRITICA`, `ALTA`, `MEDIA`, `BAIXA` | `Prioridade`; `"26"` ⇒ NULL |
-| `ambiente` | TEXT NULL | `ParaQualAmbiente`; normalizar espaços, acentos e rótulos conhecidos sem perder original |
-| `motivo_solicitacao` | TEXT NULL | `MotivoSolicitacao` (manter vocabulário do domínio) |
 | `observacao_material` | TEXT NULL | `ObservDesteMaterial` |
 | `quantidade_solicitada` | NUMERIC(14,3) NOT NULL, `>0` | `QtdSolicitada`; originalmente inteiros, nova modelagem admite unidade decimal onde válida |
 | `quantidade_liberada` | NUMERIC(14,3) NULL, `>=0` quando preenchida | `QtdLiberada`; NULL = não analisado, 0 = rejeitado |
 | `provas_visuais` | JSONB NOT NULL DEFAULT `[]` | `ProvaVisual`; referências a arquivos efetivamente recuperados, nunca objeto `[Record]` fictício |
-| `decidido_por_ref` | TEXT NULL | Usuário canônico da decisão do item (novo; não é possível reconstruir do arquivo apenas) |
-| `decidido_em` | TIMESTAMPTZ NULL | Momento da decisão item a item (novo) |
 | `justificativa_liberacao` | TEXT NULL | Necessária se liberado acima do solicitado (decisão funcional v1.1) |
-| `criado_em` | TIMESTAMPTZ NOT NULL DEFAULT now() | Novo; não existe na aba do item |
-| `atualizado_em` | TIMESTAMPTZ NOT NULL DEFAULT now() | Novo |
-| `versao` | INTEGER NOT NULL DEFAULT 1; `>=1` | Concorrência em alterações (novo) |
-| `historico` | JSONB NOT NULL DEFAULT `[]` | Decisões, retificações e demais eventos do item |
-| `legado_metadados` | JSONB NOT NULL DEFAULT `{}` | `FKMaterial`, `FKAprovacaoRef`, `TipoLiberacao`, `ProvaVisual` bruta e avisos de migração |
 
 ### 4.1 `tipo_liberacao` NÃO é coluna
 
@@ -208,7 +198,7 @@ Exibição: `SEI: 00011.042149/2026-84 - 0024404515` · `SEI: 00011.042149/2026-
 5. Pode haver um processo SEI com múltiplos documentos, portanto **o mesmo `processo` pode aparecer em várias tags**.
 6. Uma mesma solicitação não admite repetição exata de `(origem, valor)`; **entre solicitações, repetição é válida**. Há localizadores repetidos em registros diferentes do legado; não criar constraint UNIQUE global.
 7. O índice GIN JSONB permite busca exata por containment `@>`; pesquisa parcial/livre precisa de abordagem adicional **sem criar tabela nova**, como filtragem autorizada ou índice funcional específico após medição de volume.
-8. Split automático **somente quando inequívoco** (Redmine: vírgula, ponto-e-vírgula e `/` entre números simples). Se houver misturas de origem, texto livre, conteúdo com `/` SEI ou ambiguidade, preservar bruto e sinalizar para revisão manual. **Nunca perder o texto original**; manter `legado_metadados.id_localizador_original`.
+8. Split automático **somente quando inequívoco** (Redmine: vírgula, ponto-e-vírgula e `/` entre números simples). Se houver misturas de origem, texto livre, conteúdo com `/` SEI ou ambiguidade, preservar o valor bruto no fluxo de importação e sinalizar para revisão manual. Como `legado_metadados` não pertence ao schema, o bruto não deve ser persistido nas duas tabelas sem decisão explícita.
 9. Exemplos reais de ambiguidades: `101253, 115563`; `101386/101398`; `#103197 E 00011.040617/2026-86` (origens misturadas); `GMAP` sem ID; campo com texto descritivo sem identificador claro. Esses casos não devem resultar em tags fictícias.
 10. Para busca por processo SEI, usar `@> '[{"origem":"SEI","processo":"00011.042149/2026-84"}]'::jsonb`; para Redmine: `@> '[{"origem":"REDMINE","valor":"84219"}]'::jsonb`.
 
@@ -238,9 +228,9 @@ Exemplo após upload real no Storage autorizado:
 
 - O registro refere-se ao arquivo; **a imagem/binário não vai no JSONB**. Usar bucket **privado** no projeto autorizado. Políticas de Storage e autorização devem ser especificadas antes do primeiro upload.
 - `ProvaVisual = "[Record]"` é **representação do conector/Excel**, não prova de arquivo recuperável. `ProvaVisual` em JSON contém metadados legados de attachment; dependerá do repositório legado para resgatar os bytes. **Não converter `[Record]` em URL inventada.**
-- Enquanto não existir arquivo validado, `provas_visuais=[]`, preservando o original e um sinalizador em `legado_metadados`.
+- Enquanto não existir arquivo validado, `provas_visuais=[]`; o original deve permanecer no fluxo de importação/relatório externo, não em uma coluna adicional das tabelas.
 
-### 6.2 Histórico de eventos (duas colunas JSONB)
+### 6.2 Auditoria operacional fora da migration estrutural
 
 ```json
 [
@@ -258,11 +248,7 @@ Exemplo após upload real no Storage autorizado:
 ]
 ```
 
-- `ps_solicitacoes.historico`: eventos de criação, triagem, transições, despacho e finalização, além de alterações relevantes.
-- `ps_itens_solicitacao.historico`: decisões por material, quantidade anterior/nova e justificativas.
-- **Regra crítica:** não permitir que um cliente substitua/edite o array de histórico diretamente. Append controlado em serviço transacional, com `SELECT ... FOR UPDATE`, versão otimista e ator verificado pelo backend. Guardar timestamps de servidor.
-- **Limitação assumida:** JSONB na própria linha é menos robusto para auditoria imutável, grande volume, retenção e concorrência que uma tabela `ps_eventos`. Contudo, a restrição explícita de **apenas duas tabelas** prevalece. Antes de uso operacional, exigir teste de imutabilidade e resistência à alteração indevida. Se esses requisitos não puderem ser cumpridos com segurança, registrar impedimento; não adicionar tabela silenciosamente.
-- Não registrar credenciais, tokens, dados sensíveis desnecessários ou o conteúdo binário de anexos no histórico.
+As tabelas desta migration não possuem coluna `historico`. O serviço de domínio deverá registrar os atores e timestamps disponíveis nas próprias tabelas e, antes do uso operacional, deverá ser definido um mecanismo de auditoria compatível com a restrição de somente duas tabelas. Não criar uma tabela auxiliar silenciosamente.
 
 ## 7. Regras de domínio e integridade
 
@@ -271,13 +257,13 @@ Exemplo após upload real no Storage autorizado:
 3. **Quantidades:** `quantidade_solicitada > 0`; `quantidade_liberada NULL` significa pendente; `=0` rejeitada; superior a 0 aprovação. Acima do solicitado **é permitido** e exige justificativa de acordo com v1.1, sem importar regras de medição de contratos do Painel O.S.
 4. **Aprovação:** somente concluir se TODOS os itens tiverem decisão explícita. Não alterar itens depois da aprovação por rota comum. `ANALISADA` só quando pelo menos um item tem quantidade liberada positiva.
 5. **Despacho:** N2 e apenas se houver item liberado. O MVP documentado comporta despacho único integral dos itens aprovados; despacho fracionado/estoque pertence a escopo futuro ainda sem regra. Não inventar baixa de estoque ou vínculo com contratos.
-6. **Finalização:** N3 após `DESPACHADA`; automática na rejeição total. `finalizacao_modo` permite distinguir ambas sem outra tabela.
-7. **Auditoria:** atribuir ator verificado, horário, mudanças e motivos de cada transição em `historico`. Preservar `observacao_n1`, `observacao_aprov`, `observacao_n2`, `observacao_n3` como colunas separadas conforme legado.
+6. **Finalização:** N3 após `DESPACHADA`; a rejeição total pode finalizar automaticamente conforme regra de serviço. Não há coluna `finalizacao_modo` nesta versão.
+7. **Auditoria:** atribuir atores verificados e timestamps disponíveis nas colunas próprias. O histórico detalhado não é persistido nesta migration; definir mecanismo específico antes do uso operacional.
 8. **Sem delete em cascata** de itens do processo auditado. Correção excepcional, reabertura, cancelamento e envio parcial dependem de regras adicionais; não inventá-las.
 9. **Unidade de medida:** o legado só tem números e descrições; não há unidade em `Lista de Materiais Solicitações`. Verificar unidade no catálogo externo e arredondamento antes de permitir frações, sem recriar catálogo.
 10. **Entidades:** continuar distinguindo `escola`/`outra` conforme o Painel O.S.; preservar `tipologia` e demais detalhes no mestre externo, sem replicar cadastro.
 11. **Permissões:** perfil-base `tecnico` ↔ possíveis ilhas N1/N2/N3; `gmap` ↔ APROV; MASTER separado; não tocar `diretoria`/`empresa`. A atribuição individual a uma ilha ainda precisa de fonte autorizativa confiável. Não concluir controle de acesso apenas ocultando interface.
-12. **Idempotência:** para importações, `legado_id` único; para operações nativas, `codigo` único quando presente; empregar chave de operação transacional na API e controle por `versao` para evitar duplicação acidental.
+12. **Idempotência:** para importações de solicitações, `legado_id` único; para operações nativas, `codigo` único quando presente. Itens não possuem `legado_id`; o vínculo de importação deve ser resolvido no processo de carga antes da persistência.
 
 ## 8. Dicionário completo de mapeamento da planilha
 
@@ -287,43 +273,43 @@ Exemplo após upload real no Storage autorizado:
 |---|---|---|
 | `ID` | `ps_solicitacoes.legado_id` | Inteiro do legado; não PK |
 | `Status` | `status` | Normalizar letras maiúsculas de estado |
-| `FKEntidadeSolicitante` | `legado_metadados.fk_entidade` + resolver `entidade_ref` | Não cast para ID de Felipe |
-| `FKEntidadeSolicitante: NomeEntidadeMaisMunicipio` | `entidade_nome_snapshot` | Exibição histórica; apoio à reconciliação |
-| `Origem` | cada `localizadores[].origem`, `legado_metadados.origem_original` | Não coluna singleton |
-| `IDLocalizador` | cada `localizadores[].valor`, `legado_metadados.id_localizador_original` | Tags multi-valor |
+| `FKEntidadeSolicitante` | resolver `entidade_ref` | Não cast para ID do Shared Kernel sem validação |
+| `FKEntidadeSolicitante: NomeEntidadeMaisMunicipio` | não persistir | `entidade_ref` já identifica o cadastro canônico |
+| `Origem` | cada `localizadores[].origem` | Não coluna singleton |
+| `IDLocalizador` | cada `localizadores[].valor` | Tags multi-valor |
 | `ObservacaoN1` | `observacao_n1` | Limpar marcador de quebra `_x000D_`, preservar texto |
 | `ObservacaoAprov` | `observacao_aprov` | `"26"` ⇒ NULL |
 | `ObservacaoN2` | `observacao_n2` | `"26"` ⇒ NULL |
 | `ObservacaoN3` | `observacao_n3` | `"26"` ⇒ NULL |
-| `FKCriadaPor` | `legado_metadados.fk_criada_por` + `criado_por_ref` se resolvido | Não FK automática |
-| `FKAprovadaPor` | `legado_metadados.fk_aprovada_por` + `aprovado_por_ref` se resolvido | `"26"` ⇒ NULL |
-| `FKResponsavelPor` | `legado_metadados.fk_responsavel_por` + `responsavel_por_ref` se resolvido | `"26"` ⇒ NULL |
-| `FKDelegado` | `legado_metadados.fk_delegado` + `delegado_para_ref` se resolvido | `"26"` ⇒ NULL |
-| `FKExecutadaPor` | `legado_metadados.fk_executada_por` + `executado_por_ref` se resolvido | `"26"` ⇒ NULL |
-| `FKFinalizadaPor` | `legado_metadados.fk_finalizada_por` + `finalizado_por_ref` se resolvido | `"26"` ⇒ NULL |
+| `FKCriadaPor` | `criado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKAprovadaPor` | `aprovado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKResponsavelPor` | `responsavel_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKDelegado` | `delegado_para` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKExecutadaPor` | `executado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKFinalizadaPor` | `finalizada_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
 | `DataHoraInsercao` | `criado_em` | Serial Excel + fuso explicitado |
 | `DataHoraAprovacao` | `aprovado_em` | Serial Excel ou NULL |
 | `DataHoraExecucao` | `executado_em` | Serial Excel ou NULL |
 | `DataHoraFinalizacao` | `finalizado_em` | Serial Excel ou NULL |
-| `UltimoUsuarioAtt` | `ultima_atualizacao_por_nome` | Nome é snapshot, não FK |
+| `UltimoUsuarioAtt` | não persistir | Campo não pertence ao modelo aprovado |
 | `DataHoraLastAtt` | `atualizado_em` | Serial Excel + fuso explicitado |
 
 ### 8.2 Aba `Lista de Materiais Solicitações` (12/12 campos)
 
 | Coluna Excel | Destino/ação | Política |
 |---|---|---|
-| `ID` | `ps_itens_solicitacao.legado_id` | Inteiro legado; não PK |
-| `FKAprovacaoRef` | resolver `ps_solicitacoes.id` por `legado_id`; preservar bruto em `legado_metadados` | 5 itens órfãos devem ir para quarentena de migração |
+| `ID` | resolver no fluxo de importação | Não persistir `legado_id` no item |
+| `FKAprovacaoRef` | resolver `ps_solicitacoes.id` por `legado_id` durante a carga | 5 itens órfãos devem ir para quarentena de migração |
 | `Prioridade` | `prioridade` | CRITICA/ALTA/MEDIA/BAIXA; `"26"` ⇒ NULL |
-| `ProvaVisual` | `provas_visuais` após recuperar bytes; bruto em `legado_metadados` | `[Record]` não vira arquivo |
-| `ParaQualAmbiente` | `ambiente` | Tratar `"26"`, trim, harmonizar display |
+| `ProvaVisual` | `provas_visuais` após recuperar bytes | `[Record]` não vira arquivo |
+| `ParaQualAmbiente` | `ps_solicitacoes.ambiente` | Tratar `"26"`, trim, harmonizar display |
 | `ObservDesteMaterial` | `observacao_material` | Preservar texto |
-| `MotivoSolicitacao` | `motivo_solicitacao` | Vocabulário existente |
-| `FKMaterial` | `legado_metadados.fk_material` + resolver `material_ref` | Não cast para ID de Felipe |
+| `MotivoSolicitacao` | `ps_solicitacoes.motivo_solicitacao` | Vocabulário aprovado |
+| `FKMaterial` | resolver `material_ref` | Não cast para ID do Shared Kernel sem validação |
 | `FKMaterial: DescricaoMaterial` | `material_descricao_snapshot` | Nome histórico; não cadastro |
 | `QtdSolicitada` | `quantidade_solicitada` | `>0` |
 | `QtdLiberada` | `quantidade_liberada` | NULL diferente de 0 |
-| `TipoLiberacao` | `legado_metadados.tipo_liberacao_original`; tipo em tela é derivado | Corrigir classificação usando quantidades |
+| `TipoLiberacao` | tipo em tela é derivado | Corrigir classificação usando quantidades |
 
 ## 9. Plano de migração controlada (sem tabelas de staging)
 
@@ -347,7 +333,7 @@ Exemplo após upload real no Storage autorizado:
 - Se usar gateway privilegiado: verificar JWT por chave/JWKS de origem, `issuer`, `audience` e expiração; consultar perfil ativo no `cadastros-gmap`; conferir a ilha e escopo do solicitante na fonte autorizativa; validar payload e referências canônicas antes de escrever; operar em transações e registrar ator verificado em histórico. Não aceitar `ator_ref` apenas porque veio no JSON do cliente.
 - Sem tabela de papéis, **não é possível considerar concluído o RBAC apenas por existir `public.perfis.perfil`**, pois `tecnico` não distingue N1/N2/N3. Se não existir fonte de autorização das ilhas, interromper o slice de permissões e documentar impedimento; não inventar concessões.
 - Campo JSONB não substitui integridade de arquivos: Storage deve ter bucket privado e regras de autorização. A criação de bucket é administração de Storage, **não criação de uma terceira tabela de negócio**, mas requer aprovação e segurança próprias.
-- `historico` e alterações de estado devem ser escritos apenas por operação server-side transacional. Testar concorrência simultânea, edição após aprovação, repetição de chamadas e tentativa de alteração de histórico.
+- Alterações de estado e decisões devem ocorrer por operação server-side transacional. Testar concorrência simultânea, edição após aprovação e repetição de chamadas. Não há coluna `historico` nesta migration.
 
 ## 11. Critérios de aceite da modelagem
 
@@ -369,7 +355,7 @@ Exemplo após upload real no Storage autorizado:
 
 ## 12. PROMPT PARA O CODEX (copiar e colar)
 
-> Leia `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` e use `Base Modelo Solicitações GMAP.xlsx` como referência de campos do legado, sem presumir que seus IDs correspondam aos IDs canônicos. **Implemente somente duas novas tabelas no projeto autorizado do domínio: `public.ps_solicitacoes` e `public.ps_itens_solicitacao`.** Consuma Entidades, Materiais e Usuários exclusivamente do `cadastros-gmap`, pelas views/tabela autorizadas. Construa uma migração PostgreSQL com PK UUID, `legado_id` único, FK local de item para solicitação, IDs canônicos de Entidade/Materiais, `localizadores` JSONB, `provas_visuais` JSONB, observações por fase, datas/atores, controle de versão e `historico` JSONB. Derive `tipo_liberacao` das quantidades, **sem coluna persistida**, e nunca trate `NULL` como rejeição. Não crie cadastros compartilhados duplicados. Habilite RLS fechada e **não publique políticas liberais**. Confirme os contratos de Auth/RBAC do `cadastros-gmap`, com relatório de lacunas para as ilhas N1/N2/N3; não invente concessões. Preserve os fluxos e equivalências da v1.1: `tecnico → N1/N2/N3`, `gmap → APROV`, MASTER independente, `empresa` e `diretoria` intocados. Não modifique nem aplique migrações no domínio de O.S. nem no `cadastros-gmap`. Gere testes de esquema, quantidades, tags, isolamento e mapeamento de legado. **Não importe o Excel para produção nem execute migração sem revisão explícita.**
+> Leia `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` e use `Base Modelo Solicitações GMAP.xlsx` como referência de campos do legado, sem presumir que seus IDs correspondam aos IDs canônicos. **Implemente somente duas novas tabelas no projeto autorizado do domínio: `public.ps_solicitacoes` e `public.ps_itens_solicitacao`.** Consuma Entidades, Materiais e Usuários exclusivamente do `cadastros-gmap`, pelas views/tabela autorizadas. Construa uma migração PostgreSQL com PK UUID, `legado_id` único somente na solicitação, FK local de item para solicitação, IDs canônicos de Entidade/Materiais, `localizadores` JSONB, `provas_visuais` JSONB, observações por fase e datas/atores. Não crie as colunas residuais `finalizacao_modo`, `versao`, `historico`, `legado_metadados`, `decidido_por`, `decidido_em`, `criado_em` ou `atualizado_em` no item. Derive `tipo_liberacao` das quantidades, **sem coluna persistida**, e nunca trate `NULL` como rejeição. Não crie cadastros compartilhados duplicados. Habilite RLS fechada e **não publique políticas liberais**. Confirme os contratos de Auth/RBAC do `cadastros-gmap`, com relatório de lacunas para as ilhas N1/N2/N3; não invente concessões. Preserve os fluxos e equivalências da v1.1: `tecnico → N1/N2/N3`, `gmap → APROV`, MASTER independente, `empresa` e `diretoria` intocados. Não modifique nem aplique migrações no domínio de O.S. nem no `cadastros-gmap`. Gere testes de esquema, quantidades, tags, isolamento e mapeamento de legado. **Não importe o Excel para produção nem execute migração sem revisão explícita.**
 
 ---
 

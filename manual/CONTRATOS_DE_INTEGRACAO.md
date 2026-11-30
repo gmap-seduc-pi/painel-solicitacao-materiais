@@ -37,6 +37,12 @@ Foi implementado o bootstrap de autenticação do frontend contra o Supabase can
 
 O adapter está em `docs/cadastros-gmap.mjs` e a criação segura do cliente está em `docs/supabase-client.mjs`. Não há escrita no Shared Kernel, não há uso de `service_role` e o Slice 1.1 não configura nem acessa a persistência `ps_*`. O próximo bloqueio funcional permanece sendo confirmar o contrato de autorização granular N1/N2/N3/APROV; o projeto autorizado para persistência própria é `yalowuzaeppcthxdvjgv`.
 
+## Incremento implementado — Slice 1.2
+
+A migration `supabase/migrations/20261130140000_ps_duas_tabelas_solicitacoes.sql` foi revisada contra o modelo corrigido do domínio e aplicada no projeto autorizado. Ela cria somente `public.ps_solicitacoes` e `public.ps_itens_solicitacao`, mantém apenas a FK local item → solicitação, usa referências lógicas aos IDs externos e remove as colunas residuais `finalizacao_modo`, `versao`, `historico`, `legado_metadados`, `decidido_por`, `decidido_em`, `criado_em` e `atualizado_em` do item. `motivo_solicitacao` e `ambiente` ficam na solicitação com vocabulário fechado.
+
+A primeira tentativa foi bloqueada pelo estado `INACTIVE`; após a reativação, a migration foi aplicada com `supabase db push --remote=yalowuzaeppcthxdvjgv --yes`. A verificação somente leitura confirmou as tabelas, constraints, índices, RLS habilitada, zero policies e zero colunas residuais. Nenhum projeto externo foi modificado.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -51,7 +57,7 @@ Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf
 
 ### Consequência para a migration
 
-A `ps_001` permanece como referência local não executada. Os identificadores externos devem usar os IDs canônicos do Shared Kernel: entidade `TEXT`, material `TEXT` e usuário `UUID` quando aplicável. FKs para entidades/perfis só são válidas se as tabelas próprias de Solicitações forem confirmadamente instaladas no mesmo PostgreSQL; em projetos separados, a validação deve ser feita por adapter/serviço autenticado.
+A migration versionada foi aplicada no PostgreSQL próprio. Os identificadores externos usam os IDs canônicos do Shared Kernel: entidade `TEXT`, material `TEXT` e usuário `UUID` quando aplicável. Não há FKs cross-project; a validação deve ser feita por adapter/serviço autenticado.
 
 ## Projetos Supabase e decisão de fonte canônica
 
@@ -76,7 +82,7 @@ Consequências:
 
 ## Atualização pela SPEC v1.2
 
-A SPEC `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` passa a prevalecer sobre a v1.1 exclusivamente em modelagem, persistência e localização dos bancos. A implementação local foi preparada com a migration [`supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql`](../supabase/migrations/ps_001_duas_tabelas_solicitacoes.sql), ainda não executada.
+A SPEC `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` passa a prevalecer sobre a v1.1 exclusivamente em modelagem, persistência e localização dos bancos. A implementação foi aplicada com a migration [`supabase/migrations/20261130140000_ps_duas_tabelas_solicitacoes.sql`](../supabase/migrations/20261130140000_ps_duas_tabelas_solicitacoes.sql).
 
 O Excel `Base Modelo Solicitações GMAP.xlsx` não foi localizado em `C:\DevFelipeGMAP` nesta etapa. Os números e mapeamentos quantitativos descritos pela SPEC v1.2 foram tratados como evidência documental fornecida, não como uma nova leitura independente do arquivo. O nome do Excel está protegido no `.gitignore`; ele não deve ser movido para o Git nem importado no Supabase.
 
@@ -142,3 +148,4 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
+- [x] Reativar o projeto `yalowuzaeppcthxdvjgv` e aplicar a migration revisada.
