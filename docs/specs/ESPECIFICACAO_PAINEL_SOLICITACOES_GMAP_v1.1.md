@@ -503,7 +503,7 @@ Antes de iniciar o schema de Solicitações:
 2. Consultar `information_schema`, RLS e migrações aplicadas; confirmar `v_entidades`, `v_materiais` e `perfis`.
 3. Confirmar os identificadores canônicos: Entidade `id TEXT`, Material `codigo TEXT`, Usuário `user_id UUID`.
 4. Validar as views `v_entidades`/`v_materiais` como contratos de leitura e suas policies RLS.
-5. Validar o fluxo de autenticação e perfil do `cadastros-gmap` para o novo sistema.
+5. Validar o fluxo de autenticação e perfil local do Painel de Solicitações.
 6. Capturar snapshot/schema e plano de rollback. Não tocar em produção sem autorização e backup.
 7. Registrar resultados em `manual/CONTRATOS_DE_INTEGRACAO.md` com os tipos de PK/FK efetivos e responsável por cada tabela.
 
@@ -563,7 +563,7 @@ Plano futuro:
 
 **Slice 0 — Descoberta e contrato de integração (sem alterações no banco).** Inventário de schema/RLS/funções, validação de materiais, diagnóstico do trigger Auth, documento de decisões e testes de regressão preliminares. **NÃO implementar catálogo fictício.**
 
-**Slice 1 — Fundação.** Repo, UI com identidade GMAP, autenticação do `cadastros-gmap`, habilitação no módulo, atribuição N1/N2/N3 sob `tecnico` e APROV sob `gmap`, MASTER separado e RLS; seletor de Entidades somente leitura e adapter de Materiais usando `v_entidades`/`v_materiais`. Testar que nenhuma concessão altera/amplia papéis no Painel O.S. ou no Shared Kernel.
+**Slice 1 — Fundação.** Repo, UI com identidade GMAP, autenticação local, habilitação no módulo, atribuição local N1/N2/N3/APROV/MASTER e RLS; seletor de Entidades somente leitura e adapter de Materiais usando `v_entidades`/`v_materiais`. Testar que nenhuma concessão altera/amplia papéis no Painel O.S. ou no Shared Kernel.
 
 **Slice 2 — Domínio e fluxo inicial.** Tabelas de solicitação/item/referência/foto/evento, criar NOVA, criar TRIAGEM, complementar TRIAGEM, edição restrita.
 
@@ -624,7 +624,7 @@ Ao finalizar cada demanda isolada, o desenvolvimento deve ser interrompido para 
 
 ### Regra para resolver conflitos futuros
 
-1. **Identidade, acesso global, tabelas e contratos compartilhados:** seguir estrutura existente do Painel O.S., sem quebrar seus consumidores.
+1. **Identidade e acesso do Painel de Solicitações:** usar Auth, perfis, auditoria e RBAC locais; preservar o Painel O.S. e o Shared Kernel sem alterações. Contratos de Entidades e Materiais seguem o `cadastros-gmap`.
 2. **Operações do ciclo de Solicitações:** seguir a documentação do GMAP Aprovações, inclusive regras de liberação por quantidade.
 3. **Se a mesma palavra indicar conceitos diferentes:** separar bounded contexts e qualificar os nomes (`ps_...` versus `os_...`); não unificar regras artificialmente.
 4. **Se a regra do novo módulo exigir mexer no schema compartilhado:** especificar impacto, migração e teste de regressão; aprovar conjuntamente antes de aplicar.

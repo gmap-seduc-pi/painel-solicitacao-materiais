@@ -51,6 +51,12 @@ Foi aplicada a migration `supabase/migrations/20261130170000_ps_auth_local_audit
 
 O frontend agora autentica no Supabase local, lê `ps_perfis` e não consulta mais `public.perfis` nem usa o Auth do `cadastros-gmap`. O Shared Kernel permanece limitado à futura leitura de Entidades e Materiais. Como os Auths são independentes, essa leitura deverá ser mediada por gateway/API somente leitura; não foi criado acesso privilegiado no navegador.
 
+## Incremento implementado — Slice 1.4
+
+Foi aplicada a migration `supabase/migrations/20261130190000_ps_rbac_perfis_locais.sql`. Ela cria `ps_tem_papel` e RPCs locais protegidas para aprovar, recusar, bloquear e desbloquear perfis. Apenas um `MASTER` aprovado pode executar essas operações; não há `UPDATE` direto para `authenticated` em `ps_perfis`. Cada decisão grava uma entrada em `ps_perfis_log`.
+
+O primeiro `MASTER` continua sendo um bootstrap administrativo manual, fora do frontend e sem mecanismo de autoelevação. Nenhum usuário ou perfil foi criado nesta etapa.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -154,7 +160,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Comparar os resultados com os contratos descritos na especificação.
 - [x] Obter a definição do catálogo canônico de materiais no `cadastros-gmap`.
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
-- [ ] Implementar a aprovação/gestão local de `ps_perfis` e o RBAC N1/N2/N3/APROV/MASTER.
+- [x] Implementar a aprovação/gestão local de `ps_perfis` e os RPCs-base do RBAC N1/N2/N3/APROV/MASTER.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.

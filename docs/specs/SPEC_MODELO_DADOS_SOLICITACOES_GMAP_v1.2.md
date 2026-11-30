@@ -30,7 +30,7 @@
 - A aplicação consulta `public.v_entidades` e `public.v_materiais` respeitando RLS e somente leitura. Nunca usar `service_role` no navegador.
 - Os IDs canônicos compartilhados são `entidades.id TEXT` e `materiais.codigo TEXT`. Os atores usam UUIDs do Auth local e `public.ps_perfis`.
 - A autenticação do Painel de Solicitações é própria. N1, N2, N3, APROV e MASTER serão papéis locais; não derivar autorização de `public.perfis` do Shared Kernel.
-- Enquanto o contrato de autorização não estiver definido, deixar as novas tabelas com **RLS habilitada, sem políticas de acesso para clientes**. Não abrir leitura/escrita universal para compensar a ausência de RBAC.
+- Até a implementação das policies de negócio, manter as tabelas de domínio com RLS fechada. As tabelas de identidade possuem somente policies locais mínimas e as decisões de perfil passam por RPCs protegidas; não abrir leitura/escrita universal para compensar a ausência de RBAC completo.
 
 ## 1. Diagnóstico quantitativo (arquivo legado, não produção)
 
@@ -349,7 +349,7 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 - [ ] Fotos `[Record]` não viram URL fictícia; não armazenar binários em JSONB.
 - [ ] `observacao_n1`, `observacao_aprov`, `observacao_n2`, `observacao_n3` são preservadas.
 - [ ] Histórico é controlado transacionalmente e tentativas de alteração direta são rejeitadas.
-- [ ] RLS habilitada e acesso direto negado até concluir integração Auth/RBAC.
+- [x] RLS habilitada; identidade local com policies mínimas, escrita administrativa via RPC protegida e acesso direto de mutação negado.
 - [ ] Nenhum teste exige conexão real ou escrita no `cadastros-gmap` sem autorização apropriada.
 - [ ] Criar arquivos de migração e documentação versionados; não fazer deploy automaticamente.
 
