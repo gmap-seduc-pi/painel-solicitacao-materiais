@@ -20,12 +20,22 @@ O fato de o Shared Kernel estar identificado não autoriza migrations remotas, a
 
 ## Guardrail de escrita
 
-Os agentes deste repositório têm autorização de escrita somente para o domínio de Solicitações:
+Os agentes deste repositório têm autorização de escrita somente para o domínio de Solicitações, no projeto Supabase `yalowuzaeppcthxdvjgv` (`https://yalowuzaeppcthxdvjgv.supabase.co`):
 
 - `public.ps_solicitacoes`;
 - `public.ps_itens_solicitacao`.
 
-O domínio de O.S. e o Shared Kernel `cadastros-gmap` permanecem somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada e executada manualmente pelo responsável do domínio autorizado. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar a exceção.
+O domínio de O.S. e o Shared Kernel `cadastros-gmap` permanecem somente leitura para agentes. A autorização de escrita não se estende ao projeto `lqcociwpsuzgfebhkyzf`, onde qualquer alteração depende de autorização direta do responsável pelo Shared Kernel. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar alterações nesse projeto.
+
+## Incremento implementado — Slice 1.1
+
+Foi implementado o bootstrap de autenticação do frontend contra o Supabase canônico do `cadastros-gmap`, usando exclusivamente a chave pública `anon` fornecida em configuração local. Após autenticação, a aplicação consulta somente leitura:
+
+- `public.v_entidades`, com amostra limitada de entidades ativas;
+- `public.v_materiais`, com amostra limitada de materiais ativos;
+- `public.perfis`, para o perfil do usuário autenticado.
+
+O adapter está em `docs/cadastros-gmap.mjs` e a criação segura do cliente está em `docs/supabase-client.mjs`. Não há escrita no Shared Kernel, não há uso de `service_role` e o Slice 1.1 não configura nem acessa a persistência `ps_*`. O próximo bloqueio funcional permanece sendo confirmar o contrato de autorização granular N1/N2/N3/APROV; o projeto autorizado para persistência própria é `yalowuzaeppcthxdvjgv`.
 
 ## Evidência do diagnóstico remoto
 
@@ -50,7 +60,7 @@ O repositório `cadastros-gmap` é a fonte canônica dos cadastros compartilhado
 | Projeto | Project ref | URL |
 |---|---|---|
 | `cadastros-gmap` — Shared Kernel ativo | `lqcociwpsuzgfebhkyzf` | `https://lqcociwpsuzgfebhkyzf.supabase.co` |
-| Projeto anteriormente considerado para Solicitações | `yalowuzaeppcthxdvjgv` | Não acessar, configurar ou migrar |
+| Persistência própria de Solicitações | `yalowuzaeppcthxdvjgv` | Escrita autorizada somente em `public.ps_solicitacoes` e `public.ps_itens_solicitacao` |
 
 A decisão atual é utilizar exclusivamente o `cadastros-gmap` como origem de Entidades, Materiais e Usuários. O Painel O.S. e o Painel de Solicitações são consumidores independentes do Shared Kernel.
 
@@ -61,7 +71,7 @@ Consequências:
 - referências de usuários usam `public.perfis.user_id` (`UUID`) quando o modelo local exigir;
 - não haverá FK entre projetos Supabase diferentes;
 - o adapter do Painel de Solicitações consulta somente as views/tabela autorizadas do `cadastros-gmap`;
-- o projeto `yalowuzaeppcthxdvjgv` não deve ser acessado por agentes;
+- o projeto `yalowuzaeppcthxdvjgv` é o destino autorizado para a persistência própria de Solicitações;
 - nenhuma chave secreta foi adicionada ao repositório; o `.env.local` permanece ignorado pelo Git.
 
 ## Atualização pela SPEC v1.2
@@ -130,5 +140,5 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Comparar os resultados com os contratos descritos na especificação.
 - [x] Obter a definição do catálogo canônico de materiais no `cadastros-gmap`.
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
-- [ ] Definir o Supabase de persistência própria das tabelas `ps_*`.
-- [ ] Registrar divergências e decisões com evidência.
+- [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
+- [x] Registrar divergências e decisões com evidência.

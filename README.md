@@ -23,11 +23,11 @@ npm test
 
 O navegador usa `docs/config.js`, criado localmente a partir de `docs/config.example.js`. Nunca colocar chaves secretas ou `service_role` no frontend.
 
-As variáveis de integração estão documentadas em `.env.example`. O projeto de persistência próprio das tabelas `ps_*` ainda precisa ser definido separadamente; não apontar automaticamente para o antigo Supabase do Painel O.S.
+As variáveis de integração estão documentadas em `.env.example`. A persistência própria das tabelas `ps_*` usa o Supabase `yalowuzaeppcthxdvjgv`; a escrita do agente permanece limitada às duas tabelas do domínio de Solicitações. O Shared Kernel `cadastros-gmap` continua somente leitura.
 
 ## Guardrails
 
-- Não executar migrations remotas sem autorização explícita.
+- Executar migrations remotas somente no projeto `yalowuzaeppcthxdvjgv`, restritas às duas tabelas do domínio; qualquer outro projeto exige autorização do responsável.
 - Não alterar o `cadastros-gmap` nem o domínio do Painel O.S.
 - Não criar Entidades, Materiais ou Usuários duplicados.
 - Implementar somente o domínio de Solicitações neste repositório.

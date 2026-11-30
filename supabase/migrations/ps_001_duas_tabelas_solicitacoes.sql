@@ -10,7 +10,8 @@
 -- Usuários. Os identificadores externos devem ser os IDs canônicos das views
 -- public.v_entidades/public.v_materiais e de public.perfis quando aplicável.
 -- Esta migration não altera o Shared Kernel nem cria cadastros duplicados.
--- O projeto yalowuzaeppcthxdvjgv está fora do escopo e não deve ser acessado.
+-- Projeto autorizado de persistência: yalowuzaeppcthxdvjgv.
+-- A escrita permanece restrita às duas tabelas desta migration.
 
 BEGIN;
 

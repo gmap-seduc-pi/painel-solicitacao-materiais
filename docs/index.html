@@ -37,6 +37,22 @@
         </div>
       </section>
 
+      <section class="auth-card" data-auth-panel aria-labelledby="auth-title">
+        <div>
+          <p class="eyebrow">Acesso</p>
+          <h2 id="auth-title">Entrar no cadastros-gmap</h2>
+          <p class="muted" data-auth-feedback>Configure a chave pública do Shared Kernel para autenticar.</p>
+        </div>
+        <form class="auth-form" data-login-form>
+          <label for="login-email">E-mail</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required />
+          <label for="login-password">Senha</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+          <button class="button button-primary" type="submit" data-login-submit>Entrar</button>
+        </form>
+        <button class="button button-secondary" type="button" data-logout hidden>Sair</button>
+      </section>
+
       <section aria-labelledby="overview-title">
         <div class="section-heading">
           <div>
@@ -50,6 +66,21 @@
           <article class="kpi-card"><span>Novas</span><strong>—</strong><small>aguardando integração</small></article>
           <article class="kpi-card"><span>Em análise</span><strong>—</strong><small>aguardando integração</small></article>
           <article class="kpi-card"><span>Finalizadas</span><strong>—</strong><small>aguardando integração</small></article>
+        </div>
+      </section>
+
+      <section class="content-card catalog-card" aria-labelledby="catalog-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Shared Kernel</p>
+            <h2 id="catalog-title">Cadastros canônicos</h2>
+          </div>
+          <span class="muted-label" data-catalog-status>Aguardando autenticação</span>
+        </div>
+        <div class="catalog-grid">
+          <article class="catalog-item"><span>Entidades ativas</span><strong data-entity-sample>—</strong><small data-entity-sample-label>amostra não carregada</small></article>
+          <article class="catalog-item"><span>Materiais ativos</span><strong data-material-sample>—</strong><small data-material-sample-label>amostra não carregada</small></article>
+          <article class="catalog-item"><span>Usuário autenticado</span><strong data-profile-name>—</strong><small data-profile-role>perfil não carregado</small></article>
         </div>
       </section>
 
@@ -69,6 +100,7 @@
     </main>
 
     <footer class="footer">Painel de Solicitações · GMAP / SEDUC-PI · <span data-ano></span></footer>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="./config.example.js"></script>
     <script type="module" src="./app.mjs"></script>
   </body>

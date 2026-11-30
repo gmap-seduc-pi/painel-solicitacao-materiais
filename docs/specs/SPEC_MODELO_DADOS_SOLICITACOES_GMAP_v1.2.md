@@ -7,11 +7,11 @@
 
 > **REGRA INEGOCIÁVEL:** criar, no projeto autorizado para a persistência de Solicitações, **somente** as tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`. Não recriar, copiar ou sincronizar como novas tabelas as **Entidades**, **Materiais** ou **Usuários** do Shared Kernel `cadastros-gmap`. Índices, constraints, RLS, funções e políticas específicas para essas duas tabelas poderão ser propostos após validação, sem introduzir outras tabelas. Não executar em produção sem validação das integrações, credenciais e autorização.
 
-> **GUARDRAIL DE AGENTES:** agentes deste projeto não têm autorização para editar o domínio de O.S. nem o Shared Kernel `cadastros-gmap`. Entidades, Materiais, Usuários e Perfis canônicos são somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada ao responsável pelo domínio e executada manualmente pelo responsável autorizado. O agente pode apenas preparar diagnóstico, SQL ou instruções.
+> **GUARDRAIL DE AGENTES:** agentes deste projeto não têm autorização para editar o domínio de O.S. nem o Shared Kernel `cadastros-gmap`. Entidades, Materiais, Usuários e Perfis canônicos são somente leitura para agentes. O agente tem autorização de escrita somente no projeto de persistência `yalowuzaeppcthxdvjgv`, restrita às tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`.
 
-> **FONTE CANÔNICA DE CADASTROS:** Entidades, Materiais e Usuários são consumidos exclusivamente do repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). O projeto `yalowuzaeppcthxdvjgv` está fora do escopo e não deve ser acessado ou alterado por agentes.
+> **FONTE CANÔNICA DE CADASTROS:** Entidades, Materiais e Usuários são consumidos exclusivamente do repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). O projeto `yalowuzaeppcthxdvjgv` hospeda exclusivamente a persistência do domínio de Solicitações.
 
-> **PERSISTÊNCIA DO DOMÍNIO:** `ps_solicitacoes` e `ps_itens_solicitacao` continuam pertencendo ao Painel de Solicitações. O projeto autorizado para sua persistência deve ser configurado separadamente; não apontar automaticamente para o antigo Supabase do Painel O.S.
+> **PERSISTÊNCIA DO DOMÍNIO:** `ps_solicitacoes` e `ps_itens_solicitacao` pertencem ao Painel de Solicitações e devem ser hospedadas no Supabase `yalowuzaeppcthxdvjgv`. O agente pode criar e alterar somente essas duas tabelas nesse projeto.
 
 ## 0. Hierarquia de fontes e decisões
 
@@ -26,7 +26,7 @@
 ### 0.1 Premissa crítica: Shared Kernel cadastros-gmap
 
 - O Shared Kernel ativo para Entidades, Materiais e Usuários é o Supabase `lqcociwpsuzgfebhkyzf`.
-- O projeto `yalowuzaeppcthxdvjgv`, anteriormente considerado para o Painel de Solicitações, está fora do escopo e não deve ser acessado, configurado ou migrado por agentes.
+- O projeto `yalowuzaeppcthxdvjgv` é o projeto autorizado para a persistência exclusiva das duas tabelas do domínio de Solicitações.
 - A aplicação consulta `public.v_entidades`, `public.v_materiais` e `public.perfis` respeitando RLS e somente leitura. Nunca usar `service_role` no navegador.
 - Os IDs canônicos são `entidades.id TEXT`, `materiais.codigo TEXT` e `perfis.user_id UUID`. FKs físicas só podem ser usadas se as tabelas próprias de Solicitações estiverem confirmadamente no mesmo PostgreSQL; em projetos separados, usar validação por serviço/adapter.
 - A autenticação canônica dos cadastros é a do `cadastros-gmap`. N1/N2/N3 correspondem ao perfil-base `tecnico`, APROV a `gmap`; MASTER permanece independente; `diretoria`/`empresa` não recebem acesso por equivalência.

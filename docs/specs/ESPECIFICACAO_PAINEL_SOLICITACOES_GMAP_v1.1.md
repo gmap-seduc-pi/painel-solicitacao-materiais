@@ -1,6 +1,6 @@
 # PAINEL DE SOLICITAÇÕES — GMAP / SEDUC-PI
 
-> **GUARDRAIL DE AUTORIZAÇÃO:** agentes deste projeto podem escrever somente no domínio de Solicitações de Materiais. O domínio de O.S. e o Shared Kernel de cadastros `cadastros-gmap` são somente leitura para agentes. Entidades, Materiais e Usuários não podem ser duplicados ou alterados neste projeto.
+> **GUARDRAIL DE AUTORIZAÇÃO:** agentes deste projeto podem escrever somente no domínio de Solicitações de Materiais, no Supabase `yalowuzaeppcthxdvjgv`, restrito às tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`. O domínio de O.S. e o Shared Kernel de cadastros `cadastros-gmap` são somente leitura para agentes. Entidades, Materiais e Usuários não podem ser duplicados ou alterados neste projeto.
 
 **Especificação funcional, arquitetural e de integração**  
 **Versão:** 1.1 (resolução dos quatro conflitos; demais especificações preservadas)  

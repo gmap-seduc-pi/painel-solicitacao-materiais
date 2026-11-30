@@ -21,21 +21,23 @@ export function createCadastrosGmapReader(client) {
   }
 
   return Object.freeze({
-    listEntities({ onlyActive = true } = {}) {
+    listEntities({ onlyActive = true, limit = null } = {}) {
       let query = client
         .from(CADASTROS_GMAP_CONTRACT.entitiesView)
         .select(ENTITY_COLUMNS)
         .order('id');
       if (onlyActive) query = query.eq('ativo', true);
+      if (Number.isInteger(limit) && limit > 0) query = query.limit(limit);
       return query;
     },
 
-    listMaterials({ onlyActive = true } = {}) {
+    listMaterials({ onlyActive = true, limit = null } = {}) {
       let query = client
         .from(CADASTROS_GMAP_CONTRACT.materialsView)
         .select(MATERIAL_COLUMNS)
         .order('codigo');
       if (onlyActive) query = query.eq('ativo', true);
+      if (Number.isInteger(limit) && limit > 0) query = query.limit(limit);
       return query;
     },
 

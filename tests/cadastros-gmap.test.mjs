@@ -11,6 +11,7 @@ function fakeClient() {
     select(columns) { calls.push(['select', columns]); return this; },
     order(column) { calls.push(['order', column]); return this; },
     eq(column, value) { calls.push(['eq', column, value]); return this; },
+    limit(value) { calls.push(['limit', value]); return this; },
     maybeSingle() { calls.push(['maybeSingle']); return this; },
   };
   return {
@@ -33,7 +34,7 @@ test('adapter lê entidades e materiais pelas views canônicas', () => {
   const client = fakeClient();
   const reader = createCadastrosGmapReader(client);
 
-  reader.listEntities();
+  reader.listEntities({ limit: 5 });
   reader.listMaterials({ onlyActive: false });
 
   assert.deepEqual(client.calls, [
@@ -41,6 +42,7 @@ test('adapter lê entidades e materiais pelas views canônicas', () => {
     ['select', 'id,inep,nome,municipio,gre_rotulo,tipologia,eh_escola,zona,endereco,ativo'],
     ['order', 'id'],
     ['eq', 'ativo', true],
+    ['limit', 5],
     ['from', 'v_materiais'],
     ['select', 'codigo,descricao,classe,tipo_controle,ativo'],
     ['order', 'codigo'],
