@@ -27,5 +27,12 @@ export function createSolicitacoesReader(client) {
         .select(PROFILE_ADMIN_COLUMNS)
         .order('criado_em');
     },
+
+    listMySolicitations({ limit = 50, offset = 0 } = {}) {
+      return client.rpc('ps_minhas_solicitacoes', {
+        p_limit: limit,
+        p_offset: offset,
+      });
+    },
   });
 }

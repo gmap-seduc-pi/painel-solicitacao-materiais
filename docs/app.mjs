@@ -21,6 +21,10 @@ const adminPanel = document.querySelector('[data-admin-panel]');
 const adminStatus = document.querySelector('[data-admin-status]');
 const adminFeedback = document.querySelector('[data-admin-feedback]');
 const profileAdminRows = document.querySelector('[data-profile-admin-rows]');
+const solicitationsPanel = document.querySelector('[data-solicitations-panel]');
+const solicitationsStatus = document.querySelector('[data-solicitations-status]');
+const solicitationsFeedback = document.querySelector('[data-solicitations-feedback]');
+const solicitationsRows = document.querySelector('[data-solicitacoes-rows]');
 
 let solicitacoesClient = null;
 let solicitacoesReader = null;
@@ -115,6 +119,50 @@ async function loadAdminProfiles() {
   setAdminFeedback(profiles?.length ? 'Perfis carregados.' : 'Nenhum perfil local cadastrado.');
 }
 
+function setSolicitationsFeedback(message, isError = false) {
+  solicitationsFeedback.textContent = message;
+  solicitationsFeedback.dataset.state = isError ? 'error' : 'info';
+}
+
+function renderMySolicitations(solicitations) {
+  solicitationsRows.replaceChildren();
+  if (!solicitations.length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    cell.textContent = 'Nenhuma solicitação atribuída à conta autenticada.';
+    row.append(cell);
+    solicitationsRows.append(row);
+    return;
+  }
+
+  for (const solicitation of solicitations) {
+    const row = document.createElement('tr');
+    for (const value of [
+      solicitation.codigo || solicitation.id,
+      solicitation.entidade_ref,
+      solicitation.status,
+      solicitation.motivo_solicitacao,
+      solicitation.ambiente,
+      solicitation.criado_em ? new Date(solicitation.criado_em).toLocaleDateString('pt-BR') : '—',
+    ]) {
+      const cell = document.createElement('td');
+      cell.textContent = value ?? '—';
+      row.append(cell);
+    }
+    solicitationsRows.append(row);
+  }
+}
+
+async function loadMySolicitations() {
+  const { data: solicitations, error } = await solicitacoesReader.listMySolicitations();
+  if (error) throw error;
+  const rows = solicitations || [];
+  renderMySolicitations(rows);
+  solicitationsStatus.textContent = `${rows.length} registro(s)`;
+  setSolicitationsFeedback(rows.length ? 'Solicitações atribuídas carregadas.' : 'Nenhuma solicitação atribuída.');
+}
+
 function resetCatalog() {
   profileName.textContent = '—';
   profileRole.textContent = 'perfil não carregado';
@@ -132,6 +180,13 @@ function resetAdmin() {
   profileAdminRows.replaceChildren();
 }
 
+function resetSolicitations() {
+  solicitationsPanel.hidden = true;
+  solicitationsStatus.textContent = 'Somente registros atribuídos';
+  setSolicitationsFeedback('');
+  solicitationsRows.replaceChildren();
+}
+
 async function loadLocalProfile(session) {
   const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
   if (profileError) throw profileError;
@@ -143,6 +198,13 @@ async function loadLocalProfile(session) {
   materialSample.textContent = '—';
   materialSampleLabel.textContent = 'gateway pendente';
   catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
+  if (profile?.situacao === 'aprovado') {
+    solicitationsPanel.hidden = false;
+    setSolicitationsFeedback('Carregando solicitações atribuídas…');
+    await loadMySolicitations();
+  } else {
+    resetSolicitations();
+  }
   if (profile?.perfil === 'MASTER' && profile.situacao === 'aprovado') {
     adminPanel.hidden = false;
     setAdminFeedback('Carregando perfis locais…');
@@ -166,6 +228,7 @@ async function renderSession(session) {
       : 'Configure a chave pública do Supabase próprio para autenticar.');
     resetCatalog();
     resetAdmin();
+    resetSolicitations();
     return;
   }
 

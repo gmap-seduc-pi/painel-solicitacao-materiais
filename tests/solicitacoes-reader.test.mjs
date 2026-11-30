@@ -16,6 +16,7 @@ function fakeClient() {
   return {
     calls,
     from(table) { calls.push(['from', table]); return query; },
+    rpc(name, args) { calls.push(['rpc', name, args]); return query; },
   };
 }
 
@@ -46,5 +47,16 @@ test('reader local lista perfis para a área administrativa protegida por RLS', 
     ['from', 'ps_perfis'],
     ['select', 'user_id,email,nome,perfil,situacao,criado_em,decidido_em,atualizado_em'],
     ['order', 'criado_em'],
+  ]);
+});
+
+test('reader local consulta somente as solicitações do usuário por RPC', () => {
+  const client = fakeClient();
+  const reader = createSolicitacoesReader(client);
+
+  reader.listMySolicitations({ limit: 20, offset: 10 });
+
+  assert.deepEqual(client.calls, [
+    ['rpc', 'ps_minhas_solicitacoes', { p_limit: 20, p_offset: 10 }],
   ]);
 });

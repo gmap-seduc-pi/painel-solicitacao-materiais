@@ -89,6 +89,26 @@
         </div>
       </section>
 
+      <section class="content-card requests-card" data-solicitations-panel hidden aria-labelledby="solicitations-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Domínio local</p>
+            <h2 id="solicitations-title">Minhas solicitações</h2>
+          </div>
+          <span class="muted-label" data-solicitations-status>Somente registros atribuídos</span>
+        </div>
+        <p class="muted">A consulta inicial mostra somente solicitações em que a conta autenticada participa como ator. A listagem global será liberada após a definição dos escopos do RBAC.</p>
+        <p class="form-feedback" data-solicitations-feedback></p>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Código</th><th>Entidade</th><th>Status</th><th>Motivo</th><th>Ambiente</th><th>Criada em</th></tr>
+            </thead>
+            <tbody data-solicitacoes-rows></tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="content-card catalog-card" aria-labelledby="catalog-title">
         <div class="section-heading">
           <div>

@@ -61,6 +61,12 @@ O primeiro `MASTER` continua sendo um bootstrap administrativo manual, fora do f
 
 Foi criada a primeira tela funcional de administração local de perfis. Usuários com perfil `MASTER` aprovado podem listar perfis pela leitura protegida de `ps_perfis` e acionar aprovação, recusa, bloqueio ou desbloqueio pelas RPCs do Slice 1.4. A tela não expõe `auth.users`, não permite autoalteração do `MASTER` e não altera o Shared Kernel.
 
+## Incremento implementado — Slice 1.6
+
+Foi criada a primeira leitura funcional do domínio de Solicitações. A RPC `ps_minhas_solicitacoes` retorna somente registros em que o usuário local aprovado participa como ator (`criado_por`, `aprovado_por`, `responsavel_por`, `delegado_para`, `executado_por` ou `finalizada_por`). A tabela permanece sem SELECT direto para `authenticated`; a tela usa exclusivamente a RPC protegida e não abre listagem global enquanto os escopos do RBAC não estiverem definidos.
+
+Nenhum dado foi criado, importado ou consultado durante a aplicação da migration.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -166,6 +172,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
 - [x] Implementar a aprovação/gestão local de `ps_perfis` e os RPCs-base do RBAC N1/N2/N3/APROV/MASTER.
 - [x] Criar a tela inicial de administração local de perfis para `MASTER`.
+- [x] Criar leitura inicial e tela “Minhas solicitações” com escopo individual.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
