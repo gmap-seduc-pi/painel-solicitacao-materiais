@@ -1,71 +1,68 @@
-# Contratos de integração — Slice 0
+# Contratos de integração — cadastros-gmap
 
-Este documento registra o diagnóstico do contrato entre o Painel de Solicitações e o Supabase compartilhado com o Painel O.S. de Climatização.
+Este documento registra o diagnóstico do contrato entre o Painel de Solicitações e o Shared Kernel de cadastros da GMAP.
 
 ## Estado do diagnóstico
 
 | Área | Estado | Evidência atual |
 |---|---|---|
-| Projeto Supabase | Identificado | Fonte única: `kwxdctyrxfkpgmkigrao` (`https://kwxdctyrxfkpgmkigrao.supabase.co`). |
+| Shared Kernel | Confirmado | Repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). |
 | `auth.users` | Confirmado | `public.perfis.user_id` é `UUID` e referencia `auth.users(id)`; trigger `ao_criar_usuario` chama `public.novo_usuario()`. |
-| `public.entidades` | Confirmado | `id TEXT` é PK; `tipo` é limitado a `escola`/`outra`; há policy `ent_leitura` para usuário com perfil. |
-| `public.perfis` | Confirmado | `user_id UUID` é PK/FK de `auth.users`; perfis permitidos: `gmap`, `tecnico`, `consultivo`, `empresa`; `situacao` e `ativo` existem. |
+| Entidades canônicas | Confirmado | `public.v_entidades` expõe `id TEXT`, `nome`, `inep`, `municipio`, `gre_rotulo`, `tipologia`, `eh_escola`, `zona`, `endereco` e `ativo`. |
+| Materiais canônicos | Confirmado | `public.v_materiais` expõe `codigo TEXT`, `descricao`, `classe`, `tipo_controle` e `ativo`. |
+| Usuários canônicos | Confirmado | `public.perfis` expõe `user_id UUID`, `email`, `nome`, `perfil` e `situacao`. |
 | Fonte de autorização N1/N2/N3 | Bloqueante confirmado | `public.acessos` é somente log de acesso; `public.perfis` não possui campos de ilha ou nível N1/N2/N3; a fonte canônica ainda não foi identificada. |
 | RLS e policies | Confirmado | Todas as tabelas públicas existentes consultadas têm RLS habilitada; policies do O.S. permanecem intocadas. |
-| Catálogo de materiais | Bloqueante confirmado | Não existe `public.materiais` nem tabela genérica equivalente; `public.contrato_itens` é contratual, com `id BIGINT`, e não será reutilizada. |
+| Catálogo de materiais | Confirmado | O catálogo canônico é `public.v_materiais` do `cadastros-gmap`; `public.contrato_itens` não deve ser reutilizada. |
 | Storage | Confirmado | Existe apenas bucket privado `os-assinadas`, PDF até 10 MiB; não reutilizar para provas de Solicitações. |
 
-O fato de o projeto Supabase ter sido criado não autoriza ainda migrations de domínio, criação de tabelas `ps_*` ou uso de `public.contrato_itens` como catálogo de materiais.
+O fato de o Shared Kernel estar identificado não autoriza migrations remotas, alteração dos cadastros canônicos ou uso de `public.contrato_itens` como catálogo de materiais.
 
 ## Guardrail de escrita
 
-Mesmo com a centralização dos projetos no Supabase de Felipe, os agentes deste repositório têm autorização de escrita somente para:
+Os agentes deste repositório têm autorização de escrita somente para o domínio de Solicitações:
 
 - `public.ps_solicitacoes`;
 - `public.ps_itens_solicitacao`.
 
-O domínio de O.S. e os cadastros compartilhados de usuários, perfis, entidades e materiais permanecem somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada pelo responsável diretamente ao Felipe e executada manualmente pelo responsável. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar a exceção.
+O domínio de O.S. e o Shared Kernel `cadastros-gmap` permanecem somente leitura para agentes. Qualquer autorização excepcional deve ser solicitada e executada manualmente pelo responsável do domínio autorizado. O agente pode preparar diagnóstico, SQL ou instruções, mas não aplicar a exceção.
 
 ## Evidência do diagnóstico remoto
 
-Executado em 24/11/2026 com `npx supabase db query --remote --read-only` no projeto `kwxdctyrxfkpgmkigrao`, sem alteração de dados ou schema:
+Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
 
 - PostgreSQL `17.11`; `gen_random_uuid()` disponível.
-- Não existem tabelas `public.ps_*`.
-- `public.entidades` tem PK `id TEXT` e check `tipo IN ('escola','outra')`.
-- `public.perfis` tem PK/FK `user_id UUID`, check de perfil (`gmap`, `tecnico`, `consultivo`, `empresa`) e situação (`pendente`, `aprovado`, `recusado`, `bloqueado`).
-- `auth.users` possui trigger `ao_criar_usuario`, que executa `public.novo_usuario()` e insere perfil inicialmente `pendente`.
-- `public.eh_equipe()` e `public.eh_gestao()` consideram o perfil-base ativo, mas não existe evidência de atribuição individual N1/N2/N3.
-- `public.acessos` contém somente `id BIGINT`, `user_id UUID`, `acessado_em TIMESTAMPTZ` e `agente TEXT`; sua única constraint é a chave primária de `id`.
-- `public.perfis` contém `perfil`, `empresa`, `funcao`, `todas_empresas` e `empresas TEXT[]`, mas não contém coluna de ilha, N1, N2 ou N3; suas constraints existentes tratam identidade, perfil, situação e empresa.
-- As policies encontradas são `acessos_insere`/`acessos_leitura` e `perfis_leitura`; elas não implementam autorização granular por ilha.
-- A busca no catálogo de colunas públicas não encontrou nomes relacionados a `ilha`, `n1`, `n2`, `n3`, `nivel` ou `regional`. Algumas funções legadas do O.S. possuem referências textuais a “ilha”, mas não foi confirmada uma função de autorização reutilizável para Solicitações.
-- `public.entidades` e `public.perfis` possuem leitura protegida por RLS/policies existentes; nenhuma policy foi modificada.
-- O projeto possui somente o bucket privado `os-assinadas` para PDFs do O.S.
+- `public.entidades.id` é `TEXT`; `public.materiais.codigo` é `TEXT`; `public.perfis.user_id` é `UUID`.
+- As views `public.v_entidades` e `public.v_materiais` existem e são `security_invoker`.
+- `public.entidades`, `public.materiais` e `public.perfis` possuem RLS habilitada.
+- Entidades e materiais têm policy de leitura autenticada via `eh_usuario()`; perfis têm leitura do próprio usuário ou de administrador via `eh_admin()`.
+- O contrato público de usuários é `public.perfis`; não expor `auth.users` diretamente no frontend.
+- Não foi feita consulta de registros e nenhuma policy do Shared Kernel foi modificada.
 
 ### Consequência para a migration
 
-A `ps_001` continua sem FKs para os cadastros mestres e usa referências `TEXT`, embora os tipos de entidade e usuário já tenham sido observados. Isso preserva o guardrail e evita acoplamento antes de definir a autorização das ilhas. A migration foi reforçada com `REVOKE ALL` para `anon` e `authenticated` nas duas tabelas novas, mantendo RLS fechada até o próximo slice de RBAC.
+A `ps_001` permanece como referência local não executada. Os identificadores externos devem usar os IDs canônicos do Shared Kernel: entidade `TEXT`, material `TEXT` e usuário `UUID` quando aplicável. FKs para entidades/perfis só são válidas se as tabelas próprias de Solicitações forem confirmadamente instaladas no mesmo PostgreSQL; em projetos separados, a validação deve ser feita por adapter/serviço autenticado.
 
-## Projetos Supabase identificados e decisão de fonte única
+## Projetos Supabase e decisão de fonte canônica
 
-Os project refs informados identificaram dois projetos, mas a decisão atual utiliza somente o projeto de Felipe:
+O repositório `cadastros-gmap` é a fonte canônica dos cadastros compartilhados:
 
 | Projeto | Project ref | URL |
 |---|---|---|
-| Painel O.S. / Felipe — fonte única ativa | `kwxdctyrxfkpgmkigrao` | `https://kwxdctyrxfkpgmkigrao.supabase.co` |
-| Painel de Solicitações — excluído do escopo | `yalowuzaeppcthxdvjgv` | Não acessar, configurar ou migrar |
+| `cadastros-gmap` — Shared Kernel ativo | `lqcociwpsuzgfebhkyzf` | `https://lqcociwpsuzgfebhkyzf.supabase.co` |
+| Projeto anteriormente considerado para Solicitações | `yalowuzaeppcthxdvjgv` | Não acessar, configurar ou migrar |
 
-A decisão atual é utilizar exclusivamente o projeto de Felipe para o Painel O.S., os cadastros mestres e o domínio de Solicitações. O segundo projeto não faz parte da implementação.
+A decisão atual é utilizar exclusivamente o `cadastros-gmap` como origem de Entidades, Materiais e Usuários. O Painel O.S. e o Painel de Solicitações são consumidores independentes do Shared Kernel.
 
 Consequências:
 
-- `entidade_ref`, `material_ref` e referências de usuários permanecem identificadores lógicos `TEXT`;
-- não haverá `FOREIGN KEY` entre os projetos;
-- o Supabase de Felipe será a fonte única, com escrita limitada às duas tabelas do domínio de Solicitações;
+- `entidade_ref` usa `public.v_entidades.id` (`TEXT`);
+- `material_ref` usa `public.v_materiais.codigo` (`TEXT`);
+- referências de usuários usam `public.perfis.user_id` (`UUID`) quando o modelo local exigir;
+- não haverá FK entre projetos Supabase diferentes;
+- o adapter do Painel de Solicitações consulta somente as views/tabela autorizadas do `cadastros-gmap`;
 - o projeto `yalowuzaeppcthxdvjgv` não deve ser acessado por agentes;
-- a autorização GitHub informada para a integração Supabase não comprova, sozinha, os contratos de schema, RLS, Auth ou a fonte das ilhas N1/N2/N3;
-- nenhuma chave secreta foi adicionada ao repositório; o `.env.local` contém apenas refs e URLs e está ignorado pelo Git.
+- nenhuma chave secreta foi adicionada ao repositório; o `.env.local` permanece ignorado pelo Git.
 
 ## Atualização pela SPEC v1.2
 
@@ -76,15 +73,17 @@ O Excel `Base Modelo Solicitações GMAP.xlsx` não foi localizado em `C:\DevFel
 Decisões incorporadas:
 
 - somente `public.ps_solicitacoes` e `public.ps_itens_solicitacao` podem ser criadas;
-- referências a entidades, materiais e usuários permanecem `TEXT` lógicas até confirmar os projetos e contratos externos;
+- referências usam os IDs canônicos de `cadastros-gmap`, com tipos `TEXT` para entidade/material e `UUID` para usuário;
 - a única FK SQL é `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id`;
 - localizadores, provas visuais e histórico permanecem em JSONB nas duas tabelas;
 - RLS permanece habilitada e sem policies permissivas até validar Auth/RBAC entre projetos;
-- o Supabase de Felipe não será modificado.
+- o `cadastros-gmap` não será modificado por este projeto.
 
 ## Referência arquitetural
 
-O repositório público [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) é referência de organização e infraestrutura: site em `docs/` com HTML/CSS/JavaScript puros, Supabase com PostgreSQL/RLS/Storage, migrations versionadas, scripts administrativos, manual e changelog.
+O repositório [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) permanece apenas referência visual e arquitetural. Ele não é fonte de Entidades, Materiais ou Usuários.
+
+O repositório [gmap-seduc-pi/cadastros-gmap](https://github.com/gmap-seduc-pi/cadastros-gmap) é a referência do Shared Kernel: views de leitura, RLS, Auth e contratos dos cadastros.
 
 Esses padrões serão adaptados ao novo bounded context. Regras de negócio de O.S., tabelas de contratos, medição, glosa ou faturamento não serão copiadas para Solicitações.
 
@@ -96,12 +95,12 @@ O inventário precisa confirmar:
 
 1. projeto, ambiente e versão do PostgreSQL;
 2. tabelas, views, colunas e tipos efetivos no schema `public`;
-3. PKs, FKs, checks e índices de `public.entidades`, `public.perfis` e candidatos a catálogo;
+3. PKs, FKs, checks e índices de `public.entidades`, `public.materiais` e `public.perfis` no `cadastros-gmap`;
 4. RLS, policies e escopo de leitura das entidades;
 5. funções e triggers relacionados a `novo_usuario`, perfil, gestão e equipe;
 6. buckets e policies do Storage;
-7. existência de `public.materiais`, `public.material`, views ou outro catálogo institucional;
-8. diferença semântica entre qualquer catálogo encontrado e `public.contrato_itens`.
+7. existência e contrato de `public.v_entidades` e `public.v_materiais`;
+8. diferença semântica entre o catálogo canônico e objetos contratuais do O.S.
 
 ## Acesso e segurança
 
@@ -126,9 +125,10 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 
 ## Pendências
 
-- [ ] Registrar project ref, URL e ambiente do Supabase.
+- [x] Registrar project ref, URL e ambiente do `cadastros-gmap`.
 - [x] Executar o diagnóstico somente leitura no projeto correto.
 - [x] Comparar os resultados com os contratos descritos na especificação.
-- [ ] Obter a definição aprovada do catálogo de materiais.
-- [ ] Obter com Felipe a fonte canônica e o contrato de autorização granular N1/N2/N3/ilhas.
+- [x] Obter a definição do catálogo canônico de materiais no `cadastros-gmap`.
+- [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
+- [ ] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [ ] Registrar divergências e decisões com evidência.

@@ -4,14 +4,18 @@
 
 Os agentes deste repositório podem implementar somente o domínio de Solicitações de Materiais.
 
-O único projeto Supabase ativo e autorizado para este projeto é o Supabase de Felipe (`kwxdctyrxfkpgmkigrao`). O projeto `yalowuzaeppcthxdvjgv`, anteriormente considerado para o Painel de Solicitações, está excluído do escopo operacional e não deve ser acessado, configurado ou migrado.
+O domínio canônico dos cadastros compartilhados é o repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), no Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). O Painel O.S. não é mais fonte de Entidades, Materiais ou Usuários.
+
+O projeto `yalowuzaeppcthxdvjgv`, anteriormente considerado para o Painel de Solicitações, está excluído do escopo operacional e não deve ser acessado, configurado ou migrado.
 
 O único escopo de escrita autorizado para agentes no Supabase centralizado é:
 
 - `public.ps_solicitacoes`;
 - `public.ps_itens_solicitacao`.
 
-O domínio de O.S. e os cadastros compartilhados originalmente mantidos pelo projeto de O.S. são somente leitura para agentes: usuários, perfis, entidades e materiais, além de contratos, medição, fiscalização, faturamento, estoque, Storage, funções e policies existentes.
+O domínio de O.S. e o Shared Kernel de cadastros são somente leitura para agentes. Entidades, Materiais e Usuários devem ser consumidos do `cadastros-gmap`, por suas views/tabelas de leitura autorizadas: `public.v_entidades`, `public.v_materiais` e `public.perfis`.
+
+O domínio de Solicitações permanece próprio deste projeto: solicitações, itens, fluxo, aprovação por item, papéis N1/N2/N3/APROV e regras de auditoria específicas.
 
 Não criar tabelas duplicadas, não alterar schema compartilhado e não ampliar permissões para contornar uma limitação de integração.
 
@@ -25,6 +29,7 @@ O agente não executa a exceção nem aplica a alteração. Pode preparar diagn�
 
 - Não executar migrations remotas sem autorização explícita do responsável.
 - Não usar `service_role` no frontend, no Git ou no chat.
-- Tratar entidades, materiais, usuários e perfis como contratos externos somente leitura.
+- Tratar Entidades, Materiais e Usuários do `cadastros-gmap` como contratos externos somente leitura.
+- Não usar o Supabase/Painel O.S. como origem dos cadastros compartilhados e não criar integração direta painel-a-painel.
 - Se uma funcionalidade exigir escrita em uma base protegida por este guardrail, parar e documentar o bloqueio.
 - Ao concluir cada demanda, registrar o incremento no ai-memory e pausar para revisão/commit do responsável.

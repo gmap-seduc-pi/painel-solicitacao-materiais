@@ -1,10 +1,11 @@
 -- SPEC v1.2 / PAINEL DE SOLICITACOES GMAP
 -- RASCUNHO PARA REVISÃO - NÃO EXECUTAR EM PRODUÇÃO SEM VALIDAÇÃO.
 -- RESTRIÇÃO: somente duas tabelas de negócio, no Supabase DO PROPRIETÁRIO.
--- Identificadores de entidades, materiais e usuários de Felipe são REFERÊNCIAS EXTERNAS TEXT.
--- A migração NÃO cria nem altera cadastros de Felipe nem tabelas auxiliares ps_*.
+-- Identificadores de Entidades e Materiais são os IDs canônicos TEXT do
+-- Shared Kernel cadastros-gmap; referências de Usuários usam UUID quando aplicável.
+-- A migração NÃO cria nem altera cadastros do Shared Kernel nem tabelas auxiliares ps_*.
 -- RLS deliberadamente FECHADA: sem policies de acesso do frontend até que Auth/RBAC
--- entre projetos e fonte de papéis N1/N2/N3 sejam validados.
+-- até que a integração com cadastros-gmap e a fonte de papéis N1/N2/N3 sejam validadas.
 
 BEGIN;
 

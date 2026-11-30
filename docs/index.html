@@ -32,7 +32,7 @@
         <div class="notice-icon" aria-hidden="true">i</div>
         <div>
           <h2 id="notice-title">Integração em validação</h2>
-          <p>O painel está preparado visualmente, mas o Supabase ainda não foi conectado. Os cadastros de entidades, materiais e usuários serão consultados somente após a confirmação dos contratos entre os projetos.</p>
+          <p>O painel está preparado visualmente. Entidades, materiais e usuários serão consultados exclusivamente no Shared Kernel <code>cadastros-gmap</code>; a persistência própria de Solicitações será configurada separadamente.</p>
           <p class="notice-status" data-integracao-status>Integração pendente de contrato</p>
         </div>
       </section>
@@ -61,9 +61,9 @@
           </div>
         </div>
         <div class="next-grid">
-          <div><span class="step-number">01</span><h3>Confirmar projetos</h3><p>Identificar o Supabase do painel e o Supabase de Felipe sem compartilhar credenciais entre origens.</p></div>
-          <div><span class="step-number">02</span><h3>Validar autorização</h3><p>Descobrir a fonte confiável das ilhas N1, N2 e N3 antes de liberar qualquer operação.</p></div>
-          <div><span class="step-number">03</span><h3>Executar migration autorizada</h3><p>Aplicar somente as duas tabelas locais após revisão da migration preparada.</p></div>
+          <div><span class="step-number">01</span><h3>Consumir cadastros</h3><p>Consultar Entidades, Materiais e Usuários pelas views e policies do <code>cadastros-gmap</code>.</p></div>
+          <div><span class="step-number">02</span><h3>Validar autorização</h3><p>Aplicar N1, N2, N3 e APROV somente com contrato de autorização próprio do domínio.</p></div>
+          <div><span class="step-number">03</span><h3>Persistir Solicitações</h3><p>Configurar as tabelas próprias do painel sem duplicar cadastros compartilhados.</p></div>
         </div>
       </section>
     </main>

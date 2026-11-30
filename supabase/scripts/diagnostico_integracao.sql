@@ -1,5 +1,6 @@
--- Slice 0: diagnóstico somente leitura.
--- Executar no SQL Editor do projeto Supabase correto.
+-- Slice 0: diagnóstico somente leitura do Shared Kernel cadastros-gmap.
+-- Projeto esperado: lqcociwpsuzgfebhkyzf.
+-- Executar no SQL Editor do projeto correto.
 -- Não é migration e não deve ser aplicada automaticamente.
 
 -- 1. Contexto do banco
@@ -19,7 +20,7 @@ FROM information_schema.tables
 WHERE table_schema = 'public'
 ORDER BY table_name;
 
--- 3. Colunas: entidades, perfis, modelos e candidatos a catálogo
+-- 3. Colunas: entidades, materiais, perfis e views canônicas
 SELECT
   table_schema,
   table_name,
@@ -33,13 +34,13 @@ SELECT
 FROM information_schema.columns
 WHERE table_schema = 'public'
   AND (
-    table_name IN ('entidades', 'perfis', 'os_modelo', 'contrato_itens')
+    table_name IN ('entidades', 'materiais', 'perfis', 'v_entidades', 'v_materiais')
     OR table_name ILIKE '%mater%'
     OR table_name ILIKE '%material%'
   )
 ORDER BY table_name, ordinal_position;
 
--- 4. Chaves e checks dos objetos candidatos
+-- 4. Chaves e checks dos cadastros canônicos
 SELECT
   tc.table_schema,
   tc.table_name,
@@ -64,7 +65,7 @@ LEFT JOIN information_schema.check_constraints AS cc
  AND cc.constraint_name = tc.constraint_name
 WHERE tc.table_schema = 'public'
   AND (
-    tc.table_name IN ('entidades', 'perfis', 'os_modelo', 'contrato_itens')
+    tc.table_name IN ('entidades', 'materiais', 'perfis')
     OR tc.table_name ILIKE '%mater%'
     OR tc.table_name ILIKE '%material%'
   )
@@ -79,7 +80,7 @@ SELECT
 FROM pg_indexes
 WHERE schemaname = 'public'
   AND (
-    tablename IN ('entidades', 'perfis', 'os_modelo', 'contrato_itens')
+    tablename IN ('entidades', 'materiais', 'perfis')
     OR tablename ILIKE '%mater%'
     OR tablename ILIKE '%material%'
   )
@@ -124,7 +125,7 @@ JOIN pg_namespace AS n ON n.oid = p.pronamespace
 JOIN pg_language AS l ON l.oid = p.prolang
 WHERE n.nspname IN ('public', 'auth')
   AND (
-    p.proname IN ('novo_usuario', 'eh_gestao', 'eh_equipe')
+    p.proname IN ('novo_usuario', 'eh_usuario', 'eh_admin', 'pode_editar')
     OR p.proname ILIKE '%entidad%'
     OR p.proname ILIKE '%mater%'
     OR p.proname ILIKE '%perfil%'

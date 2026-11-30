@@ -6,8 +6,10 @@
 -- Escopo deliberadamente limitado a duas tabelas locais:
 --   public.ps_solicitacoes
 --   public.ps_itens_solicitacao
--- O projeto Supabase de Felipe é a fonte única. Entidades, materiais, usuários
--- e perfis existentes são somente leitura e permanecem referências externas TEXT.
+-- O Shared Kernel cadastros-gmap é a fonte canônica de Entidades, Materiais e
+-- Usuários. Os identificadores externos devem ser os IDs canônicos das views
+-- public.v_entidades/public.v_materiais e de public.perfis quando aplicável.
+-- Esta migration não altera o Shared Kernel nem cria cadastros duplicados.
 -- O projeto yalowuzaeppcthxdvjgv está fora do escopo e não deve ser acessado.
 
 BEGIN;
