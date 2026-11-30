@@ -1,6 +1,6 @@
 # PAINEL DE SOLICITAÇÕES — GMAP / SEDUC-PI
 
-> **GUARDRAIL DE AUTORIZAÇÃO:** agentes deste projeto podem escrever somente no domínio de Solicitações de Materiais, no Supabase `yalowuzaeppcthxdvjgv`, restrito às tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`. O domínio de O.S. e o Shared Kernel de cadastros `cadastros-gmap` são somente leitura para agentes. Entidades, Materiais e Usuários não podem ser duplicados ou alterados neste projeto.
+> **DECISÃO POSTERIOR:** esta v1.1 é preservada como referência funcional, mas a identidade do Painel de Solicitações é própria. O Shared Kernel `cadastros-gmap` fornece somente Entidades e Materiais; usuários, perfis, login e auditoria são locais do Painel de Solicitações.
 
 **Especificação funcional, arquitetural e de integração**  
 **Versão:** 1.1 (resolução dos quatro conflitos; demais especificações preservadas)  
@@ -13,13 +13,13 @@
 
 ## 1. Resumo executivo
 
-Implementar um painel web independente para controlar o ciclo de solicitação de materiais destinados às entidades atendidas pela SEDUC-PI, desde a triagem até a liberação item a item, despacho físico e finalização. Substituir a interface de Power Apps/SharePoint sem alterar o domínio funcional essencial. Consumir Supabase Auth, Entidades, Materiais e Usuários exclusivamente do Shared Kernel `cadastros-gmap`, além de preservar o design system e os padrões visuais do Painel O.S.
+Implementar um painel web independente para controlar o ciclo de solicitação de materiais destinados às entidades atendidas pela SEDUC-PI, desde a triagem até a liberação item a item, despacho físico e finalização. Substituir a interface de Power Apps/SharePoint sem alterar o domínio funcional essencial. Usar Auth, Usuários, Perfis e Auditoria próprios do Painel de Solicitações; consumir somente Entidades e Materiais do Shared Kernel `cadastros-gmap`, além de preservar o design system e os padrões visuais do Painel O.S.
 
 **Regra-matriz:** compartilhar identidade e cadastros mestres; isolar processos, permissões, transações, arquivos e histórico de cada aplicação. Não criar novas permissões de acesso ao Painel O.S. para habilitar usuários do Painel de Solicitações.
 
 ### 1.1 Dentro do escopo da versão 1.0
 
-- Login, acesso ao Painel de Solicitações por perfis-base compartilhados (`tecnico` → ilhas N1/N2/N3; `gmap` → APROV), papel administrativo MASTER específico e concessão/bloqueio próprios do módulo.
+- Login e acesso ao Painel de Solicitações por perfis locais (`N1`, `N2`, `N3`, `APROV` e `MASTER`), com concessão e bloqueio próprios do módulo.
 - Cadastro individual e em lote de solicitações e triagens.
 - Consulta das Entidades e Materiais canônicos publicados pelo `cadastros-gmap`.
 - Cadastro de itens e informações de prioridade, ambiente, motivo e foto opcional.
@@ -74,7 +74,7 @@ Arquivo fornecido: `GMAP_Documentacao_Completa.docx`, 9 páginas, com: visão ge
 | SDK | `@supabase/supabase-js@2.45.4` (versão de referência; atualização só por decisão separada) |
 | Gráficos | Chart.js `4.4.1` |
 | Excel | SheetJS `xlsx@0.18.5` (validar distribuição/licença/segurança antes de produção) |
-| Autenticação | Mesmo Supabase Auth; IDs `auth.users.id` compartilhados |
+| Autenticação | Supabase Auth próprio do Painel de Solicitações; IDs locais |
 | Persistência | PostgreSQL existente, via Supabase; RLS + RPC/SQL |
 | Arquivos | Supabase Storage, bucket privado exclusivo para solicitações |
 | Jobs externos | Apps Script apenas se uma integração realmente exigir; não criar dependência desnecessária |
@@ -113,12 +113,13 @@ Não reutilizar indiscriminadamente o texto das telas ou estilos de status de O.
 - `id` é o identificador estável da Entidade e deve ser usado como `entidade_ref`.
 - A view é `security_invoker`; a aplicação deve respeitar RLS e filtrar `ativo` para novas solicitações.
 
-**`public.perfis` e Supabase Auth do `cadastros-gmap`:**
-- `public.perfis.user_id UUID` é o identificador canônico do usuário; o contrato de leitura inclui `email`, `nome`, `perfil` e `situacao`.
-- Perfis-base existentes devem ser consumidos do `cadastros-gmap`; não criar usuários ou perfis duplicados no Painel de Solicitações.
+**Auth e perfis do Painel de Solicitações:**
+- `auth.users` e `public.ps_perfis` são próprios do Supabase `yalowuzaeppcthxdvjgv`.
+- `public.ps_perfis_log`, `public.ps_acessos` e `public.ps_auditoria` registram concessões, acessos e auditoria locais.
+- O `cadastros-gmap` não é fonte de identidade, perfil ou autorização deste painel.
 - **[DECISÃO CONFIRMADA — conflito 1]** Correspondência institucional: `tecnico` corresponde às ilhas funcionais **N1, N2 e N3**; `gmap` corresponde a **APROV** (gerência). Os perfis `diretoria` e `empresa` não são tocados nem recebem equivalência funcional no novo painel.
-- Usuários podem estar pendentes, aprovados, bloqueados etc.; os nomes e semântica exata das colunas de situação precisam ser auditados no banco atual.
-- Não adicionar N1/N2/N3/APROV/MASTER ao CHECK de `public.perfis.perfil`.
+- Usuários locais podem estar pendentes, aprovados, bloqueados etc.; os nomes e semântica exata das colunas de situação devem seguir `public.ps_perfis`.
+- Os papéis locais N1/N2/N3/APROV/MASTER pertencem ao `public.ps_perfis.perfil`.
 
 **`public.contrato_itens`:**
 - Criado pela migração 008, FK a `public.contratos`, campos `grupo` (`Serviço` ou `Peça`), `item`, `tipo`, `faixa`, `unidade`, `ativo`.
@@ -155,20 +156,20 @@ O catálogo canônico está no `cadastros-gmap`, com leitura por `public.v_mater
 
 ### 4.4 Autenticação e autorização compartilhadas [CAD/DECISÃO CONFIRMADA — conflito 1]
 
-- A autenticação canônica dos cadastros compartilhados é o Supabase Auth do `cadastros-gmap`.
+- A autenticação do Painel de Solicitações é o Supabase Auth próprio do projeto `yalowuzaeppcthxdvjgv`.
 - **A mesma credencial não é sessão SSO automática entre origens do GitHub Pages**; cada frontend mantém sua sessão no seu domínio/origem, a menos que se implemente explicitamente SSO.
-- Consumir `public.perfis.user_id`, `perfil` e `situacao` do `cadastros-gmap`. Não duplicar usuários no Painel de Solicitações. A implementação de habilitação específica do módulo permanece limitada às duas tabelas próprias e às regras autorizadas do domínio.
-- **Correspondência obrigatória:** `public.perfis.perfil = 'tecnico'` permite designar N1, N2 e/ou N3; `= 'gmap'` permite designar APROV. `diretoria` e `empresa` permanecem inalterados e não são automaticamente elegíveis a funções do novo domínio. Validar a correspondência **no banco** ao conceder e ao executar ações, inclusive após mudanças do perfil-base.
+- Consumir `public.ps_perfis.perfil` e `situacao` localmente. Não derivar papéis deste painel de `public.perfis` do `cadastros-gmap`.
+- **Papéis locais:** N1, N2 e N3 operam as etapas técnicas; APROV decide itens; MASTER administra o painel. A autorização detalhada será definida no RBAC próprio e validada no banco ao conceder e executar ações.
 - O acesso ao novo painel exige habilitação explícita no mecanismo autorizado do domínio; ter `tecnico` ou `gmap` no `cadastros-gmap` **não abre automaticamente o Painel de Solicitações**. O papel **MASTER** é administração exclusiva do novo sistema, concedida separadamente; `gmap` não equivale a MASTER.
 - Não criar nem promover um perfil fora do `cadastros-gmap` para habilitar o novo painel. Para contas sem perfil-base compatível, registrar a necessidade de enquadramento e avaliação do impacto antes da concessão funcional.
-- Bloqueios globais de conta, se definidos pela GMAP, devem valer para ambas as aplicações. Confirmar os campos reais de situação/atividade de `public.perfis` antes de especificar a checagem final.
-- Na configuração do Supabase Auth, adicionar o endereço do novo aplicativo às URLs de redirecionamento autorizadas sem substituir ou invalidar a URL atual do Painel O.S.
+- Bloqueios de conta do Painel de Solicitações são controlados em `public.ps_perfis`; não presumir sincronização de situação com outro sistema.
+- Na configuração do Supabase Auth próprio, cadastrar apenas as URLs do Painel de Solicitações.
 
 ### 4.5 Limite de integração
 
 Não escrever em objetos do Painel O.S. ou do `cadastros-gmap` a partir do fluxo de Solicitações, exceto nas tabelas próprias autorizadas do domínio.
 
-Manter nomes de funções, policies e arquivos de migração sob prefixo `ps_` para minimizar colisão no schema de Solicitações. `public.perfis` permanece de propriedade do `cadastros-gmap`.
+Manter nomes de funções, policies, tabelas e arquivos de migração sob prefixo `ps_` para minimizar colisão no schema de Solicitações. `public.perfis` permanece de propriedade do `cadastros-gmap` e não é usado como identidade local.
 
 ## 5. Linguagem ubíqua
 
@@ -216,7 +217,7 @@ Manter nomes de funções, policies e arquivos de migração sob prefixo `ps_` p
 | Gerenciar papéis da aplicação | — | — | — | — | ✓ |
 | Consultar auditoria completa | conforme autorização | conforme autorização | conforme autorização | conforme autorização | ✓ |
 
-**[DECISÃO CONFIRMADA — conflito 1]** As ilhas **N1/N2/N3 podem acumular** entre usuários de perfil-base `tecnico`; APROV exige perfil-base `gmap`; MASTER é autorização administrativa separada. Toda ação exige simultaneamente autorização do domínio, compatibilidade com `public.perfis` no `cadastros-gmap` e verificação no servidor. O escopo exato de leitura (todas as solicitações do setor ou por equipe) não está delimitado na fonte; para o MVP, leitura institucional para usuários autorizados, sem exposição aos perfis `empresa` ou `diretoria`.
+**[DECISÃO POSTERIOR]** Os papéis **N1/N2/N3/APROV/MASTER são locais** e podem acumular conforme o RBAC do Painel de Solicitações. Toda ação exige autorização do domínio e verificação no servidor. O escopo exato de leitura será definido no RBAC próprio.
 
 ## 7. Processo e máquina de estados
 
@@ -298,15 +299,15 @@ Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos pa
 
 | Tabela | Proprietário | Tipo de uso |
 |---|---|---|
-| `auth.users` | `cadastros-gmap` | ID e autenticação canônicos |
-| `public.perfis` | `cadastros-gmap` | Identidade/perfil canônico; leitura autorizada, sem edição implícita |
+| `auth.users` | Supabase do Painel de Solicitações | ID e autenticação locais |
+| `public.ps_perfis` | Supabase do Painel de Solicitações | Identidade/perfil local; leitura e edição somente por policies/RPC próprias |
 | `public.v_entidades` | `cadastros-gmap` | Entidades por `id TEXT` |
 | `public.v_materiais` | `cadastros-gmap` | Materiais por `codigo TEXT` |
 | `public.contrato_itens` | Painel O.S. | Não usar como catálogo de Solicitações |
 
 ### 9.2 Tabelas novas (prefixo `ps_`)
 
-As propostas históricas de `ps_usuarios` e `ps_usuarios_papeis` estão superadas pela decisão de usar `cadastros-gmap` como fonte canônica de Usuários. Não duplicar usuários no Painel de Solicitações; a habilitação e a autorização específica do domínio devem ser implementadas apenas dentro do limite de persistência aprovado.
+As propostas históricas de `ps_usuarios` e `ps_usuarios_papeis` são substituídas por `ps_perfis`, `ps_perfis_log`, `ps_acessos` e `ps_auditoria` locais. Não duplicar Entidades ou Materiais no Painel de Solicitações; a identidade e a autorização são próprias deste domínio.
 
 **`ps_solicitacoes`**: o modelo vigente é o definido pela SPEC v1.2. A referência de entidade usa o ID canônico `cadastros-gmap.public.v_entidades.id` (`TEXT`), sem copiar o cadastro mestre. As demais colunas, estados e constraints seguem a SPEC v1.2.
 
@@ -597,7 +598,7 @@ Ao finalizar cada demanda isolada, o desenvolvimento deve ser interrompido para 
 
 | Decisão | Justificativa |
 |---|---|
-| `auth.users` e `public.perfis` do `cadastros-gmap` + ilhas N1/N2/N3 vinculadas a `tecnico`, APROV vinculado a `gmap` e MASTER independente | Preserva a identidade canônica e evita duplicação de usuários |
+| `auth.users` e `public.ps_perfis` locais + papéis N1/N2/N3/APROV/MASTER | Isola a identidade e a autorização do Painel de Solicitações |
 | Entidades e Materiais consumidos pelas views canônicas, sem clone | IDs estáveis e catálogo compartilhado; Solicitações não cria cadastros paralelos |
 | Não usar `public.contrato_itens` como catálogo de materiais, nem importar regras de medição para aprovação | Contratos/itens contratuais de O.S. são domínio distinto; contratos de materiais ainda não possuem regras definidas |
 | Fluxo e bloqueio de edição da origem preservados em Solicitações, com `ANALISADA` após aprovação | Separa fase/ação de status persistido e não altera regras de edição/revisão do Painel O.S. |
@@ -611,7 +612,7 @@ Ao finalizar cada demanda isolada, o desenvolvimento deve ser interrompido para 
 ### Pendências a decidir com evidência antes da produção
 
 - **P01 — Catálogo de materiais:** contrato canônico confirmado em `cadastros-gmap`; falta validar unidade necessária ao fluxo de Solicitações.
-- **P02 — Auth e perfis:** verificar situação/bloqueio de `public.perfis`, política institucional entre módulos, fluxo de convite de contas novas e impacto de enquadrar contas ainda sem perfil-base (`tecnico`/`gmap`) sem abrir acesso indevido ao O.S. A equivalência `tecnico` → N1/N2/N3 e `gmap` → APROV **já está decidida**.
+- **P02 — Auth e perfis:** verificar situação/bloqueio de `public.ps_perfis`, fluxo de convite de contas novas e RBAC local sem abrir acesso ao Shared Kernel ou ao O.S.
 - **P03 — Despacho físico parcial:** documento não define fracionamento de despacho; MVP trabalha com expedição integral do liberado.
 - **P04 — Encerramento da entrega:** N3 registra finalização; exigir comprovante e assinatura é regra adicional, não documentada.
 - **P05 — Unidades fracionáveis:** validar catálogo para definir inteiros/decimais por material.
@@ -635,6 +636,6 @@ Ao finalizar cada demanda isolada, o desenvolvimento deve ser interrompido para 
 
 > Você vai implementar o **Painel de Solicitações — GMAP/SEDUC-PI** com a stack e a identidade visual do repositório público `gmap-seduc-pi/painel-os-climatizacao`. Leia **integralmente** este documento, o README, o manual, as migrações 003/008/009, o index e style.css do repositório de referência. Não copie suas regras de negócio de O.S. para Solicitações.
 >
-> Comece **exclusivamente pelo Slice 0**: inventarie esquema/RLS/Auth do `cadastros-gmap`, confirme `public.v_entidades`, `public.v_materiais` e `public.perfis`, identifique os tipos das chaves e as permissões. A equivalência é **`tecnico` → ilhas N1/N2/N3; `gmap` → APROV; MASTER separado; `empresa`/`diretoria` intocados**. **Não use objetos do Painel O.S. como catálogo, não altere o `cadastros-gmap` e não crie cadastros duplicados.** Produza `manual/CONTRATOS_DE_INTEGRACAO.md`, com evidências, riscos, divergências, plano de migração e testes antes de escrever mudanças produtivas.
+> Comece pelo Auth/RBAC local do Painel de Solicitações: inventarie `auth.users`, `public.ps_perfis`, `public.ps_perfis_log`, `public.ps_acessos` e `public.ps_auditoria`, confirme `public.v_entidades` e `public.v_materiais` no `cadastros-gmap` e desenhe o gateway de leitura somente para Entidades e Materiais. **Não use objetos do Painel O.S. como catálogo, não altere o `cadastros-gmap` e não crie cadastros duplicados.**
 >
-> Ao encontrar conflitos, priorize o `cadastros-gmap` para contratos de Entidades, Materiais e Usuários, mantendo o Painel O.S. apenas como referência visual/arquitetural. Preserve o fluxo funcional do GMAP Aprovações. Use migrações prefixadas `ps_`, RLS, RPCs transacionais, auditoria e GitHub Pages sem framework frontend. Não implemente etapas posteriores sem validar o gate de integração.
+> Ao encontrar conflitos, priorize o `cadastros-gmap` para contratos de Entidades e Materiais, mantendo o Painel O.S. apenas como referência visual/arquitetural. Preserve o fluxo funcional do GMAP Aprovações. Use Auth, perfis e auditoria locais, migrações prefixadas `ps_`, RLS, RPCs transacionais e GitHub Pages sem framework frontend. Não implemente etapas posteriores sem validar o gate de integração.

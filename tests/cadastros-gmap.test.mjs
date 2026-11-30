@@ -24,9 +24,8 @@ test('contrato aponta para o Shared Kernel cadastros-gmap', () => {
   assert.equal(CADASTROS_GMAP_CONTRACT.projectRef, 'lqcociwpsuzgfebhkyzf');
   assert.equal(CADASTROS_GMAP_CONTRACT.entitiesView, 'v_entidades');
   assert.equal(CADASTROS_GMAP_CONTRACT.materialsView, 'v_materiais');
-  assert.equal(CADASTROS_GMAP_CONTRACT.profilesTable, 'perfis');
   assert.deepEqual(CADASTROS_GMAP_CONTRACT.ids, {
-    entity: 'id', material: 'codigo', user: 'user_id',
+    entity: 'id', material: 'codigo',
   });
 });
 
@@ -49,19 +48,6 @@ test('adapter lê entidades e materiais pelas views canônicas', () => {
   ]);
 });
 
-test('adapter consulta perfil pelo user_id canônico', () => {
-  const client = fakeClient();
-  createCadastrosGmapReader(client).getProfile('user-1');
-
-  assert.deepEqual(client.calls, [
-    ['from', 'perfis'],
-    ['select', 'user_id,email,nome,perfil,situacao'],
-    ['eq', 'user_id', 'user-1'],
-    ['maybeSingle'],
-  ]);
-});
-
-test('adapter exige cliente e user_id', () => {
+test('adapter exige cliente', () => {
   assert.throws(() => createCadastrosGmapReader(), /cliente Supabase válido/);
-  assert.throws(() => createCadastrosGmapReader(fakeClient()).getProfile(), /userId é obrigatório/);
 });

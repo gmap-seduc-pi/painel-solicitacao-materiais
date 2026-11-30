@@ -7,11 +7,11 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 | Área | Estado | Evidência atual |
 |---|---|---|
 | Shared Kernel | Confirmado | Repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). |
-| `auth.users` | Confirmado | `public.perfis.user_id` é `UUID` e referencia `auth.users(id)`; trigger `ao_criar_usuario` chama `public.novo_usuario()`. |
+| Auth do Painel de Solicitações | Em implementação | O login e `auth.users` serão próprios do projeto `yalowuzaeppcthxdvjgv`; não compartilhar identidade com o Shared Kernel. |
 | Entidades canônicas | Confirmado | `public.v_entidades` expõe `id TEXT`, `nome`, `inep`, `municipio`, `gre_rotulo`, `tipologia`, `eh_escola`, `zona`, `endereco` e `ativo`. |
 | Materiais canônicos | Confirmado | `public.v_materiais` expõe `codigo TEXT`, `descricao`, `classe`, `tipo_controle` e `ativo`. |
-| Usuários canônicos | Confirmado | `public.perfis` expõe `user_id UUID`, `email`, `nome`, `perfil` e `situacao`. |
-| Fonte de autorização N1/N2/N3 | Bloqueante confirmado | `public.acessos` é somente log de acesso; `public.perfis` não possui campos de ilha ou nível N1/N2/N3; a fonte canônica ainda não foi identificada. |
+| Usuários do Shared Kernel | Fora do contrato | Usuários, perfis e autenticação do `cadastros-gmap` não são identidade do Painel de Solicitações. |
+| Fonte de autorização N1/N2/N3 | Próximo slice | Será definida na estrutura local do Painel de Solicitações; não dependerá de `public.perfis` do Shared Kernel. |
 | RLS e policies | Confirmado | Todas as tabelas públicas existentes consultadas têm RLS habilitada; policies do O.S. permanecem intocadas. |
 | Catálogo de materiais | Confirmado | O catálogo canônico é `public.v_materiais` do `cadastros-gmap`; `public.contrato_itens` não deve ser reutilizada. |
 | Storage | Confirmado | Existe apenas bucket privado `os-assinadas`, PDF até 10 MiB; não reutilizar para provas de Solicitações. |
@@ -29,13 +29,15 @@ O domínio de O.S. e o Shared Kernel `cadastros-gmap` permanecem somente leitura
 
 ## Incremento implementado — Slice 1.1
 
-Foi implementado o bootstrap de autenticação do frontend contra o Supabase canônico do `cadastros-gmap`, usando exclusivamente a chave pública `anon` fornecida em configuração local. Após autenticação, a aplicação consulta somente leitura:
+Foi implementado o bootstrap inicial de autenticação do frontend contra o Supabase próprio de Solicitações, usando exclusivamente a chave pública `anon` fornecida em configuração local. Após autenticação, a aplicação consulta somente leitura:
 
-- `public.v_entidades`, com amostra limitada de entidades ativas;
-- `public.v_materiais`, com amostra limitada de materiais ativos;
-- `public.perfis`, para o perfil do usuário autenticado.
+- `public.ps_perfis`, para o perfil local do usuário autenticado.
 
-O adapter está em `docs/cadastros-gmap.mjs` e a criação segura do cliente está em `docs/supabase-client.mjs`. Não há escrita no Shared Kernel, não há uso de `service_role` e o Slice 1.1 não configura nem acessa a persistência `ps_*`. O próximo bloqueio funcional permanece sendo confirmar o contrato de autorização granular N1/N2/N3/APROV; o projeto autorizado para persistência própria é `yalowuzaeppcthxdvjgv`.
+O adapter de catálogos está em `docs/cadastros-gmap.mjs`, o cliente local está em `docs/supabase-client.mjs` e o leitor de perfil local está em `docs/solicitacoes-reader.mjs`. Não há escrita no Shared Kernel, não há uso de `service_role` e Entidades/Materiais aguardam gateway somente leitura compatível com os Auths independentes.
+
+## Decisão arquitetural — Auth e auditoria por sistema
+
+Painel O.S., `cadastros-gmap` e Painel de Solicitações possuem login, perfis, acessos e auditoria próprios em seus respectivos Supabase. O Shared Kernel fornece somente Entidades e Materiais ao Painel de Solicitações. O JWT emitido pelo Auth local não deve ser enviado diretamente ao RLS do `cadastros-gmap`; a integração de catálogos deverá usar gateway/API somente leitura ou outro mecanismo explicitamente validado.
 
 ## Incremento implementado — Slice 1.2
 
@@ -43,16 +45,22 @@ A migration `supabase/migrations/20261130140000_ps_duas_tabelas_solicitacoes.sql
 
 A primeira tentativa foi bloqueada pelo estado `INACTIVE`; após a reativação, a migration foi aplicada com `supabase db push --remote=yalowuzaeppcthxdvjgv --yes`. A verificação somente leitura confirmou as tabelas, constraints, índices, RLS habilitada, zero policies e zero colunas residuais. Nenhum projeto externo foi modificado.
 
+## Incremento implementado — Slice 1.3
+
+Foi aplicada a migration `supabase/migrations/20261130170000_ps_auth_local_auditoria.sql` no Supabase próprio. Ela cria `ps_perfis`, `ps_perfis_log`, `ps_acessos` e `ps_auditoria`, instala o trigger de cadastro pendente no `auth.users` local e adiciona FKs dos atores de `ps_solicitacoes` para `ps_perfis.user_id`.
+
+O frontend agora autentica no Supabase local, lê `ps_perfis` e não consulta mais `public.perfis` nem usa o Auth do `cadastros-gmap`. O Shared Kernel permanece limitado à futura leitura de Entidades e Materiais. Como os Auths são independentes, essa leitura deverá ser mediada por gateway/API somente leitura; não foi criado acesso privilegiado no navegador.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
 
 - PostgreSQL `17.11`; `gen_random_uuid()` disponível.
-- `public.entidades.id` é `TEXT`; `public.materiais.codigo` é `TEXT`; `public.perfis.user_id` é `UUID`.
+- `public.entidades.id` é `TEXT`; `public.materiais.codigo` é `TEXT`.
 - As views `public.v_entidades` e `public.v_materiais` existem e são `security_invoker`.
-- `public.entidades`, `public.materiais` e `public.perfis` possuem RLS habilitada.
-- Entidades e materiais têm policy de leitura autenticada via `eh_usuario()`; perfis têm leitura do próprio usuário ou de administrador via `eh_admin()`.
-- O contrato público de usuários é `public.perfis`; não expor `auth.users` diretamente no frontend.
+- `public.entidades` e `public.materiais` possuem RLS habilitada; os perfis do Painel são locais.
+- Entidades e materiais têm policy de leitura autenticada via `eh_usuario()`; o Painel não usa a policy de perfis do Shared Kernel.
+- O contrato de usuários do Painel é `public.ps_perfis`; não expor `auth.users` diretamente no frontend.
 - Não foi feita consulta de registros e nenhuma policy do Shared Kernel foi modificada.
 
 ### Consequência para a migration
@@ -68,15 +76,15 @@ O repositório `cadastros-gmap` é a fonte canônica dos cadastros compartilhado
 | `cadastros-gmap` — Shared Kernel ativo | `lqcociwpsuzgfebhkyzf` | `https://lqcociwpsuzgfebhkyzf.supabase.co` |
 | Persistência própria de Solicitações | `yalowuzaeppcthxdvjgv` | Escrita autorizada somente em `public.ps_solicitacoes` e `public.ps_itens_solicitacao` |
 
-A decisão atual é utilizar exclusivamente o `cadastros-gmap` como origem de Entidades, Materiais e Usuários. O Painel O.S. e o Painel de Solicitações são consumidores independentes do Shared Kernel.
+A decisão atual é utilizar exclusivamente o `cadastros-gmap` como origem de Entidades e Materiais. Usuários, perfis, login e auditoria são próprios de cada sistema; o Painel O.S. e o Painel de Solicitações são consumidores independentes do Shared Kernel.
 
 Consequências:
 
 - `entidade_ref` usa `public.v_entidades.id` (`TEXT`);
 - `material_ref` usa `public.v_materiais.codigo` (`TEXT`);
-- referências de usuários usam `public.perfis.user_id` (`UUID`) quando o modelo local exigir;
+- referências de atores usam `public.ps_perfis.user_id` (`UUID`) no Auth local;
 - não haverá FK entre projetos Supabase diferentes;
-- o adapter do Painel de Solicitações consulta somente as views/tabela autorizadas do `cadastros-gmap`;
+- o adapter do Painel de Solicitações deverá consultar somente as views/tabelas de Entidades e Materiais do `cadastros-gmap` por integração autorizada;
 - o projeto `yalowuzaeppcthxdvjgv` é o destino autorizado para a persistência própria de Solicitações;
 - nenhuma chave secreta foi adicionada ao repositório; o `.env.local` permanece ignorado pelo Git.
 
@@ -88,18 +96,18 @@ O Excel `Base Modelo Solicitações GMAP.xlsx` não foi localizado em `C:\DevFel
 
 Decisões incorporadas:
 
-- somente `public.ps_solicitacoes` e `public.ps_itens_solicitacao` podem ser criadas;
-- referências usam os IDs canônicos de `cadastros-gmap`, com tipos `TEXT` para entidade/material e `UUID` para usuário;
+- somente as tabelas próprias do domínio — `public.ps_solicitacoes`, `public.ps_itens_solicitacao`, `public.ps_perfis`, `public.ps_perfis_log`, `public.ps_acessos` e `public.ps_auditoria` — podem ser criadas;
+- referências usam os IDs canônicos de `cadastros-gmap`, com tipos `TEXT` para entidade/material; atores usam UUIDs do Auth local;
 - a única FK SQL é `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id`;
-- localizadores, provas visuais e histórico permanecem em JSONB nas duas tabelas;
-- RLS permanece habilitada e sem policies permissivas até validar Auth/RBAC entre projetos;
+- localizadores, provas visuais e histórico do domínio permanecem em JSONB nas duas tabelas de Solicitações; a trilha de auditoria transversal usa `public.ps_auditoria`;
+- RLS permanece habilitada nas tabelas próprias, com policies locais mínimas para identidade, acesso e auditoria; as policies de negócio das Solicitações ainda serão implementadas junto do RBAC;
 - o `cadastros-gmap` não será modificado por este projeto.
 
 ## Referência arquitetural
 
-O repositório [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) permanece apenas referência visual e arquitetural. Ele não é fonte de Entidades, Materiais ou Usuários.
+O repositório [gmap-seduc-pi/painel-os-climatizacao](https://github.com/gmap-seduc-pi/painel-os-climatizacao) permanece apenas referência visual e arquitetural. Ele não é fonte de Entidades, Materiais ou Usuários deste painel.
 
-O repositório [gmap-seduc-pi/cadastros-gmap](https://github.com/gmap-seduc-pi/cadastros-gmap) é a referência do Shared Kernel: views de leitura, RLS, Auth e contratos dos cadastros.
+O repositório [gmap-seduc-pi/cadastros-gmap](https://github.com/gmap-seduc-pi/cadastros-gmap) é a referência do Shared Kernel para Entidades e Materiais: views de leitura, RLS e contratos desses cadastros. O Auth, os perfis e a auditoria do Painel de Solicitações são locais.
 
 Esses padrões serão adaptados ao novo bounded context. Regras de negócio de O.S., tabelas de contratos, medição, glosa ou faturamento não serão copiadas para Solicitações.
 
@@ -111,7 +119,7 @@ O inventário precisa confirmar:
 
 1. projeto, ambiente e versão do PostgreSQL;
 2. tabelas, views, colunas e tipos efetivos no schema `public`;
-3. PKs, FKs, checks e índices de `public.entidades`, `public.materiais` e `public.perfis` no `cadastros-gmap`;
+3. PKs, FKs, checks e índices de `public.entidades` e `public.materiais` no `cadastros-gmap`;
 4. RLS, policies e escopo de leitura das entidades;
 5. funções e triggers relacionados a `novo_usuario`, perfil, gestão e equipe;
 6. buckets e policies do Storage;
@@ -130,7 +138,7 @@ O inventário precisa confirmar:
 O Slice 0 só pode ser encerrado quando houver evidência suficiente para:
 
 - identificar o projeto Supabase e o ambiente alvo;
-- confirmar o contrato real de `public.entidades` e `public.perfis`;
+- confirmar o contrato real de `public.entidades` e `public.materiais`;
 - verificar as policies que atendem os papéis compartilhados;
 - identificar o catálogo canônico de materiais ou registrar formalmente que ele ainda não existe;
 - definir os tipos reais de todas as futuras FKs;
@@ -146,6 +154,8 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Comparar os resultados com os contratos descritos na especificação.
 - [x] Obter a definição do catálogo canônico de materiais no `cadastros-gmap`.
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
+- [ ] Implementar a aprovação/gestão local de `ps_perfis` e o RBAC N1/N2/N3/APROV/MASTER.
+- [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
 - [x] Reativar o projeto `yalowuzaeppcthxdvjgv` e aplicar a migration revisada.

@@ -32,7 +32,7 @@
         <div class="notice-icon" aria-hidden="true">i</div>
         <div>
           <h2 id="notice-title">Integração em validação</h2>
-          <p>O painel está preparado visualmente. Entidades, materiais e usuários serão consultados exclusivamente no Shared Kernel <code>cadastros-gmap</code>; a persistência própria de Solicitações será configurada separadamente.</p>
+          <p>O painel usa autenticação, perfis e auditoria próprios. Entidades e materiais serão consumidos somente leitura do Shared Kernel <code>cadastros-gmap</code> por integração autorizada.</p>
           <p class="notice-status" data-integracao-status>Integração pendente de contrato</p>
         </div>
       </section>
@@ -40,8 +40,8 @@
       <section class="auth-card" data-auth-panel aria-labelledby="auth-title">
         <div>
           <p class="eyebrow">Acesso</p>
-          <h2 id="auth-title">Entrar no cadastros-gmap</h2>
-          <p class="muted" data-auth-feedback>Configure a chave pública do Shared Kernel para autenticar.</p>
+          <h2 id="auth-title">Entrar no Painel de Solicitações</h2>
+          <p class="muted" data-auth-feedback>Configure a chave pública do Supabase próprio para autenticar.</p>
         </div>
         <form class="auth-form" data-login-form>
           <label for="login-email">E-mail</label>
@@ -80,7 +80,7 @@
         <div class="catalog-grid">
           <article class="catalog-item"><span>Entidades ativas</span><strong data-entity-sample>—</strong><small data-entity-sample-label>amostra não carregada</small></article>
           <article class="catalog-item"><span>Materiais ativos</span><strong data-material-sample>—</strong><small data-material-sample-label>amostra não carregada</small></article>
-          <article class="catalog-item"><span>Usuário autenticado</span><strong data-profile-name>—</strong><small data-profile-role>perfil não carregado</small></article>
+          <article class="catalog-item"><span>Perfil local</span><strong data-profile-name>—</strong><small data-profile-role>perfil não carregado</small></article>
         </div>
       </section>
 
@@ -92,7 +92,7 @@
           </div>
         </div>
         <div class="next-grid">
-          <div><span class="step-number">01</span><h3>Consumir cadastros</h3><p>Consultar Entidades, Materiais e Usuários pelas views e policies do <code>cadastros-gmap</code>.</p></div>
+          <div><span class="step-number">01</span><h3>Consumir cadastros compartilhados</h3><p>Consultar somente Entidades e Materiais do <code>cadastros-gmap</code> por gateway autorizado.</p></div>
           <div><span class="step-number">02</span><h3>Validar autorização</h3><p>Aplicar N1, N2, N3 e APROV somente com contrato de autorização próprio do domínio.</p></div>
           <div><span class="step-number">03</span><h3>Persistir Solicitações</h3><p>Configurar as tabelas próprias do painel sem duplicar cadastros compartilhados.</p></div>
         </div>

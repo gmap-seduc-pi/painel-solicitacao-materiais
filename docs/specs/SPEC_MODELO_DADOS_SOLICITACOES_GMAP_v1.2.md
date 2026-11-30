@@ -5,13 +5,13 @@
 **Destinatário:** Codex (análise, migração e implementação)  
 **Natureza:** contrato de modelagem; não é autorização para aplicar migrações em produção.
 
-> **REGRA INEGOCIÁVEL:** criar, no projeto autorizado para a persistência de Solicitações, **somente** as tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`. Não recriar, copiar ou sincronizar como novas tabelas as **Entidades**, **Materiais** ou **Usuários** do Shared Kernel `cadastros-gmap`. Índices, constraints, RLS, funções e políticas específicas para essas duas tabelas poderão ser propostos após validação, sem introduzir outras tabelas. Não executar em produção sem validação das integrações, credenciais e autorização.
+> **REGRA INEGOCIÁVEL:** criar no projeto autorizado somente tabelas próprias do Painel de Solicitações. O domínio possui `ps_solicitacoes`, `ps_itens_solicitacao`, `ps_perfis`, `ps_perfis_log`, `ps_acessos` e `ps_auditoria`. Não recriar, copiar ou sincronizar Entidades ou Materiais do Shared Kernel `cadastros-gmap`. Não criar tabelas de usuários no Shared Kernel.
 
-> **GUARDRAIL DE AGENTES:** agentes deste projeto não têm autorização para editar o domínio de O.S. nem o Shared Kernel `cadastros-gmap`. Entidades, Materiais, Usuários e Perfis canônicos são somente leitura para agentes. O agente tem autorização de escrita somente no projeto de persistência `yalowuzaeppcthxdvjgv`, restrita às tabelas `public.ps_solicitacoes` e `public.ps_itens_solicitacao`.
+> **GUARDRAIL DE AGENTES:** agentes deste projeto não têm autorização para editar o domínio de O.S. nem o Shared Kernel `cadastros-gmap`. Entidades e Materiais são contratos externos somente leitura. Usuários, perfis, login e auditoria são próprios do Painel de Solicitações. O agente tem autorização de escrita no projeto `yalowuzaeppcthxdvjgv`, restrita às tabelas próprias do painel.
 
-> **FONTE CANÔNICA DE CADASTROS:** Entidades, Materiais e Usuários são consumidos exclusivamente do repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). O projeto `yalowuzaeppcthxdvjgv` hospeda exclusivamente a persistência do domínio de Solicitações.
+> **FONTE CANÔNICA DE CADASTROS:** Entidades e Materiais são consumidos exclusivamente do repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). Usuários, perfis, login e auditoria não são compartilhados. O projeto `yalowuzaeppcthxdvjgv` hospeda a persistência e a identidade próprias do domínio de Solicitações.
 
-> **PERSISTÊNCIA DO DOMÍNIO:** `ps_solicitacoes` e `ps_itens_solicitacao` pertencem ao Painel de Solicitações e devem ser hospedadas no Supabase `yalowuzaeppcthxdvjgv`. O agente pode criar e alterar somente essas duas tabelas nesse projeto.
+> **PERSISTÊNCIA DO DOMÍNIO:** as tabelas próprias do Painel de Solicitações pertencem ao Supabase `yalowuzaeppcthxdvjgv`. Auth, perfis, acessos, auditoria, solicitações e itens são locais desse projeto.
 
 ## 0. Hierarquia de fontes e decisões
 
@@ -19,17 +19,17 @@
 2. **Domínio**: `GMAP_Documentacao_Completa.docx` — Solicitação 1:N itens, entidade 1:N solicitações; triagem, aprovação granular, despacho e finalização.
 3. **Especificação anterior**: `ESPECIFICACAO_PAINEL_SOLICITACOES_GMAP_v1.1.md` — linguagem ubíqua, estados, regras, perfis e padrão visual.
 4. **Sistema de referência visual**: repositório `https://github.com/gmap-seduc-pi/painel-os-climatizacao` — estilo de projeto e frontend HTML/CSS/JavaScript. Ele não é fonte de Entidades, Materiais ou Usuários.
-5. **Shared Kernel canônico**: repositório `https://github.com/gmap-seduc-pi/cadastros-gmap`, com `public.v_entidades`, `public.v_materiais` e `public.perfis` como contratos de leitura. Somente duas tabelas próprias pertencem ao domínio de Solicitações; propostas históricas de tabelas locais de usuários, papéis, referências, anexos ou eventos permanecem fora do modelo atual.
+5. **Shared Kernel canônico**: repositório `https://github.com/gmap-seduc-pi/cadastros-gmap`, com `public.v_entidades` e `public.v_materiais` como contratos de leitura. O domínio de Solicitações possui Auth, perfis, acessos, auditoria e tabelas próprias, sem reutilizar `public.perfis` do Shared Kernel.
 
 6. **Guardrail operacional:** o uso do `cadastros-gmap` não concede aos agentes autorização para editar o Shared Kernel ou o domínio de O.S. Toda autorização excepcional será tratada diretamente pelo responsável do domínio e executada manualmente pelo responsável autorizado.
 
 ### 0.1 Premissa crítica: Shared Kernel cadastros-gmap
 
-- O Shared Kernel ativo para Entidades, Materiais e Usuários é o Supabase `lqcociwpsuzgfebhkyzf`.
-- O projeto `yalowuzaeppcthxdvjgv` é o projeto autorizado para a persistência exclusiva das duas tabelas do domínio de Solicitações.
-- A aplicação consulta `public.v_entidades`, `public.v_materiais` e `public.perfis` respeitando RLS e somente leitura. Nunca usar `service_role` no navegador.
-- Os IDs canônicos são `entidades.id TEXT`, `materiais.codigo TEXT` e `perfis.user_id UUID`. FKs físicas só podem ser usadas se as tabelas próprias de Solicitações estiverem confirmadamente no mesmo PostgreSQL; em projetos separados, usar validação por serviço/adapter.
-- A autenticação canônica dos cadastros é a do `cadastros-gmap`. N1/N2/N3 correspondem ao perfil-base `tecnico`, APROV a `gmap`; MASTER permanece independente; `diretoria`/`empresa` não recebem acesso por equivalência.
+- O Shared Kernel ativo para Entidades e Materiais é o Supabase `lqcociwpsuzgfebhkyzf`.
+- O projeto `yalowuzaeppcthxdvjgv` é o projeto autorizado para a persistência e identidade próprias do domínio de Solicitações.
+- A aplicação consulta `public.v_entidades` e `public.v_materiais` respeitando RLS e somente leitura. Nunca usar `service_role` no navegador.
+- Os IDs canônicos compartilhados são `entidades.id TEXT` e `materiais.codigo TEXT`. Os atores usam UUIDs do Auth local e `public.ps_perfis`.
+- A autenticação do Painel de Solicitações é própria. N1, N2, N3, APROV e MASTER serão papéis locais; não derivar autorização de `public.perfis` do Shared Kernel.
 - Enquanto o contrato de autorização não estiver definido, deixar as novas tabelas com **RLS habilitada, sem políticas de acesso para clientes**. Não abrir leitura/escrita universal para compensar a ausência de RBAC.
 
 ## 1. Diagnóstico quantitativo (arquivo legado, não produção)
@@ -56,7 +56,7 @@
 
 **Cuidados:** o arquivo é um recorte legado, não garante completude ou correspondência com registros correntes. Os números `ID`, `FKEntidadeSolicitante`, `FKMaterial` e `FK...Por` são **IDs legados** e **não devem ser escritos como IDs canônicos** no `cadastros-gmap`. Há sentinelas textuais `"26"` em várias colunas: tratá-las como **ausência de informação**, não como usuário `26`, valor literal de campo, ou status.
 
-## 2. Diagrama do domínio — exatamente duas tabelas locais
+## 2. Diagrama do domínio — tabelas locais e contratos externos
 
 > **Revisão de schema:** a definição executável desta SPEC não inclui `finalizacao_modo`, `versao`, `historico` ou `legado_metadados`. Esses campos foram descartados como residuais. A decisão de aprovação por item é representada pelas quantidades e pela justificativa, e a auditoria operacional será tratada por serviços autorizados em slice próprio.
 
@@ -91,7 +91,7 @@ erDiagram
     }
 ```
 
-**Entidades externas não são tabelas a criar.** Entre as duas tabelas locais, a FK física `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id` é obrigatória. Outras referências são lógicas; integridade por serviço de integração e validação na escrita. A relação é **Solicitação 1:N Item** e há **múltiplas solicitações por entidade**.
+**Entidades externas não são tabelas a criar.** A FK física `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id` é obrigatória. Os atores usam FK local para `ps_perfis.user_id`; Entidades e Materiais são referências lógicas ao Shared Kernel e exigem gateway/adapter de leitura.
 
 ## 3. Dicionário de dados — `public.ps_solicitacoes`
 
@@ -109,18 +109,18 @@ erDiagram
 | `observacao_aprov` | TEXT NULL | `ObservacaoAprov` |
 | `observacao_n2` | TEXT NULL | `ObservacaoN2` |
 | `observacao_n3` | TEXT NULL | `ObservacaoN3` |
-| `criado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
-| `aprovado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
-| `responsavel_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
-| `delegado_para` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
-| `executado_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
-| `finalizada_por` | UUID NULL | `public.perfis.user_id` do usuário canônico externo |
+| `criado_por` | UUID NULL | `public.ps_perfis.user_id` local |
+| `aprovado_por` | UUID NULL | `public.ps_perfis.user_id` local |
+| `responsavel_por` | UUID NULL | `public.ps_perfis.user_id` local |
+| `delegado_para` | UUID NULL | `public.ps_perfis.user_id` local |
+| `executado_por` | UUID NULL | `public.ps_perfis.user_id` local |
+| `finalizada_por` | UUID NULL | `public.ps_perfis.user_id` local |
 | `criado_em` | TIMESTAMPTZ DEFAULT now() | `DataHoraInsercao`, converter serial Excel e fuso com critério documentado |
 | `aprovado_em` | TIMESTAMPTZ NULL | `DataHoraAprovacao` |
 | `executado_em` | TIMESTAMPTZ NULL | `DataHoraExecucao` (despacho) |
 | `finalizado_em` | TIMESTAMPTZ NULL | `DataHoraFinalizacao` |
 | `atualizado_em` | TIMESTAMPTZ DEFAULT now() | `DataHoraLastAtt`; escrita nativa deve atualizar via transação |
-**Importante:** os campos de ator são UUIDs lógicos correspondentes a `public.perfis.user_id` no Shared Kernel. Como os projetos Supabase são separados, não há FK física cross-project; a aplicação deve validar o usuário pelo adapter autenticado antes de gravar.
+**Importante:** os campos de ator são UUIDs locais correspondentes a `public.ps_perfis.user_id`, com FK no projeto próprio. Como os projetos Supabase são separados, Entidades e Materiais não possuem FK física cross-project.
 
 ## 4. Dicionário de dados — `public.ps_itens_solicitacao`
 
@@ -248,7 +248,7 @@ Exemplo após upload real no Storage autorizado:
 ]
 ```
 
-As tabelas desta migration não possuem coluna `historico`. O serviço de domínio deverá registrar os atores e timestamps disponíveis nas próprias tabelas e, antes do uso operacional, deverá ser definido um mecanismo de auditoria compatível com a restrição de somente duas tabelas. Não criar uma tabela auxiliar silenciosamente.
+As tabelas de domínio não possuem coluna `historico`. O serviço de domínio deverá registrar os eventos detalhados em `ps_auditoria`, respeitando RLS e escrita server-side transacional.
 
 ## 7. Regras de domínio e integridade
 
@@ -281,12 +281,12 @@ As tabelas desta migration não possuem coluna `historico`. O serviço de domín
 | `ObservacaoAprov` | `observacao_aprov` | `"26"` ⇒ NULL |
 | `ObservacaoN2` | `observacao_n2` | `"26"` ⇒ NULL |
 | `ObservacaoN3` | `observacao_n3` | `"26"` ⇒ NULL |
-| `FKCriadaPor` | `criado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
-| `FKAprovadaPor` | `aprovado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
-| `FKResponsavelPor` | `responsavel_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
-| `FKDelegado` | `delegado_para` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
-| `FKExecutadaPor` | `executado_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
-| `FKFinalizadaPor` | `finalizada_por` após resolver `public.perfis.user_id` | `"26"` ⇒ NULL |
+| `FKCriadaPor` | `criado_por` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
+| `FKAprovadaPor` | `aprovado_por` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
+| `FKResponsavelPor` | `responsavel_por` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
+| `FKDelegado` | `delegado_para` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
+| `FKExecutadaPor` | `executado_por` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
+| `FKFinalizadaPor` | `finalizada_por` após resolver `public.ps_perfis.user_id` | `"26"` ⇒ NULL |
 | `DataHoraInsercao` | `criado_em` | Serial Excel + fuso explicitado |
 | `DataHoraAprovacao` | `aprovado_em` | Serial Excel ou NULL |
 | `DataHoraExecucao` | `executado_em` | Serial Excel ou NULL |
@@ -329,9 +329,9 @@ As tabelas desta migration não possuem coluna `historico`. O serviço de domín
 
 - O `cadastros-gmap` guarda os mestres compartilhados. O serviço responsável pela leitura deve validar autenticação e autorização, ter permissão de **somente leitura**, cache sob TTL adequado se necessário e tratar indisponibilidade. NUNCA expor credenciais secretas no frontend.
 - O frontend segue HTML, CSS, JS e a mesma identidade visual do Painel O.S. Não introduzir React/Node backend obrigatório sem demanda. Edge Functions podem fornecer um gateway server-side sem mudar o design do frontend.
-- **RLS padrão fechado** nas duas tabelas. É proposital que o SQL de criação **não permita acesso direto ao navegador**: primeiro definir o contrato de identidade e RBAC entre `cadastros-gmap` e o domínio de Solicitações, incluindo fonte confiável das ilhas N1/N2/N3; depois adicionar políticas específicas ou mediar as operações por gateway com validação de token, usuário e papel.
-- Se usar gateway privilegiado: verificar JWT por chave/JWKS de origem, `issuer`, `audience` e expiração; consultar perfil ativo no `cadastros-gmap`; conferir a ilha e escopo do solicitante na fonte autorizativa; validar payload e referências canônicas antes de escrever; operar em transações e registrar ator verificado em histórico. Não aceitar `ator_ref` apenas porque veio no JSON do cliente.
-- Sem tabela de papéis, **não é possível considerar concluído o RBAC apenas por existir `public.perfis.perfil`**, pois `tecnico` não distingue N1/N2/N3. Se não existir fonte de autorização das ilhas, interromper o slice de permissões e documentar impedimento; não inventar concessões.
+- **RLS padrão fechado** nas tabelas de domínio. A identidade e o RBAC são locais em `ps_perfis`; as policies devem validar o usuário e o papel local.
+- O gateway de catálogos, se necessário, deve validar o JWT do Auth local e expor somente Entidades e Materiais autorizados do Shared Kernel. Nunca usar `service_role` no navegador.
+- O RBAC local deve distinguir N1/N2/N3/APROV/MASTER e ser testado no banco; não derivar autorização de perfis externos.
 - Campo JSONB não substitui integridade de arquivos: Storage deve ter bucket privado e regras de autorização. A criação de bucket é administração de Storage, **não criação de uma terceira tabela de negócio**, mas requer aprovação e segurança próprias.
 - Alterações de estado e decisões devem ocorrer por operação server-side transacional. Testar concorrência simultânea, edição após aprovação e repetição de chamadas. Não há coluna `historico` nesta migration.
 
@@ -355,7 +355,7 @@ As tabelas desta migration não possuem coluna `historico`. O serviço de domín
 
 ## 12. PROMPT PARA O CODEX (copiar e colar)
 
-> Leia `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` e use `Base Modelo Solicitações GMAP.xlsx` como referência de campos do legado, sem presumir que seus IDs correspondam aos IDs canônicos. **Implemente somente duas novas tabelas no projeto autorizado do domínio: `public.ps_solicitacoes` e `public.ps_itens_solicitacao`.** Consuma Entidades, Materiais e Usuários exclusivamente do `cadastros-gmap`, pelas views/tabela autorizadas. Construa uma migração PostgreSQL com PK UUID, `legado_id` único somente na solicitação, FK local de item para solicitação, IDs canônicos de Entidade/Materiais, `localizadores` JSONB, `provas_visuais` JSONB, observações por fase e datas/atores. Não crie as colunas residuais `finalizacao_modo`, `versao`, `historico`, `legado_metadados`, `decidido_por`, `decidido_em`, `criado_em` ou `atualizado_em` no item. Derive `tipo_liberacao` das quantidades, **sem coluna persistida**, e nunca trate `NULL` como rejeição. Não crie cadastros compartilhados duplicados. Habilite RLS fechada e **não publique políticas liberais**. Confirme os contratos de Auth/RBAC do `cadastros-gmap`, com relatório de lacunas para as ilhas N1/N2/N3; não invente concessões. Preserve os fluxos e equivalências da v1.1: `tecnico → N1/N2/N3`, `gmap → APROV`, MASTER independente, `empresa` e `diretoria` intocados. Não modifique nem aplique migrações no domínio de O.S. nem no `cadastros-gmap`. Gere testes de esquema, quantidades, tags, isolamento e mapeamento de legado. **Não importe o Excel para produção nem execute migração sem revisão explícita.**
+> Leia `SPEC_MODELO_DADOS_SOLICITACOES_GMAP_v1.2.md` e use `Base Modelo Solicitações GMAP.xlsx` como referência de campos do legado, sem presumir que seus IDs correspondam aos IDs canônicos. **Implemente as tabelas próprias `public.ps_solicitacoes`, `public.ps_itens_solicitacao`, `public.ps_perfis`, `public.ps_perfis_log`, `public.ps_acessos` e `public.ps_auditoria` somente no projeto autorizado.** Consuma somente Entidades e Materiais do `cadastros-gmap`, por gateway/adapter autorizado. Use Auth local, FK local dos atores para `ps_perfis`, RLS fechada e RBAC local N1/N2/N3/APROV/MASTER. Não crie cadastros compartilhados duplicados nem altere o domínio de O.S. ou o `cadastros-gmap`.
 
 ---
 
@@ -365,4 +365,4 @@ As tabelas desta migration não possuem coluna `historico`. O serviço de domín
 - Arquitetura Auth: https://supabase.com/docs/guides/auth/architecture
 - Usuários gerenciados e FKs: https://supabase.com/docs/guides/auth/managing-user-data
 
-**Nota de escopo:** esta SPEC **substitui somente a seção de modelagem/persistência** da especificação v1.1, em cumprimento à exigência atual de duas tabelas no projeto Supabase do proprietário. Não altera outras regras do domínio nem a identidade visual do Painel O.S.
+**Nota de escopo:** esta SPEC substitui a seção de modelagem/persistência e a decisão de identidade da especificação v1.1. O domínio usa Auth e auditoria próprios; não altera o Shared Kernel, o Painel O.S. nem a identidade visual.

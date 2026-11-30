@@ -1,16 +1,16 @@
-export function isCadastrosGmapConfigured(config = {}) {
-  return Boolean(config.cadastrosGmapSupabaseUrl && config.cadastrosGmapSupabaseAnonKey);
+export function isSolicitacoesConfigured(config = {}) {
+  return Boolean(config.solicitacoesSupabaseUrl && config.solicitacoesSupabaseAnonKey);
 }
 
-export function createCadastrosGmapClient(config = {}, supabaseLibrary = globalThis.supabase) {
-  if (!isCadastrosGmapConfigured(config)) return null;
+export function createSolicitacoesClient(config = {}, supabaseLibrary = globalThis.supabase) {
+  if (!isSolicitacoesConfigured(config)) return null;
   if (!supabaseLibrary || typeof supabaseLibrary.createClient !== 'function') {
-    throw new TypeError('A biblioteca Supabase não está disponível para cadastros-gmap.');
+    throw new TypeError('A biblioteca Supabase não está disponível para o Painel de Solicitações.');
   }
 
   return supabaseLibrary.createClient(
-    config.cadastrosGmapSupabaseUrl,
-    config.cadastrosGmapSupabaseAnonKey,
+    config.solicitacoesSupabaseUrl,
+    config.solicitacoesSupabaseAnonKey,
     {
       auth: {
         persistSession: true,

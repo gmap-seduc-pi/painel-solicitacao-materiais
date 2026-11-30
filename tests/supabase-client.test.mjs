@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createCadastrosGmapClient,
-  isCadastrosGmapConfigured,
+  createSolicitacoesClient,
+  isSolicitacoesConfigured,
 } from '../docs/supabase-client.mjs';
 
 const config = {
-  cadastrosGmapSupabaseUrl: 'https://cadastros.example.supabase.co',
-  cadastrosGmapSupabaseAnonKey: 'public-key',
+  solicitacoesSupabaseUrl: 'https://solicitacoes.example.supabase.co',
+  solicitacoesSupabaseAnonKey: 'public-key',
 };
 
 test('detecta configuração incompleta sem criar cliente', () => {
-  assert.equal(isCadastrosGmapConfigured({}), false);
-  assert.equal(createCadastrosGmapClient({}), null);
+  assert.equal(isSolicitacoesConfigured({}), false);
+  assert.equal(createSolicitacoesClient({}), null);
 });
 
-test('cria cliente do Shared Kernel com sessão persistente', () => {
+test('cria cliente local com sessão persistente', () => {
   const calls = [];
   const library = {
     createClient(url, key, options) {
@@ -24,14 +24,14 @@ test('cria cliente do Shared Kernel com sessão persistente', () => {
     },
   };
 
-  assert.deepEqual(createCadastrosGmapClient(config, library), { kind: 'client' });
+  assert.deepEqual(createSolicitacoesClient(config, library), { kind: 'client' });
   assert.deepEqual(calls, [{
-    url: config.cadastrosGmapSupabaseUrl,
-    key: config.cadastrosGmapSupabaseAnonKey,
+    url: config.solicitacoesSupabaseUrl,
+    key: config.solicitacoesSupabaseAnonKey,
     options: { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } },
   }]);
 });
 
 test('exige biblioteca Supabase quando há configuração', () => {
-  assert.throws(() => createCadastrosGmapClient(config, null), /biblioteca Supabase/);
+  assert.throws(() => createSolicitacoesClient(config, null), /biblioteca Supabase/);
 });

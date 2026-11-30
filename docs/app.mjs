@@ -1,12 +1,10 @@
 import { STATUS_SOLICITACAO } from './domain.mjs';
-import { createCadastrosGmapReader } from './cadastros-gmap.mjs';
-import { createCadastrosGmapClient, isCadastrosGmapConfigured } from './supabase-client.mjs';
+import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
+import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
-const cadastrosConfigurados = isCadastrosGmapConfigured(config);
-const solicitacoesConfiguradas = Boolean(
-  config.solicitacoesSupabaseUrl && config.solicitacoesSupabaseAnonKey,
-);
+const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
+const cadastrosConfigurados = Boolean(config.cadastrosGmapSupabaseUrl && config.cadastrosGmapSupabaseAnonKey);
 const authPanel = document.querySelector('[data-auth-panel]');
 const loginForm = document.querySelector('[data-login-form]');
 const logoutButton = document.querySelector('[data-logout]');
@@ -19,15 +17,15 @@ const entitySampleLabel = document.querySelector('[data-entity-sample-label]');
 const materialSample = document.querySelector('[data-material-sample]');
 const materialSampleLabel = document.querySelector('[data-material-sample-label]');
 
-let cadastrosClient = null;
-let cadastrosReader = null;
+let solicitacoesClient = null;
+let solicitacoesReader = null;
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
-document.querySelector('[data-integracao-status]').textContent = cadastrosConfigurados && solicitacoesConfiguradas
-  ? 'Cadastros canônicos e persistência configurados'
-  : cadastrosConfigurados
-    ? 'Cadastros canônicos configurados; persistência de Solicitações pendente'
-    : 'Integração com cadastros-gmap pendente';
+document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
+  ? (cadastrosConfigurados
+    ? 'Login local configurado; gateway de Entidades e Materiais pendente'
+    : 'Login local configurado; integração de cadastros pendente')
+  : 'Login local do Painel de Solicitações pendente';
 
 document.querySelector('[data-status-count]').textContent = `${STATUS_SOLICITACAO.length} estados previstos`;
 
@@ -47,38 +45,30 @@ function resetCatalog() {
   entitySampleLabel.textContent = 'amostra não carregada';
   materialSample.textContent = '—';
   materialSampleLabel.textContent = 'amostra não carregada';
-  catalogStatus.textContent = 'Aguardando autenticação';
+  catalogStatus.textContent = 'Aguardando integração somente leitura';
 }
 
-async function loadCatalogProfile(session) {
-  const { data: profile, error: profileError } = await cadastrosReader.getProfile(session.user.id);
+async function loadLocalProfile(session) {
+  const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
   if (profileError) throw profileError;
 
   profileName.textContent = profile?.nome || profile?.email || 'Usuário autenticado';
   profileRole.textContent = profile?.perfil ? `${profile.perfil} · ${profile.situacao}` : 'perfil não encontrado';
-
-  const [entitiesResult, materialsResult] = await Promise.all([
-    cadastrosReader.listEntities({ limit: 5 }),
-    cadastrosReader.listMaterials({ limit: 5 }),
-  ]);
-  if (entitiesResult.error) throw entitiesResult.error;
-  if (materialsResult.error) throw materialsResult.error;
-
-  entitySample.textContent = String(entitiesResult.data?.length ?? 0);
-  entitySampleLabel.textContent = 'registros carregados';
-  materialSample.textContent = String(materialsResult.data?.length ?? 0);
-  materialSampleLabel.textContent = 'registros carregados';
-  catalogStatus.textContent = 'Leitura autorizada pelo Shared Kernel';
+  entitySample.textContent = '—';
+  entitySampleLabel.textContent = 'gateway pendente';
+  materialSample.textContent = '—';
+  materialSampleLabel.textContent = 'gateway pendente';
+  catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
 }
 
 async function renderSession(session) {
   if (!session) {
     loginForm.hidden = false;
     logoutButton.hidden = true;
-    setAuthFormEnabled(cadastrosConfigurados);
-    setAuthFeedback(cadastrosConfigurados
-      ? 'Entre com uma conta aprovada no cadastros-gmap.'
-      : 'Configure a chave pública do Shared Kernel para autenticar.');
+    setAuthFormEnabled(solicitacoesConfiguradas);
+    setAuthFeedback(solicitacoesConfiguradas
+      ? 'Entre com uma conta aprovada no Painel de Solicitações.'
+      : 'Configure a chave pública do Supabase próprio para autenticar.');
     resetCatalog();
     return;
   }
@@ -86,30 +76,30 @@ async function renderSession(session) {
   loginForm.hidden = true;
   logoutButton.hidden = false;
   logoutButton.disabled = false;
-  setAuthFeedback(`Sessão autenticada: ${session.user.email ?? session.user.id}`);
-  catalogStatus.textContent = 'Carregando cadastros canônicos…';
+  setAuthFeedback(`Sessão local autenticada: ${session.user.email ?? session.user.id}`);
+  catalogStatus.textContent = 'Carregando perfil local…';
 
   try {
-    await loadCatalogProfile(session);
+    await loadLocalProfile(session);
   } catch (error) {
-    catalogStatus.textContent = 'Falha na leitura dos cadastros';
-    setAuthFeedback(error.message || 'Não foi possível carregar o perfil e os cadastros.', true);
+    catalogStatus.textContent = 'Falha na leitura do perfil local';
+    setAuthFeedback(error.message || 'Não foi possível carregar o perfil local.', true);
   }
 }
 
 async function bootAuth() {
-  if (!cadastrosConfigurados) {
+  if (!solicitacoesConfiguradas) {
     await renderSession(null);
     return;
   }
 
   try {
-    cadastrosClient = createCadastrosGmapClient(config);
-    cadastrosReader = createCadastrosGmapReader(cadastrosClient);
-    const { data, error } = await cadastrosClient.auth.getSession();
+    solicitacoesClient = createSolicitacoesClient(config);
+    solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
+    const { data, error } = await solicitacoesClient.auth.getSession();
     if (error) throw error;
     await renderSession(data.session);
-    cadastrosClient.auth.onAuthStateChange((_event, session) => {
+    solicitacoesClient.auth.onAuthStateChange((_event, session) => {
       void renderSession(session);
     });
   } catch (error) {
@@ -120,11 +110,11 @@ async function bootAuth() {
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!cadastrosClient) return;
+  if (!solicitacoesClient) return;
   setAuthFormEnabled(false);
   setAuthFeedback('Autenticando…');
   const formData = new FormData(loginForm);
-  const { error } = await cadastrosClient.auth.signInWithPassword({
+  const { error } = await solicitacoesClient.auth.signInWithPassword({
     email: String(formData.get('email') || '').trim(),
     password: String(formData.get('password') || ''),
   });
@@ -135,9 +125,9 @@ loginForm.addEventListener('submit', async (event) => {
 });
 
 logoutButton.addEventListener('click', async () => {
-  if (!cadastrosClient) return;
+  if (!solicitacoesClient) return;
   logoutButton.disabled = true;
-  const { error } = await cadastrosClient.auth.signOut();
+  const { error } = await solicitacoesClient.auth.signOut();
   if (error) {
     logoutButton.disabled = false;
     setAuthFeedback(error.message || 'Falha ao encerrar a sessão.', true);
