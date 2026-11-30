@@ -69,6 +69,18 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .auth-form label { color: var(--muted); font-size: 0.78rem; font-weight: 700; }
 .auth-form input { border: 1px solid var(--line); border-radius: 8px; min-width: 0; padding: 11px 12px; }
 .auth-form button { grid-column: 3; grid-row: 1 / span 2; }
+.admin-card { margin-bottom: 48px; }
+.form-feedback { color: var(--muted); min-height: 20px; }
+.form-feedback[data-state="error"] { color: #a32323; }
+.table-wrap { overflow-x: auto; }
+.admin-table { border-collapse: collapse; min-width: 720px; width: 100%; }
+.admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 13px 10px; text-align: left; vertical-align: middle; }
+.admin-table th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+.admin-table td { font-size: 0.88rem; }
+.admin-table select { border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.admin-actions .button { font-size: 0.76rem; padding: 8px 10px; }
+.admin-actions .button:disabled { cursor: not-allowed; opacity: 0.45; }
 .catalog-card { margin-top: 48px; }
 .catalog-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-top: 24px; }
 .catalog-item { border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 112px; padding: 18px; }

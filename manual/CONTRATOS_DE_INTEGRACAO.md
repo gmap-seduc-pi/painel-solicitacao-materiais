@@ -57,6 +57,10 @@ Foi aplicada a migration `supabase/migrations/20261130190000_ps_rbac_perfis_loca
 
 O primeiro `MASTER` continua sendo um bootstrap administrativo manual, fora do frontend e sem mecanismo de autoelevação. Nenhum usuário ou perfil foi criado nesta etapa.
 
+## Incremento implementado — Slice 1.5
+
+Foi criada a primeira tela funcional de administração local de perfis. Usuários com perfil `MASTER` aprovado podem listar perfis pela leitura protegida de `ps_perfis` e acionar aprovação, recusa, bloqueio ou desbloqueio pelas RPCs do Slice 1.4. A tela não expõe `auth.users`, não permite autoalteração do `MASTER` e não altera o Shared Kernel.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -161,6 +165,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Obter a definição do catálogo canônico de materiais no `cadastros-gmap`.
 - [ ] Obter o contrato de autorização granular N1/N2/N3/APROV para o domínio de Solicitações.
 - [x] Implementar a aprovação/gestão local de `ps_perfis` e os RPCs-base do RBAC N1/N2/N3/APROV/MASTER.
+- [x] Criar a tela inicial de administração local de perfis para `MASTER`.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.

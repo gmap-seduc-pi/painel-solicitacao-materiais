@@ -53,6 +53,26 @@
         <button class="button button-secondary" type="button" data-logout hidden>Sair</button>
       </section>
 
+      <section class="content-card admin-card" data-admin-panel hidden aria-labelledby="admin-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Administração local</p>
+            <h2 id="admin-title">Perfis do Painel de Solicitações</h2>
+          </div>
+          <span class="muted-label" data-admin-status>Somente MASTER</span>
+        </div>
+        <p class="muted">A aprovação e o bloqueio são executados por RPCs protegidas no Supabase local. Nenhuma alteração é feita no Shared Kernel.</p>
+        <p class="form-feedback" data-admin-feedback></p>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Usuário</th><th>Nome</th><th>Papel</th><th>Situação</th><th>Ações</th></tr>
+            </thead>
+            <tbody data-profile-admin-rows></tbody>
+          </table>
+        </div>
+      </section>
+
       <section aria-labelledby="overview-title">
         <div class="section-heading">
           <div>

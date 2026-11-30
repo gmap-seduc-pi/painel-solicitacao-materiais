@@ -4,6 +4,7 @@ export const SOLICITACOES_LOCAL_CONTRACT = Object.freeze({
 });
 
 const PROFILE_COLUMNS = 'user_id,email,nome,perfil,situacao';
+const PROFILE_ADMIN_COLUMNS = `${PROFILE_COLUMNS},criado_em,decidido_em,atualizado_em`;
 
 export function createSolicitacoesReader(client) {
   if (!client || typeof client.from !== 'function') {
@@ -18,6 +19,13 @@ export function createSolicitacoesReader(client) {
         .select(PROFILE_COLUMNS)
         .eq('user_id', userId)
         .maybeSingle();
+    },
+
+    listProfiles() {
+      return client
+        .from(SOLICITACOES_LOCAL_CONTRACT.profilesTable)
+        .select(PROFILE_ADMIN_COLUMNS)
+        .order('criado_em');
     },
   });
 }

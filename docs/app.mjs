@@ -1,4 +1,5 @@
 import { STATUS_SOLICITACAO } from './domain.mjs';
+import { createPerfisAdmin, PAPEIS_LOCAIS } from './perfis-admin.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 
@@ -16,9 +17,15 @@ const entitySample = document.querySelector('[data-entity-sample]');
 const entitySampleLabel = document.querySelector('[data-entity-sample-label]');
 const materialSample = document.querySelector('[data-material-sample]');
 const materialSampleLabel = document.querySelector('[data-material-sample-label]');
+const adminPanel = document.querySelector('[data-admin-panel]');
+const adminStatus = document.querySelector('[data-admin-status]');
+const adminFeedback = document.querySelector('[data-admin-feedback]');
+const profileAdminRows = document.querySelector('[data-profile-admin-rows]');
 
 let solicitacoesClient = null;
 let solicitacoesReader = null;
+let perfisAdmin = null;
+let currentSessionUserId = null;
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
 document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
@@ -38,6 +45,76 @@ function setAuthFormEnabled(enabled) {
   for (const field of loginForm.querySelectorAll('input, button')) field.disabled = !enabled;
 }
 
+function setAdminFeedback(message, isError = false) {
+  adminFeedback.textContent = message;
+  adminFeedback.dataset.state = isError ? 'error' : 'info';
+}
+
+function createRoleSelect(profile) {
+  const select = document.createElement('select');
+  select.dataset.role = profile.user_id;
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Selecionar papel';
+  placeholder.selected = !profile.perfil;
+  select.append(placeholder);
+  for (const role of PAPEIS_LOCAIS) {
+    const option = document.createElement('option');
+    option.value = role;
+    option.textContent = role;
+    option.selected = role === profile.perfil;
+    select.append(option);
+  }
+  return select;
+}
+
+function createAdminButton(label, action, userId, disabled = false) {
+  const button = document.createElement('button');
+  button.className = 'button button-secondary';
+  button.type = 'button';
+  button.textContent = label;
+  button.dataset.profileAction = action;
+  button.dataset.userId = userId;
+  button.disabled = disabled;
+  return button;
+}
+
+function renderProfileRows(profiles) {
+  profileAdminRows.replaceChildren();
+  for (const profile of profiles) {
+    const row = document.createElement('tr');
+    const email = document.createElement('td');
+    email.textContent = profile.email || profile.user_id;
+    const name = document.createElement('td');
+    name.textContent = profile.nome || '—';
+    const role = document.createElement('td');
+    role.append(createRoleSelect(profile));
+    const status = document.createElement('td');
+    status.textContent = profile.situacao;
+    const actions = document.createElement('td');
+    actions.className = 'admin-actions';
+    const self = profile.user_id === currentSessionUserId;
+    actions.append(createAdminButton('Aprovar', 'approve', profile.user_id, self));
+    actions.append(createAdminButton('Recusar', 'reject', profile.user_id, self));
+    actions.append(createAdminButton(
+      profile.situacao === 'bloqueado' ? 'Desbloquear' : 'Bloquear',
+      profile.situacao === 'bloqueado' ? 'unblock' : 'block',
+      profile.user_id,
+      self,
+    ));
+    row.append(email, name, role, status, actions);
+    profileAdminRows.append(row);
+  }
+}
+
+async function loadAdminProfiles() {
+  const { data: profiles, error } = await solicitacoesReader.listProfiles();
+  if (error) throw error;
+  renderProfileRows(profiles || []);
+  adminStatus.textContent = `${profiles?.length || 0} perfil(is)`;
+  setAdminFeedback(profiles?.length ? 'Perfis carregados.' : 'Nenhum perfil local cadastrado.');
+}
+
 function resetCatalog() {
   profileName.textContent = '—';
   profileRole.textContent = 'perfil não carregado';
@@ -46,6 +123,13 @@ function resetCatalog() {
   materialSample.textContent = '—';
   materialSampleLabel.textContent = 'amostra não carregada';
   catalogStatus.textContent = 'Aguardando integração somente leitura';
+}
+
+function resetAdmin() {
+  adminPanel.hidden = true;
+  adminStatus.textContent = 'Somente MASTER';
+  setAdminFeedback('');
+  profileAdminRows.replaceChildren();
 }
 
 async function loadLocalProfile(session) {
@@ -59,10 +143,21 @@ async function loadLocalProfile(session) {
   materialSample.textContent = '—';
   materialSampleLabel.textContent = 'gateway pendente';
   catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
+  if (profile?.perfil === 'MASTER' && profile.situacao === 'aprovado') {
+    adminPanel.hidden = false;
+    setAdminFeedback('Carregando perfis locais…');
+    await loadAdminProfiles();
+  } else {
+    resetAdmin();
+    if (profile?.situacao !== 'aprovado') {
+      setAuthFeedback('Conta autenticada, mas ainda não aprovada neste painel.');
+    }
+  }
 }
 
 async function renderSession(session) {
   if (!session) {
+    currentSessionUserId = null;
     loginForm.hidden = false;
     logoutButton.hidden = true;
     setAuthFormEnabled(solicitacoesConfiguradas);
@@ -70,9 +165,11 @@ async function renderSession(session) {
       ? 'Entre com uma conta aprovada no Painel de Solicitações.'
       : 'Configure a chave pública do Supabase próprio para autenticar.');
     resetCatalog();
+    resetAdmin();
     return;
   }
 
+  currentSessionUserId = session.user.id;
   loginForm.hidden = true;
   logoutButton.hidden = false;
   logoutButton.disabled = false;
@@ -96,6 +193,7 @@ async function bootAuth() {
   try {
     solicitacoesClient = createSolicitacoesClient(config);
     solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
+    perfisAdmin = createPerfisAdmin(solicitacoesClient);
     const { data, error } = await solicitacoesClient.auth.getSession();
     if (error) throw error;
     await renderSession(data.session);
@@ -131,6 +229,33 @@ logoutButton.addEventListener('click', async () => {
   if (error) {
     logoutButton.disabled = false;
     setAuthFeedback(error.message || 'Falha ao encerrar a sessão.', true);
+  }
+});
+
+profileAdminRows.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-profile-action]');
+  if (!button || !perfisAdmin) return;
+
+  const row = button.closest('tr');
+  const userId = button.dataset.userId;
+  const perfil = row.querySelector('[data-role]')?.value;
+  button.disabled = true;
+  setAdminFeedback('Salvando decisão…');
+
+  try {
+    if (button.dataset.profileAction === 'approve') {
+      await perfisAdmin.aprovar({ userId, perfil });
+    } else if (button.dataset.profileAction === 'reject') {
+      await perfisAdmin.recusar({ userId });
+    } else if (button.dataset.profileAction === 'block') {
+      await perfisAdmin.bloquear({ userId });
+    } else if (button.dataset.profileAction === 'unblock') {
+      await perfisAdmin.desbloquear(userId);
+    }
+    await loadAdminProfiles();
+  } catch (error) {
+    button.disabled = false;
+    setAdminFeedback(error.message || 'Não foi possível salvar a decisão.', true);
   }
 });
 
