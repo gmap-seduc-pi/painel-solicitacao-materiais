@@ -91,6 +91,12 @@ A inspeção dos repositórios confirmou que não existe hoje um gateway entre o
 
 As views do `cadastros-gmap` usam `security_invoker` e dependem do Auth/RLS daquele projeto. Portanto, o JWT local do Painel de Solicitações não pode ser reutilizado diretamente. O gateway continua bloqueado até Felipe fornecer ou autorizar um mecanismo server-side, sem expor `service_role` no frontend e sem alterar o Shared Kernel por este agente.
 
+## Incremento implementado — Slice 1.10
+
+Foi aplicada a migration `supabase/migrations/20261201120000_ps_criar_solicitacao_transacional.sql`. A RPC `ps_criar_solicitacao` valida o usuário local aprovado, restringe `APROV` a `TRIAGEM` e `N1/N2` a `NOVA`, valida localizadores, itens, quantidades e prioridades, grava solicitação e itens na mesma transação e registra `ps_auditoria`. As tabelas continuam sem INSERT direto para `authenticated`.
+
+O writer `docs/solicitacoes-writer.mjs` foi preparado, mas o formulário não chama a RPC ainda: referências de Entidade e Material só poderão ser persistidas depois da validação pelo gateway canônico.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -200,6 +206,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Criar formulário inicial de “Nova solicitação” com validação local e sem persistência.
 - [x] Formalizar contrato testável do gateway somente leitura de Entidades e Materiais.
 - [x] Exibir detalhe e itens das solicitações atribuídas por RPC protegida.
+- [x] Preparar criação transacional local com auditoria, sem conectar o formulário antes do gateway.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.

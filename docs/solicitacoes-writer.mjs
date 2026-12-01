@@ -1,0 +1,14 @@
+export function createSolicitacoesWriter(client) {
+  if (!client || typeof client.rpc !== 'function') {
+    throw new TypeError('Um cliente Supabase válido é necessário para criar solicitações.');
+  }
+
+  return Object.freeze({
+    create(payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new TypeError('O payload da solicitação deve ser um objeto.');
+      }
+      return client.rpc('ps_criar_solicitacao', { p_payload: payload });
+    },
+  });
+}
