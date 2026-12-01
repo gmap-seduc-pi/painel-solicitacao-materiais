@@ -1,5 +1,6 @@
 import { STATUS_SOLICITACAO } from './domain.mjs';
 import { createPerfisAdmin, PAPEIS_LOCAIS } from './perfis-admin.mjs';
+import { validarSolicitacaoCompleta } from './solicitacao-form.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 
@@ -25,6 +26,9 @@ const solicitationsPanel = document.querySelector('[data-solicitations-panel]');
 const solicitationsStatus = document.querySelector('[data-solicitations-status]');
 const solicitationsFeedback = document.querySelector('[data-solicitations-feedback]');
 const solicitationsRows = document.querySelector('[data-solicitacoes-rows]');
+const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
+const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
+const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
 
 let solicitacoesClient = null;
 let solicitacoesReader = null;
@@ -187,6 +191,13 @@ function resetSolicitations() {
   solicitationsRows.replaceChildren();
 }
 
+function resetNewSolicitation() {
+  newSolicitationPanel.hidden = true;
+  newSolicitationForm.reset();
+  newSolicitationFeedback.textContent = '';
+  newSolicitationFeedback.dataset.state = 'info';
+}
+
 async function loadLocalProfile(session) {
   const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
   if (profileError) throw profileError;
@@ -204,6 +215,11 @@ async function loadLocalProfile(session) {
     await loadMySolicitations();
   } else {
     resetSolicitations();
+  }
+  if (profile?.situacao === 'aprovado') {
+    newSolicitationPanel.hidden = false;
+  } else {
+    resetNewSolicitation();
   }
   if (profile?.perfil === 'MASTER' && profile.situacao === 'aprovado') {
     adminPanel.hidden = false;
@@ -229,6 +245,7 @@ async function renderSession(session) {
     resetCatalog();
     resetAdmin();
     resetSolicitations();
+    resetNewSolicitation();
     return;
   }
 
@@ -319,6 +336,34 @@ profileAdminRows.addEventListener('click', async (event) => {
   } catch (error) {
     button.disabled = false;
     setAdminFeedback(error.message || 'Não foi possível salvar a decisão.', true);
+  }
+});
+
+newSolicitationForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const formData = new FormData(newSolicitationForm);
+  const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
+  const localizadorValor = String(formData.get('localizador_valor') || '').trim();
+  try {
+    const payload = validarSolicitacaoCompleta({
+      entidadeRef: formData.get('entidade_ref'),
+      motivoSolicitacao: formData.get('motivo_solicitacao'),
+      ambiente: formData.get('ambiente'),
+      localizadores: localizadorOrigem && localizadorValor
+        ? [{ origem: localizadorOrigem, valor: localizadorValor }]
+        : [],
+      itens: [{
+        materialRef: formData.get('material_ref'),
+        quantidadeSolicitada: formData.get('quantidade_solicitada'),
+        prioridade: formData.get('prioridade'),
+        observacaoMaterial: formData.get('observacao_material'),
+      }],
+    });
+    newSolicitationFeedback.dataset.state = 'info';
+    newSolicitationFeedback.textContent = `Rascunho válido: ${payload.itens.length} item(ns). Ainda não foi gravado; o gateway e a RPC de criação serão conectados no próximo slice.`;
+  } catch (error) {
+    newSolicitationFeedback.dataset.state = 'error';
+    newSolicitationFeedback.textContent = error.message || 'Não foi possível validar o rascunho.';
   }
 });
 

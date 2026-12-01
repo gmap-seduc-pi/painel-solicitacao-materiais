@@ -109,6 +109,62 @@
         </div>
       </section>
 
+      <section class="content-card request-form-card" data-new-solicitation-panel hidden aria-labelledby="new-solicitation-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Emissão</p>
+            <h2 id="new-solicitation-title">Nova solicitação</h2>
+          </div>
+          <span class="muted-label">Validação local · sem gravação</span>
+        </div>
+        <p class="muted">O formulário já valida o contrato local. A seleção real de Entidade e Material será conectada ao gateway somente leitura do <code>cadastros-gmap</code> antes da persistência.</p>
+        <form class="request-form" data-new-solicitation-form>
+          <label> ID canônico da entidade
+            <input name="entidade_ref" required placeholder="fornecido pelo gateway de Entidades" />
+          </label>
+          <label> Motivo da solicitação
+            <select name="motivo_solicitacao" required>
+              <option value="">Selecione</option>
+              <option>Adequação/Ampliação de Entidade</option><option>Atender Denúncia</option><option>Atender Necessidade</option>
+              <option>Determinação Superior</option><option>Furto</option><option>Inauguração de Entidade</option><option>Substituição Patrimonial</option>
+            </select>
+          </label>
+          <label> Ambiente
+            <select name="ambiente" required>
+              <option value="">Selecione</option>
+              <option>Administrativo</option><option>Área de Convivência</option><option>Área Poliesportiva</option><option>Auditório</option>
+              <option>Biblioteca</option><option>Cozinha</option><option>Dormitório</option><option>Laboratório de Ciências</option>
+              <option>Laboratório de Enfermagem</option><option>Laboratório de Informática</option><option>Laboratório de Matemática</option>
+              <option>Laboratório de Robótica</option><option>Laboratório Outros</option><option>Pátio</option><option>Refeitório</option>
+              <option>Sala AEE</option><option>Sala de Aula</option><option>Sala de Descanso</option><option>Sala Mediação Tecnológica</option>
+              <option>Sala Professores</option><option>Saúde Digital</option><option>Vestiário</option>
+            </select>
+          </label>
+          <label> ID canônico do material
+            <input name="material_ref" required placeholder="código fornecido pelo gateway" />
+          </label>
+          <label> Quantidade solicitada
+            <input name="quantidade_solicitada" type="number" min="0.001" step="0.001" required />
+          </label>
+          <label> Prioridade
+            <select name="prioridade"><option value="">Sem prioridade</option><option>CRITICA</option><option>ALTA</option><option>MEDIA</option><option>BAIXA</option></select>
+          </label>
+          <label> Origem do localizador <span class="optional">(opcional)</span>
+            <select name="localizador_origem"><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>DELIBERACAO</option><option>OUTRA</option></select>
+          </label>
+          <label> Valor do localizador <span class="optional">(opcional)</span>
+            <input name="localizador_valor" placeholder="preserva o valor textual" />
+          </label>
+          <label class="form-wide"> Observação do material <span class="optional">(opcional)</span>
+            <textarea name="observacao_material" rows="3"></textarea>
+          </label>
+          <div class="form-wide form-actions">
+            <button class="button button-primary" type="submit">Validar rascunho</button>
+            <span class="form-feedback" data-new-solicitation-feedback></span>
+          </div>
+        </form>
+      </section>
+
       <section class="content-card catalog-card" aria-labelledby="catalog-title">
         <div class="section-heading">
           <div>
