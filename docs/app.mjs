@@ -26,6 +26,11 @@ const solicitationsPanel = document.querySelector('[data-solicitations-panel]');
 const solicitationsStatus = document.querySelector('[data-solicitations-status]');
 const solicitationsFeedback = document.querySelector('[data-solicitations-feedback]');
 const solicitationsRows = document.querySelector('[data-solicitacoes-rows]');
+const solicitationDetail = document.querySelector('[data-solicitation-detail]');
+const solicitationDetailFeedback = document.querySelector('[data-detail-feedback]');
+const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
+const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
+const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
@@ -133,7 +138,7 @@ function renderMySolicitations(solicitations) {
   if (!solicitations.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 6;
+    cell.colSpan = 7;
     cell.textContent = 'Nenhuma solicitação atribuída à conta autenticada.';
     row.append(cell);
     solicitationsRows.append(row);
@@ -154,6 +159,14 @@ function renderMySolicitations(solicitations) {
       cell.textContent = value ?? '—';
       row.append(cell);
     }
+    const actions = document.createElement('td');
+    const detailButton = document.createElement('button');
+    detailButton.className = 'button button-secondary';
+    detailButton.type = 'button';
+    detailButton.textContent = 'Abrir';
+    detailButton.dataset.solicitationDetailId = solicitation.id;
+    actions.append(detailButton);
+    row.append(actions);
     solicitationsRows.append(row);
   }
 }
@@ -165,6 +178,68 @@ async function loadMySolicitations() {
   renderMySolicitations(rows);
   solicitationsStatus.textContent = `${rows.length} registro(s)`;
   setSolicitationsFeedback(rows.length ? 'Solicitações atribuídas carregadas.' : 'Nenhuma solicitação atribuída.');
+}
+
+function addDetailField(label, value) {
+  const term = document.createElement('dt');
+  term.textContent = label;
+  const description = document.createElement('dd');
+  description.textContent = value ?? '—';
+  solicitationDetailFields.append(term, description);
+}
+
+function renderSolicitationDetail(detail) {
+  const solicitation = detail?.solicitacao || {};
+  const items = Array.isArray(detail?.itens) ? detail.itens : [];
+  solicitationDetailFields.replaceChildren();
+  addDetailField('Código', solicitation.codigo || solicitation.id);
+  addDetailField('Entidade', solicitation.entidade_ref);
+  addDetailField('Status', solicitation.status);
+  addDetailField('Motivo', solicitation.motivo_solicitacao);
+  addDetailField('Ambiente', solicitation.ambiente);
+  addDetailField('Criada em', solicitation.criado_em
+    ? new Date(solicitation.criado_em).toLocaleString('pt-BR')
+    : '—');
+
+  solicitationDetailItems.replaceChildren();
+  for (const item of items) {
+    const row = document.createElement('tr');
+    for (const value of [
+      item.material_ref,
+      item.quantidade_solicitada,
+      item.prioridade,
+      item.observacao_material,
+    ]) {
+      const cell = document.createElement('td');
+      cell.textContent = value ?? '—';
+      row.append(cell);
+    }
+    solicitationDetailItems.append(row);
+  }
+  if (!items.length) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 4;
+    cell.textContent = 'Nenhum item encontrado.';
+    row.append(cell);
+    solicitationDetailItems.append(row);
+  }
+}
+
+async function openSolicitationDetail(solicitationId) {
+  solicitationDetail.hidden = false;
+  solicitationDetailFeedback.dataset.state = 'info';
+  solicitationDetailFeedback.textContent = 'Carregando detalhe…';
+  try {
+    const { data, error } = await solicitacoesReader.getMySolicitationDetail(solicitationId);
+    if (error) throw error;
+    renderSolicitationDetail(data);
+    solicitationDetailFeedback.textContent = 'Detalhe carregado pela RPC protegida.';
+    solicitationDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    solicitationDetailFeedback.dataset.state = 'error';
+    solicitationDetailFeedback.textContent = error.message || 'Não foi possível carregar o detalhe.';
+  }
 }
 
 function resetCatalog() {
@@ -189,6 +264,13 @@ function resetSolicitations() {
   solicitationsStatus.textContent = 'Somente registros atribuídos';
   setSolicitationsFeedback('');
   solicitationsRows.replaceChildren();
+}
+
+function resetSolicitationDetail() {
+  solicitationDetail.hidden = true;
+  solicitationDetailFeedback.textContent = '';
+  solicitationDetailFields.replaceChildren();
+  solicitationDetailItems.replaceChildren();
 }
 
 function resetNewSolicitation() {
@@ -245,6 +327,7 @@ async function renderSession(session) {
     resetCatalog();
     resetAdmin();
     resetSolicitations();
+    resetSolicitationDetail();
     resetNewSolicitation();
     return;
   }
@@ -337,6 +420,16 @@ profileAdminRows.addEventListener('click', async (event) => {
     button.disabled = false;
     setAdminFeedback(error.message || 'Não foi possível salvar a decisão.', true);
   }
+});
+
+solicitationsRows.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-solicitation-detail-id]');
+  if (!button) return;
+  void openSolicitationDetail(button.dataset.solicitationDetailId);
+});
+
+closeSolicitationDetail.addEventListener('click', () => {
+  resetSolicitationDetail();
 });
 
 newSolicitationForm.addEventListener('submit', (event) => {

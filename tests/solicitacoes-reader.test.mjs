@@ -60,3 +60,15 @@ test('reader local consulta somente as solicitações do usuário por RPC', () =
     ['rpc', 'ps_minhas_solicitacoes', { p_limit: 20, p_offset: 10 }],
   ]);
 });
+
+test('reader local consulta detalhe e itens por RPC protegida', () => {
+  const client = fakeClient();
+  const reader = createSolicitacoesReader(client);
+
+  reader.getMySolicitationDetail('request-1');
+
+  assert.deepEqual(client.calls, [
+    ['rpc', 'ps_detalhe_minhas_solicitacoes', { p_solicitacao_id: 'request-1' }],
+  ]);
+  assert.throws(() => reader.getMySolicitationDetail(), /solicitationId é obrigatório/);
+});

@@ -34,5 +34,12 @@ export function createSolicitacoesReader(client) {
         p_offset: offset,
       });
     },
+
+    getMySolicitationDetail(solicitationId) {
+      if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
+      return client.rpc('ps_detalhe_minhas_solicitacoes', {
+        p_solicitacao_id: solicitationId,
+      });
+    },
   });
 }

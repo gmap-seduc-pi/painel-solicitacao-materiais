@@ -75,6 +75,10 @@ Foi criada a tela inicial de `Nova solicitação` para contas locais aprovadas. 
 
 Foi formalizado `docs/catalog-gateway.mjs` como fronteira de integração dos recursos `entities` e `materials` do `cadastros-gmap`. O contrato fixa leitura somente por gateway server-side, IDs canônicos (`id` e `codigo`) e proíbe contato direto do frontend com o Supabase compartilhado. Nenhum endpoint, token ou função no Shared Kernel foi presumido ou criado.
 
+## Incremento implementado — Slice 1.9
+
+Foi aplicada a migration `supabase/migrations/20261201100000_ps_detalhe_minhas_solicitacoes.sql`. A RPC `ps_detalhe_minhas_solicitacoes` retorna a solicitação e seus itens somente quando o usuário local aprovado é um dos atores do registro. A tela “Minhas solicitações” ganhou ação de abertura do detalhe e não recebeu SELECT direto nas tabelas.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -183,6 +187,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Criar leitura inicial e tela “Minhas solicitações” com escopo individual.
 - [x] Criar formulário inicial de “Nova solicitação” com validação local e sem persistência.
 - [x] Formalizar contrato testável do gateway somente leitura de Entidades e Materiais.
+- [x] Exibir detalhe e itens das solicitações atribuídas por RPC protegida.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
