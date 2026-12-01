@@ -71,6 +71,10 @@ Nenhum dado foi criado, importado ou consultado durante a aplicação da migrati
 
 Foi criada a tela inicial de `Nova solicitação` para contas locais aprovadas. O formulário valida os vocabulários fechados de motivo, ambiente e prioridade, quantidade positiva, IDs canônicos opacos de Entidade/Material e tags de localizador. A ação disponível é apenas validação de rascunho no navegador: nenhuma linha é persistida até o gateway de cadastros e a RPC transacional de criação serem definidos.
 
+## Incremento implementado — Slice 1.8
+
+Foi formalizado `docs/catalog-gateway.mjs` como fronteira de integração dos recursos `entities` e `materials` do `cadastros-gmap`. O contrato fixa leitura somente por gateway server-side, IDs canônicos (`id` e `codigo`) e proíbe contato direto do frontend com o Supabase compartilhado. Nenhum endpoint, token ou função no Shared Kernel foi presumido ou criado.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -178,6 +182,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Criar a tela inicial de administração local de perfis para `MASTER`.
 - [x] Criar leitura inicial e tela “Minhas solicitações” com escopo individual.
 - [x] Criar formulário inicial de “Nova solicitação” com validação local e sem persistência.
+- [x] Formalizar contrato testável do gateway somente leitura de Entidades e Materiais.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
