@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getSolicitacaoAction } from '../docs/solicitacoes-flow.mjs';
+
+test('expõe aprovação somente para APROV em solicitação NOVA', () => {
+  assert.equal(getSolicitacaoAction({ perfil: 'APROV', situacao: 'aprovado' }, { status: 'NOVA' }), 'approve');
+  assert.equal(getSolicitacaoAction({ perfil: 'APROV', situacao: 'aprovado' }, { status: 'ANALISADA' }), null);
+});
+
+test('expõe despacho e finalização apenas aos papéis e estados correspondentes', () => {
+  assert.equal(getSolicitacaoAction({ perfil: 'N2', situacao: 'aprovado' }, { status: 'ANALISADA' }), 'dispatch');
+  assert.equal(getSolicitacaoAction({ perfil: 'N3', situacao: 'aprovado' }, { status: 'DESPACHADA' }), 'finalize');
+  assert.equal(getSolicitacaoAction({ perfil: 'N3', situacao: 'pendente' }, { status: 'DESPACHADA' }), null);
+});

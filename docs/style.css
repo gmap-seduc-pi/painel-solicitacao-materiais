@@ -86,6 +86,10 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .detail-grid { display: grid; gap: 12px 24px; grid-template-columns: repeat(3, 1fr); margin: 24px 0; }
 .detail-grid dt { color: var(--muted); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; }
 .detail-grid dd { margin: 2px 0 0; }
+.detail-actions { background: var(--soft); border-radius: 10px; display: grid; gap: 14px; margin: 20px 0 24px; padding: 16px; }
+.detail-actions label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
+.detail-actions textarea, .detail-actions input { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
+.admin-table td input + input { display: block; margin-top: 6px; }
 .request-form { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-top: 24px; }
 .request-form label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }

@@ -3,6 +3,10 @@ import { createPerfisAdmin, PAPEIS_LOCAIS } from './perfis-admin.mjs';
 import { validarSolicitacaoCompleta } from './solicitacao-form.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
+import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
+import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
+import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
+import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
 const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
@@ -30,6 +34,8 @@ const solicitationDetail = document.querySelector('[data-solicitation-detail]');
 const solicitationDetailFeedback = document.querySelector('[data-detail-feedback]');
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
 const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
+const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
+const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
@@ -38,7 +44,12 @@ const newSolicitationFeedback = document.querySelector('[data-new-solicitation-f
 let solicitacoesClient = null;
 let solicitacoesReader = null;
 let perfisAdmin = null;
+let solicitacoesApproval = null;
+let solicitacoesDispatch = null;
+let solicitacoesFinalization = null;
 let currentSessionUserId = null;
+let currentProfile = null;
+let currentSolicitationDetail = null;
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
 document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
@@ -189,6 +200,7 @@ function addDetailField(label, value) {
 }
 
 function renderSolicitationDetail(detail) {
+  currentSolicitationDetail = detail;
   const solicitation = detail?.solicitacao || {};
   const items = Array.isArray(detail?.itens) ? detail.itens : [];
   solicitationDetailFields.replaceChildren();
@@ -202,6 +214,7 @@ function renderSolicitationDetail(detail) {
     : '—');
 
   solicitationDetailItems.replaceChildren();
+  const action = getSolicitacaoAction(currentProfile, solicitation);
   for (const item of items) {
     const row = document.createElement('tr');
     for (const value of [
@@ -214,15 +227,42 @@ function renderSolicitationDetail(detail) {
       cell.textContent = value ?? '—';
       row.append(cell);
     }
+    const releasedCell = document.createElement('td');
+    if (action === 'approve') {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.step = '0.001';
+      input.placeholder = 'Quantidade';
+      input.dataset.approvalQuantity = item.id;
+      input.setAttribute('aria-label', 'Quantidade liberada para ' + item.material_ref);
+      releasedCell.append(input);
+
+      const justification = document.createElement('input');
+      justification.type = 'text';
+      justification.placeholder = 'Justificativa se exceder';
+      justification.dataset.approvalJustification = item.id;
+      justification.setAttribute('aria-label', 'Justificativa para ' + item.material_ref);
+      releasedCell.append(justification);
+    } else {
+      releasedCell.textContent = item.quantidade_liberada ?? '—';
+    }
+    row.append(releasedCell);
     solicitationDetailItems.append(row);
   }
   if (!items.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.textContent = 'Nenhum item encontrado.';
     row.append(cell);
     solicitationDetailItems.append(row);
+  }
+
+  solicitationDetailActions.hidden = !action;
+  solicitationDetailObservation.value = '';
+  for (const button of solicitationDetailActions.querySelectorAll('[data-detail-action]')) {
+    button.hidden = button.dataset.detailAction !== action;
   }
 }
 
@@ -271,6 +311,9 @@ function resetSolicitationDetail() {
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
   solicitationDetailItems.replaceChildren();
+  solicitationDetailActions.hidden = true;
+  solicitationDetailObservation.value = '';
+  currentSolicitationDetail = null;
 }
 
 function resetNewSolicitation() {
@@ -284,6 +327,7 @@ async function loadLocalProfile(session) {
   const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
   if (profileError) throw profileError;
 
+  currentProfile = profile;
   profileName.textContent = profile?.nome || profile?.email || 'Usuário autenticado';
   profileRole.textContent = profile?.perfil ? `${profile.perfil} · ${profile.situacao}` : 'perfil não encontrado';
   entitySample.textContent = '—';
@@ -318,6 +362,7 @@ async function loadLocalProfile(session) {
 async function renderSession(session) {
   if (!session) {
     currentSessionUserId = null;
+    currentProfile = null;
     loginForm.hidden = false;
     logoutButton.hidden = true;
     setAuthFormEnabled(solicitacoesConfiguradas);
@@ -357,6 +402,9 @@ async function bootAuth() {
     solicitacoesClient = createSolicitacoesClient(config);
     solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
     perfisAdmin = createPerfisAdmin(solicitacoesClient);
+    solicitacoesApproval = createSolicitacoesApproval(solicitacoesClient);
+    solicitacoesDispatch = createSolicitacoesDispatch(solicitacoesClient);
+    solicitacoesFinalization = createSolicitacoesFinalization(solicitacoesClient);
     const { data, error } = await solicitacoesClient.auth.getSession();
     if (error) throw error;
     await renderSession(data.session);
@@ -426,6 +474,75 @@ solicitationsRows.addEventListener('click', (event) => {
   const button = event.target.closest('[data-solicitation-detail-id]');
   if (!button) return;
   void openSolicitationDetail(button.dataset.solicitationDetailId);
+});
+
+async function executeSolicitationAction(action) {
+  const solicitation = currentSolicitationDetail?.solicitacao;
+  const items = Array.isArray(currentSolicitationDetail?.itens)
+    ? currentSolicitationDetail.itens
+    : [];
+  if (!solicitation?.id) return;
+
+  const buttons = solicitationDetailActions.querySelectorAll('[data-detail-action]');
+  for (const button of buttons) button.disabled = true;
+  solicitationDetailFeedback.dataset.state = 'info';
+  solicitationDetailFeedback.textContent = 'Salvando transição…';
+
+  try {
+    if (action === 'approve') {
+      const decisions = items.map((item) => {
+        const quantityInput = [...solicitationDetailItems.querySelectorAll('[data-approval-quantity]')]
+          .find((input) => input.dataset.approvalQuantity === item.id);
+        const justificationInput = [...solicitationDetailItems.querySelectorAll('[data-approval-justification]')]
+          .find((input) => input.dataset.approvalJustification === item.id);
+        const rawQuantity = quantityInput?.value?.trim();
+        const quantity = Number(rawQuantity);
+        if (!rawQuantity || !Number.isFinite(quantity) || quantity < 0) {
+          throw new Error('Informe uma quantidade liberada válida para todos os itens.');
+        }
+        const justification = justificationInput?.value?.trim() || null;
+        if (quantity > Number(item.quantidade_solicitada) && !justification) {
+          throw new Error('Itens acima da quantidade solicitada exigem justificativa.');
+        }
+        return {
+          item_id: item.id,
+          quantidade_liberada: quantity,
+          justificativa_liberacao: justification,
+        };
+      });
+      const result = await solicitacoesApproval.approve({
+        solicitationId: solicitation.id,
+        decisions,
+        observation: solicitationDetailObservation.value.trim() || null,
+      });
+      if (result.error) throw result.error;
+    } else if (action === 'dispatch') {
+      const result = await solicitacoesDispatch.dispatch({
+        solicitationId: solicitation.id,
+        observation: solicitationDetailObservation.value.trim() || null,
+      });
+      if (result.error) throw result.error;
+    } else if (action === 'finalize') {
+      const result = await solicitacoesFinalization.finalize({
+        solicitationId: solicitation.id,
+        observation: solicitationDetailObservation.value.trim() || null,
+      });
+      if (result.error) throw result.error;
+    }
+
+    await loadMySolicitations();
+    await openSolicitationDetail(solicitation.id);
+  } catch (error) {
+    for (const button of buttons) button.disabled = false;
+    solicitationDetailFeedback.dataset.state = 'error';
+    solicitationDetailFeedback.textContent = error.message || 'Não foi possível concluir a transição.';
+  }
+}
+
+solicitationDetailActions.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-detail-action]');
+  if (!button || button.hidden) return;
+  void executeSolicitationAction(button.dataset.detailAction);
 });
 
 closeSolicitationDetail.addEventListener('click', () => {

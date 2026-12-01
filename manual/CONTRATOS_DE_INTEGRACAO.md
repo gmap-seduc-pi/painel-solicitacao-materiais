@@ -229,3 +229,9 @@ O adapter `docs/solicitacoes-dispatch.mjs` encaminha o despacho somente pela RPC
 Foi aplicada a migration `supabase/migrations/20261201160000_ps_finalizacao_solicitacao.sql`. A RPC `ps_finalizar_solicitacao` é exclusiva do papel local `N3`, exige perfil aprovado e estado `DESPACHADA`, grava `finalizada_por`, `finalizado_em` e a observação opcional, e realiza a transição `FINALIZADA` com auditoria na mesma transação.
 
 O adapter `docs/solicitacoes-finalization.mjs` encaminha a finalização somente pela RPC local. A verificação remota somente leitura confirmou a função no projeto `yalowuzaeppcthxdvjgv`. Nenhum objeto do `cadastros-gmap` ou do Painel O.S. foi alterado.
+
+## Incremento implementado — Slice 1.14
+
+As ações protegidas do fluxo foram integradas ao detalhe de “Minhas solicitações”. A tela exibe aprovação para `APROV` em `NOVA`, despacho para `N2` em `ANALISADA` e finalização para `N3` em `DESPACHADA`. A aprovação mostra quantidade liberada por item e exige justificativa local quando o valor excede a quantidade solicitada; despacho e finalização aceitam observação opcional.
+
+As ações continuam sendo encaminhadas exclusivamente pelos adapters e RPCs locais. Foi adicionada a política testável `docs/solicitacoes-flow.mjs`; não há acesso de escrita ao Shared Kernel ou ao Painel O.S.
