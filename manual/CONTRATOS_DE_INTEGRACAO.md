@@ -247,3 +247,9 @@ O detalhe `ps_detalhe_minhas_solicitacoes` passou a aceitar, além dos atores do
 O gateway recebeu resolução canônica de Entidade e Material, e o serviço `docs/solicitacoes-creation.mjs` passou a validar o formulário, resolver a Entidade e todos os Materiais no gateway e somente depois chamar o writer local `ps_criar_solicitacao`. Se qualquer referência não for encontrada, nenhuma persistência é realizada.
 
 O transporte server-side real ainda não foi criado nem presumido. Portanto, o frontend continua sem conectar o formulário à RPC até que um endpoint/gateway autorizado seja fornecido; não houve alteração no `cadastros-gmap`, no Painel O.S. ou em banco remoto neste slice.
+
+## Incremento implementado — Slice 1.17
+
+Foi preparado o teste por GitHub Pages com o workflow `.github/workflows/pages.yml`. A publicação usa somente o conteúdo estático de `docs/` e gera `docs/config.js` durante o job a partir do secret público `SUPABASE_SOLICITACOES_ANON_KEY`. O arquivo runtime é ignorado pelo Git.
+
+O guia `manual/GITHUB_PAGES.md` documenta a configuração, o escopo testável e os limites atuais. O Pages pode validar Auth, perfis, fila, detalhe e RPCs locais; não acessará diretamente o Shared Kernel e não habilitará a criação de solicitações até o gateway server-side existir.

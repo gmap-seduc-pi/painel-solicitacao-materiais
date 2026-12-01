@@ -1,6 +1,6 @@
 # Dados legados e planilhas não devem ser versionados.
 Base Modelo Solicitações GMAP.xlsx
-docs/config.js
 .env.local
 node_modules/
 supabase/.temp/
+docs/config.js

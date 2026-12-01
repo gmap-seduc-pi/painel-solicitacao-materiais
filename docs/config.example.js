@@ -6,4 +6,5 @@ window.PAINEL_CONFIG = Object.freeze({
   cadastrosGmapSupabaseAnonKey: '',
   solicitacoesSupabaseUrl: 'https://yalowuzaeppcthxdvjgv.supabase.co',
   solicitacoesSupabaseAnonKey: '',
+  catalogGatewayUrl: '',
 });

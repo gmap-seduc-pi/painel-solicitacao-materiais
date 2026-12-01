@@ -1,0 +1,63 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Generate runtime configuration
+        env:
+          SUPABASE_SOLICITACOES_URL: ${{ vars.SUPABASE_SOLICITACOES_URL }}
+          SUPABASE_SOLICITACOES_ANON_KEY: ${{ secrets.SUPABASE_SOLICITACOES_ANON_KEY }}
+          CATALOG_GATEWAY_URL: ${{ vars.CATALOG_GATEWAY_URL }}
+        run: |
+          if [ -z "$SUPABASE_SOLICITACOES_ANON_KEY" ]; then
+            echo "Configure o secret SUPABASE_SOLICITACOES_ANON_KEY antes do deploy."
+            exit 1
+          fi
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = {
+            cadastrosGmapSupabaseUrl: 'https://lqcociwpsuzgfebhkyzf.supabase.co',
+            cadastrosGmapSupabaseAnonKey: '',
+            solicitacoesSupabaseUrl: process.env.SUPABASE_SOLICITACOES_URL || 'https://yalowuzaeppcthxdvjgv.supabase.co',
+            solicitacoesSupabaseAnonKey: process.env.SUPABASE_SOLICITACOES_ANON_KEY,
+            catalogGatewayUrl: process.env.CATALOG_GATEWAY_URL || '',
+          };
+          fs.writeFileSync(
+            'docs/config.js',
+            'window.PAINEL_CONFIG = Object.freeze(' + JSON.stringify(config) + ');',
+            'utf8',
+          );
+          NODE
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
