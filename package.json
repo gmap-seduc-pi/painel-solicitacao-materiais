@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/domain.test.mjs tests/cadastros-gmap.test.mjs tests/supabase-client.test.mjs tests/solicitacoes-reader.test.mjs tests/perfis-admin.test.mjs tests/solicitacao-form.test.mjs tests/catalog-gateway.test.mjs tests/solicitacoes-writer.test.mjs tests/solicitacoes-approval.test.mjs",
+    "test": "node --test tests/domain.test.mjs tests/cadastros-gmap.test.mjs tests/supabase-client.test.mjs tests/solicitacoes-reader.test.mjs tests/perfis-admin.test.mjs tests/solicitacao-form.test.mjs tests/catalog-gateway.test.mjs tests/solicitacoes-writer.test.mjs tests/solicitacoes-approval.test.mjs tests/solicitacoes-dispatch.test.mjs",
     "supabase": "supabase"
   },
   "devDependencies": {
