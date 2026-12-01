@@ -235,3 +235,9 @@ O adapter `docs/solicitacoes-finalization.mjs` encaminha a finalização somente
 As ações protegidas do fluxo foram integradas ao detalhe de “Minhas solicitações”. A tela exibe aprovação para `APROV` em `NOVA`, despacho para `N2` em `ANALISADA` e finalização para `N3` em `DESPACHADA`. A aprovação mostra quantidade liberada por item e exige justificativa local quando o valor excede a quantidade solicitada; despacho e finalização aceitam observação opcional.
 
 As ações continuam sendo encaminhadas exclusivamente pelos adapters e RPCs locais. Foi adicionada a política testável `docs/solicitacoes-flow.mjs`; não há acesso de escrita ao Shared Kernel ou ao Painel O.S.
+
+## Incremento implementado — Slice 1.15
+
+Foi aplicada a migration `supabase/migrations/20261201170000_ps_fila_trabalho_solicitacoes.sql`. A RPC `ps_fila_solicitacoes` retorna somente a fila compatível com o papel local aprovado: `NOVA` para `APROV`, `ANALISADA` para `N2` e `DESPACHADA` para `N3`, com paginação limitada.
+
+O detalhe `ps_detalhe_minhas_solicitacoes` passou a aceitar, além dos atores do registro, o acesso do papel correspondente à fila e ao estado atual. A tela combina os registros individuais com a fila de trabalho e mantém as ações protegidas pelas RPCs de negócio. SELECT direto em `ps_solicitacoes` e `ps_itens_solicitacao` permanece negado para `authenticated`.

@@ -61,6 +61,17 @@ test('reader local consulta somente as solicitações do usuário por RPC', () =
   ]);
 });
 
+test('reader local consulta a fila de trabalho por RPC protegida', () => {
+  const client = fakeClient();
+  const reader = createSolicitacoesReader(client);
+
+  reader.listWorkQueue({ limit: 15, offset: 5 });
+
+  assert.deepEqual(client.calls, [
+    ['rpc', 'ps_fila_solicitacoes', { p_limit: 15, p_offset: 5 }],
+  ]);
+});
+
 test('reader local consulta detalhe e itens por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);

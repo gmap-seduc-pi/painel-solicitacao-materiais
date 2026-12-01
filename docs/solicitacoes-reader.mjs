@@ -35,6 +35,13 @@ export function createSolicitacoesReader(client) {
       });
     },
 
+    listWorkQueue({ limit = 50, offset = 0 } = {}) {
+      return client.rpc('ps_fila_solicitacoes', {
+        p_limit: limit,
+        p_offset: offset,
+      });
+    },
+
     getMySolicitationDetail(solicitationId) {
       if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
       return client.rpc('ps_detalhe_minhas_solicitacoes', {

@@ -185,10 +185,17 @@ function renderMySolicitations(solicitations) {
 async function loadMySolicitations() {
   const { data: solicitations, error } = await solicitacoesReader.listMySolicitations();
   if (error) throw error;
-  const rows = solicitations || [];
+  const rowsById = new Map((solicitations || []).map((solicitation) => [solicitation.id, solicitation]));
+  const canUseWorkQueue = ['APROV', 'N2', 'N3'].includes(currentProfile?.perfil);
+  if (canUseWorkQueue) {
+    const { data: queue, error: queueError } = await solicitacoesReader.listWorkQueue();
+    if (queueError) throw queueError;
+    for (const solicitation of queue || []) rowsById.set(solicitation.id, solicitation);
+  }
+  const rows = [...rowsById.values()];
   renderMySolicitations(rows);
   solicitationsStatus.textContent = `${rows.length} registro(s)`;
-  setSolicitationsFeedback(rows.length ? 'Solicitações atribuídas carregadas.' : 'Nenhuma solicitação atribuída.');
+  setSolicitationsFeedback(rows.length ? 'Solicitações atribuídas e fila de trabalho carregadas.' : 'Nenhuma solicitação disponível.');
 }
 
 function addDetailField(label, value) {
