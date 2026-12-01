@@ -97,6 +97,10 @@ Foi aplicada a migration `supabase/migrations/20261201120000_ps_criar_solicitaca
 
 O writer `docs/solicitacoes-writer.mjs` foi preparado, mas o formulário não chama a RPC ainda: referências de Entidade e Material só poderão ser persistidas depois da validação pelo gateway canônico.
 
+## Incremento implementado — Slice 1.11
+
+Foi aplicada a migration `supabase/migrations/20261201140000_ps_aprovacao_granular_itens.sql`. A RPC `ps_aprovar_solicitacao` é exclusiva do papel local `APROV`, bloqueia a solicitação em `NOVA`, exige decisão de todos os itens, exige justificativa para quantidade acima da solicitada e grava a transição `ANALISADA` ou `FINALIZADA` com auditoria na mesma transação. Não há UPDATE direto para `authenticated`.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
@@ -207,6 +211,7 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 - [x] Formalizar contrato testável do gateway somente leitura de Entidades e Materiais.
 - [x] Exibir detalhe e itens das solicitações atribuídas por RPC protegida.
 - [x] Preparar criação transacional local com auditoria, sem conectar o formulário antes do gateway.
+- [x] Preparar aprovação granular por item com transição e auditoria transacionais.
 - [ ] Definir e implementar o gateway somente leitura para Entidades e Materiais do `cadastros-gmap`.
 - [x] Definir o Supabase de persistência própria das tabelas `ps_*`.
 - [x] Registrar divergências e decisões com evidência.
