@@ -79,6 +79,18 @@ Foi formalizado `docs/catalog-gateway.mjs` como fronteira de integração dos re
 
 Foi aplicada a migration `supabase/migrations/20261201100000_ps_detalhe_minhas_solicitacoes.sql`. A RPC `ps_detalhe_minhas_solicitacoes` retorna a solicitação e seus itens somente quando o usuário local aprovado é um dos atores do registro. A tela “Minhas solicitações” ganhou ação de abertura do detalhe e não recebeu SELECT direto nas tabelas.
 
+## Diagnóstico da integração existente — Painel O.S. × cadastros-gmap
+
+A inspeção dos repositórios confirmou que não existe hoje um gateway entre os dois projetos Supabase:
+
+- o Painel O.S. usa `kwxdctyrxfkpgmkigrao` e consulta sua própria `public.entidades`; o Apps Script `Entidades.gs` importa a aba `ENTIDADES` da planilha para esse banco diariamente;
+- o `cadastros-gmap` usa `lqcociwpsuzgfebhkyzf`, autenticação própria e as views `public.v_entidades`/`public.v_materiais`;
+- a integração documentada atualmente é um espelho da base de Cadastros para a planilha, seguido da importação da planilha pelo Painel O.S. — não uma chamada Painel O.S. → Supabase de Cadastros;
+- a própria documentação do `cadastros-gmap` recomenda, como fase futura, leitura direta de `v_entidades` pelo Apps Script com chave secreta armazenada nas propriedades do script. Essa fase não foi encontrada implementada no Painel O.S.;
+- não foi encontrado endpoint HTTP, Edge Function ou API server-side existente para o Painel de Solicitações consumir.
+
+As views do `cadastros-gmap` usam `security_invoker` e dependem do Auth/RLS daquele projeto. Portanto, o JWT local do Painel de Solicitações não pode ser reutilizado diretamente. O gateway continua bloqueado até Felipe fornecer ou autorizar um mecanismo server-side, sem expor `service_role` no frontend e sem alterar o Shared Kernel por este agente.
+
 ## Evidência do diagnóstico remoto
 
 Executado em 30/11/2026 com `npx supabase db query --remote=lqcociwpsuzgfebhkyzf --read-only`, sem leitura de registros nem alteração de dados ou schema:
