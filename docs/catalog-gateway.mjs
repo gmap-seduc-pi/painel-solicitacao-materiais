@@ -3,6 +3,7 @@ export const CATALOG_GATEWAY_CONTRACT = Object.freeze({
   projectRef: 'lqcociwpsuzgfebhkyzf',
   resources: Object.freeze({ entities: 'entities', materials: 'materials' }),
   ids: Object.freeze({ entity: 'id', material: 'codigo' }),
+  operations: Object.freeze({ entities: 'list/resolve', materials: 'list/resolve' }),
   access: 'server-side-read-only-gateway',
   frontendMustNotUseSharedSupabaseDirectly: true,
 });
@@ -25,6 +26,22 @@ export function createCatalogGateway(transport) {
 
     listMaterials(filters = {}) {
       return transport.listMaterials(filters);
+    },
+
+    async getEntity(entityId) {
+      const entities = await transport.listEntities({
+        ids: [entityId],
+        onlyActive: true,
+      });
+      return (entities || []).find((entity) => entity?.id === entityId) || null;
+    },
+
+    async getMaterial(materialCode) {
+      const materials = await transport.listMaterials({
+        codes: [materialCode],
+        onlyActive: true,
+      });
+      return (materials || []).find((material) => material?.codigo === materialCode) || null;
     },
   });
 }

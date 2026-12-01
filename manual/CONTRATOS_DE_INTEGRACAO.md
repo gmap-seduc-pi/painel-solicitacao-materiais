@@ -241,3 +241,9 @@ As ações continuam sendo encaminhadas exclusivamente pelos adapters e RPCs loc
 Foi aplicada a migration `supabase/migrations/20261201170000_ps_fila_trabalho_solicitacoes.sql`. A RPC `ps_fila_solicitacoes` retorna somente a fila compatível com o papel local aprovado: `NOVA` para `APROV`, `ANALISADA` para `N2` e `DESPACHADA` para `N3`, com paginação limitada.
 
 O detalhe `ps_detalhe_minhas_solicitacoes` passou a aceitar, além dos atores do registro, o acesso do papel correspondente à fila e ao estado atual. A tela combina os registros individuais com a fila de trabalho e mantém as ações protegidas pelas RPCs de negócio. SELECT direto em `ps_solicitacoes` e `ps_itens_solicitacao` permanece negado para `authenticated`.
+
+## Incremento implementado — Slice 1.16
+
+O gateway recebeu resolução canônica de Entidade e Material, e o serviço `docs/solicitacoes-creation.mjs` passou a validar o formulário, resolver a Entidade e todos os Materiais no gateway e somente depois chamar o writer local `ps_criar_solicitacao`. Se qualquer referência não for encontrada, nenhuma persistência é realizada.
+
+O transporte server-side real ainda não foi criado nem presumido. Portanto, o frontend continua sem conectar o formulário à RPC até que um endpoint/gateway autorizado seja fornecido; não houve alteração no `cadastros-gmap`, no Painel O.S. ou em banco remoto neste slice.
