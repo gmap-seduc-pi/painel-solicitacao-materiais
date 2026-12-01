@@ -223,3 +223,9 @@ Até esse gate, o próximo incremento deve permanecer em diagnóstico e document
 Foi aplicada a migration `supabase/migrations/20261201150000_ps_despacho_solicitacao.sql`. A RPC `ps_despachar_solicitacao` é exclusiva do papel local `N2`, bloqueia a solicitação em `ANALISADA`, exige ao menos um item com quantidade liberada positiva, grava `executado_por`, `executado_em` e a observação opcional, e realiza a transição `DESPACHADA` com auditoria na mesma transação. Não há UPDATE direto para `authenticated` nas tabelas do domínio.
 
 O adapter `docs/solicitacoes-dispatch.mjs` encaminha o despacho somente pela RPC local. A verificação remota somente leitura confirmou a função no projeto `yalowuzaeppcthxdvjgv` e negou UPDATE direto para `authenticated` em `ps_solicitacoes` e `ps_itens_solicitacao`. Nenhum objeto do `cadastros-gmap` ou do Painel O.S. foi alterado.
+
+## Incremento implementado — Slice 1.13
+
+Foi aplicada a migration `supabase/migrations/20261201160000_ps_finalizacao_solicitacao.sql`. A RPC `ps_finalizar_solicitacao` é exclusiva do papel local `N3`, exige perfil aprovado e estado `DESPACHADA`, grava `finalizada_por`, `finalizado_em` e a observação opcional, e realiza a transição `FINALIZADA` com auditoria na mesma transação.
+
+O adapter `docs/solicitacoes-finalization.mjs` encaminha a finalização somente pela RPC local. A verificação remota somente leitura confirmou a função no projeto `yalowuzaeppcthxdvjgv`. Nenhum objeto do `cadastros-gmap` ou do Painel O.S. foi alterado.
