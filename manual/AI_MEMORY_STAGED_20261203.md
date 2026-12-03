@@ -48,3 +48,22 @@ Implementação local:
 - `docs/app.mjs`: `renderSession(null)` exibe somente o login; `renderSession(session)` oculta o login e revela o painel.
 
 O cliente Supabase, o Auth local, o carregamento de `ps_perfis` e as regras de aprovação permanecem inalterados. Nenhuma integração foi criada no Shared Kernel.
+
+## Incremento seguinte: Edge Function `catalog-gateway`
+
+Para permitir a abertura de solicitações sem expor uma credencial de leitura do Shared Kernel no GitHub Pages, foi preparada a função server-side:
+
+- `supabase/functions/catalog-gateway/index.ts`: valida o JWT da sessão no Supabase de Solicitações, exige perfil local aprovado e consulta somente `v_entidades` e `v_materiais` do projeto `cadastros-gmap`.
+- Rotas previstas: `GET /health`, `GET /entities?ids=...` e `GET /materials?codes=...`.
+- `supabase/functions/.env.example`: documenta os nomes dos parâmetros locais sem valores reais.
+- `supabase/config.toml`: registra `verify_jwt = true` para a função.
+- `.gitignore`: impede o commit de arquivos `.env` das funções.
+
+Secrets necessários no projeto de Solicitações:
+
+- `CADASTROS_GMAP_URL` (opcional; o código usa a URL canônica por padrão).
+- `CADASTROS_GMAP_READ_KEY` (obrigatório; credencial server-side autorizada para leitura das views canônicas).
+
+Não colocar a chave real neste repositório, no GitHub Pages ou no chat. O owner deve cadastrar o secret no Supabase Edge Functions. A credencial precisa ter permissão de leitura nas views do Shared Kernel; se as views `security_invoker` exigirem uma credencial específica, esse ponto deve ser validado pelo responsável do projeto sem alterar o Shared Kernel.
+
+Próximo passo: publicar a função no projeto `yalowuzaeppcthxdvjgv`, configurar o secret, testar `/health` e depois conectar `config.catalogGatewayUrl` no frontend. Ainda não executar alterações no projeto `lqcociwpsuzgfebhkyzf`.

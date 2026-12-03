@@ -3,4 +3,7 @@ Base Modelo Solicitações GMAP.xlsx
 .env.local
 node_modules/
 supabase/.temp/
+supabase/functions/.env
+supabase/functions/.env.*
+!supabase/functions/.env.example
 docs/config.js
