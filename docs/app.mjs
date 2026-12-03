@@ -427,9 +427,9 @@ async function bootAuth() {
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!solicitacoesClient) return;
+  const formData = new FormData(loginForm);
   setAuthFormEnabled(false);
   setAuthFeedback('Autenticando…');
-  const formData = new FormData(loginForm);
   const { error } = await solicitacoesClient.auth.signInWithPassword({
     email: String(formData.get('email') || '').trim(),
     password: String(formData.get('password') || ''),
