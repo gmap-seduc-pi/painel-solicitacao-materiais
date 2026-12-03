@@ -8,12 +8,36 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <section class="login-screen" data-auth-screen aria-labelledby="auth-title">
+      <form class="login-card" data-login-form>
+        <div class="login-brand" aria-label="GMAP / SEDUC-PI">
+          <span class="brand-mark">GMAP</span>
+          <span class="login-brand-divider" aria-hidden="true"></span>
+          <span class="brand-name">SEDUC-PI</span>
+        </div>
+        <p class="eyebrow">Acesso restrito</p>
+        <h1 id="auth-title">Painel de Solicita&ccedil;&otilde;es</h1>
+        <p class="login-subtitle">Ger&ecirc;ncia de Material e Patrim&ocirc;nio (GMAP)</p>
+        <label for="login-email">E-mail</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required />
+        <label for="login-password">Senha</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+        <p class="form-feedback login-feedback" data-auth-feedback role="status" aria-live="polite">Configure a chave p&uacute;blica do Supabase pr&oacute;prio para autenticar.</p>
+        <button class="button button-primary" type="submit" data-login-submit>Entrar</button>
+      </form>
+    </section>
+
+    <div class="app-shell" data-app-shell hidden>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Painel de Solicitações GMAP">
         <span class="brand-mark">GMAP</span>
         <span class="brand-name">Solicitações</span>
       </a>
       <span class="environment-badge">Fundação</span>
+      <div class="session-actions">
+        <span class="session-user" data-session-user></span>
+        <button class="button button-secondary" type="button" data-logout hidden>Sair</button>
+      </div>
     </header>
 
     <main class="page-shell">
@@ -35,22 +59,6 @@
           <p>O painel usa autenticação, perfis e auditoria próprios. Entidades e materiais serão consumidos somente leitura do Shared Kernel <code>cadastros-gmap</code> por integração autorizada.</p>
           <p class="notice-status" data-integracao-status>Integração pendente de contrato</p>
         </div>
-      </section>
-
-      <section class="auth-card" data-auth-panel aria-labelledby="auth-title">
-        <div>
-          <p class="eyebrow">Acesso</p>
-          <h2 id="auth-title">Entrar no Painel de Solicitações</h2>
-          <p class="muted" data-auth-feedback>Configure a chave pública do Supabase próprio para autenticar.</p>
-        </div>
-        <form class="auth-form" data-login-form>
-          <label for="login-email">E-mail</label>
-          <input id="login-email" name="email" type="email" autocomplete="username" required />
-          <label for="login-password">Senha</label>
-          <input id="login-password" name="password" type="password" autocomplete="current-password" required />
-          <button class="button button-primary" type="submit" data-login-submit>Entrar</button>
-        </form>
-        <button class="button button-secondary" type="button" data-logout hidden>Sair</button>
       </section>
 
       <section class="content-card admin-card" data-admin-panel hidden aria-labelledby="admin-title">
@@ -225,6 +233,7 @@
     </main>
 
     <footer class="footer">Painel de Solicitações · GMAP / SEDUC-PI · <span data-ano></span></footer>
+    </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="./config.js"></script>
     <script type="module" src="./app.mjs"></script>

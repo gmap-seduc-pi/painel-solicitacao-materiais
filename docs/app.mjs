@@ -11,10 +11,12 @@ import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
 const config = window.PAINEL_CONFIG ?? {};
 const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
 const cadastrosConfigurados = Boolean(config.cadastrosGmapSupabaseUrl && config.cadastrosGmapSupabaseAnonKey);
-const authPanel = document.querySelector('[data-auth-panel]');
+const authScreen = document.querySelector('[data-auth-screen]');
+const appShell = document.querySelector('[data-app-shell]');
 const loginForm = document.querySelector('[data-login-form]');
 const logoutButton = document.querySelector('[data-logout]');
 const authFeedback = document.querySelector('[data-auth-feedback]');
+const sessionUser = document.querySelector('[data-session-user]');
 const catalogStatus = document.querySelector('[data-catalog-status]');
 const profileName = document.querySelector('[data-profile-name]');
 const profileRole = document.querySelector('[data-profile-role]');
@@ -370,7 +372,9 @@ async function renderSession(session) {
   if (!session) {
     currentSessionUserId = null;
     currentProfile = null;
-    loginForm.hidden = false;
+    authScreen.hidden = false;
+    appShell.hidden = true;
+    sessionUser.textContent = '';
     logoutButton.hidden = true;
     setAuthFormEnabled(solicitacoesConfiguradas);
     setAuthFeedback(solicitacoesConfiguradas
@@ -385,7 +389,9 @@ async function renderSession(session) {
   }
 
   currentSessionUserId = session.user.id;
-  loginForm.hidden = true;
+  authScreen.hidden = true;
+  appShell.hidden = false;
+  sessionUser.textContent = session.user.email ?? session.user.id;
   logoutButton.hidden = false;
   logoutButton.disabled = false;
   setAuthFeedback(`Sessão local autenticada: ${session.user.email ?? session.user.id}`);

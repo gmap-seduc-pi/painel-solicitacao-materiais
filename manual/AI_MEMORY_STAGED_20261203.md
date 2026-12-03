@@ -35,3 +35,16 @@ Arquivo alterado:
 - Após o commit/push desta correção, executar o workflow do GitHub Pages novamente.
 - Repetir o login com uma conta local aprovada e confirmar que o perfil aparece e que a tela não mostra mais `missing email or phone`.
 - Não alterar o Shared Kernel `cadastros-gmap` nem usar `service_role`/`sb_secret`.
+
+## Incremento seguinte: tela inicial de login
+
+Solicitação: exibir inicialmente somente uma tela de login com e-mail e senha, inspirada no painel de referência `painel-os-climatizacao`, e revelar o painel somente após a sessão local ser autenticada.
+
+Implementação local:
+
+- `docs/index.html`: criou `data-auth-screen` com cartão central de login e moveu o painel completo para `data-app-shell hidden`.
+- `docs/index.html`: moveu o botão `Sair` para a barra superior do painel e adicionou a identificação da sessão atual.
+- `docs/style.css`: adicionou o layout centralizado do cartão de login, campos, estado de foco e ações da sessão.
+- `docs/app.mjs`: `renderSession(null)` exibe somente o login; `renderSession(session)` oculta o login e revela o painel.
+
+O cliente Supabase, o Auth local, o carregamento de `ps_perfis` e as regras de aprovação permanecem inalterados. Nenhuma integração foi criada no Shared Kernel.

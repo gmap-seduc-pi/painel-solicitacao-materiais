@@ -25,6 +25,20 @@ body {
 button, a { font: inherit; }
 a { color: inherit; }
 
+.app-shell[hidden], .login-screen[hidden] { display: none; }
+.login-screen { align-items: center; display: flex; justify-content: center; min-height: 100vh; padding: 24px; }
+.login-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; padding: 28px; width: min(420px, 100%); }
+.login-brand { align-items: center; display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }
+.login-brand-divider { background: var(--line); height: 24px; width: 1px; }
+.login-card .eyebrow, .login-card h1, .login-subtitle, .login-feedback { text-align: center; }
+.login-card h1 { color: var(--brand); font-size: 1.45rem; margin: 0; }
+.login-subtitle { color: var(--muted); font-size: 0.82rem; margin: -4px 0 10px; }
+.login-card label { color: var(--muted); display: flex; flex-direction: column; font-size: 0.8rem; font-weight: 700; gap: 5px; }
+.login-card input { border: 1px solid var(--line); border-radius: 7px; color: var(--ink); font: inherit; padding: 10px 11px; }
+.login-card input:focus { border-color: var(--brand); outline: 2px solid rgba(3, 78, 162, 0.16); }
+.login-feedback { margin: 2px 0 0; }
+.login-card .button-primary { margin-top: 2px; width: 100%; }
+
 .topbar {
   align-items: center;
   background: var(--card);
@@ -34,6 +48,10 @@ a { color: inherit; }
   min-height: 72px;
   padding: 0 clamp(20px, 5vw, 72px);
 }
+
+.session-actions { align-items: center; display: flex; gap: 10px; }
+.session-user { color: var(--muted); font-size: 0.8rem; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-actions .button { padding: 8px 12px; }
 
 .brand { align-items: center; display: inline-flex; gap: 12px; text-decoration: none; }
 .brand-mark { color: var(--brand); font-size: 1.2rem; font-weight: 800; letter-spacing: -0.04em; }
