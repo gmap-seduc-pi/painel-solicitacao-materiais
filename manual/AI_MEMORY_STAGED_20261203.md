@@ -67,3 +67,17 @@ Secrets necessários no projeto de Solicitações:
 Não colocar a chave real neste repositório, no GitHub Pages ou no chat. O owner deve cadastrar o secret no Supabase Edge Functions. A credencial precisa ter permissão de leitura nas views do Shared Kernel; se as views `security_invoker` exigirem uma credencial específica, esse ponto deve ser validado pelo responsável do projeto sem alterar o Shared Kernel.
 
 Próximo passo: publicar a função no projeto `yalowuzaeppcthxdvjgv`, configurar o secret, testar `/health` e depois conectar `config.catalogGatewayUrl` no frontend. Ainda não executar alterações no projeto `lqcociwpsuzgfebhkyzf`.
+
+## Incremento seguinte: conexão do frontend ao gateway e autocomplete
+
+Após a publicação inicial do gateway, o frontend foi conectado à URL `config.catalogGatewayUrl`:
+
+- `docs/catalog-gateway-client.mjs`: transporta somente `GET` para a Edge Function e envia o access token da sessão local no header `Authorization`.
+- `docs/app.mjs`: cria o gateway e o writer local após o login, valida Entidade/Material pelo gateway e chama a RPC `ps_criar_solicitacao` somente depois das resoluções canônicas.
+- `docs/index.html`: substitui os campos livres de Entidade e Material por inputs com `datalist`/autocomplete e campos ocultos que carregam os valores canônicos selecionados.
+- A criação fica disponível somente para perfis aprovados `APROV`, `N1` e `N2`, que são os papéis aceitos pela RPC transacional.
+- O retorno da RPC é exibido na tela e a fila local é recarregada após o sucesso.
+
+A Edge Function `catalog-gateway/index.ts` também passou a aceitar listagem de ativos com `search` e `limit`, além da resolução exata por `ids`/`codes`. A função publicada no Dashboard precisa ser atualizada com essa versão antes do teste do autocomplete.
+
+Como Node.js/npm/Deno não estão instalados nesta máquina, a validação local foi estática (`git diff --check`). Executar a suíte `npm test` na outra máquina e fazer novo deploy da Edge Function antes do workflow do GitHub Pages.

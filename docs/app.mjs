@@ -1,8 +1,12 @@
 import { STATUS_SOLICITACAO } from './domain.mjs';
+import { createCatalogGateway } from './catalog-gateway.mjs';
+import { createCatalogGatewayTransport } from './catalog-gateway-client.mjs';
 import { createPerfisAdmin, PAPEIS_LOCAIS } from './perfis-admin.mjs';
 import { validarSolicitacaoCompleta } from './solicitacao-form.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
+import { createSolicitacoesCreation } from './solicitacoes-creation.mjs';
+import { createSolicitacoesWriter } from './solicitacoes-writer.mjs';
 import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
 import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
 import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
@@ -10,7 +14,7 @@ import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
 const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
-const cadastrosConfigurados = Boolean(config.cadastrosGmapSupabaseUrl && config.cadastrosGmapSupabaseAnonKey);
+const catalogGatewayConfigurado = Boolean(config.catalogGatewayUrl);
 const authScreen = document.querySelector('[data-auth-screen]');
 const appShell = document.querySelector('[data-app-shell]');
 const loginForm = document.querySelector('[data-login-form]');
@@ -42,9 +46,18 @@ const closeSolicitationDetail = document.querySelector('[data-close-solicitation
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
+const entitySearch = document.querySelector('[data-entity-search]');
+const entityRef = document.querySelector('[data-entity-ref]');
+const entityOptions = document.querySelector('[data-entity-options]');
+const materialSearch = document.querySelector('[data-material-search]');
+const materialRef = document.querySelector('[data-material-ref]');
+const materialOptions = document.querySelector('[data-material-options]');
 
 let solicitacoesClient = null;
 let solicitacoesReader = null;
+let catalogGateway = null;
+let solicitacoesCreation = null;
+let solicitacoesWriter = null;
 let perfisAdmin = null;
 let solicitacoesApproval = null;
 let solicitacoesDispatch = null;
@@ -52,12 +65,16 @@ let solicitacoesFinalization = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
+const catalogSelections = {
+  entities: new Map(),
+  materials: new Map(),
+};
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
 document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
-  ? (cadastrosConfigurados
-    ? 'Login local configurado; gateway de Entidades e Materiais pendente'
-    : 'Login local configurado; integração de cadastros pendente')
+  ? (catalogGatewayConfigurado
+    ? 'Login local e gateway de Entidades e Materiais configurados'
+    : 'Login local configurado; gateway de cadastros pendente')
   : 'Login local do Painel de Solicitações pendente';
 
 document.querySelector('[data-status-count]').textContent = `${STATUS_SOLICITACAO.length} estados previstos`;
@@ -330,7 +347,63 @@ function resetNewSolicitation() {
   newSolicitationForm.reset();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
+  entityRef.value = '';
+  materialRef.value = '';
 }
+
+function getCatalogOption(kind, row) {
+  if (kind === 'entities') {
+    const id = String(row.id);
+    const label = [row.nome, row.municipio].filter(Boolean).join(' · ') || id;
+    return { key: `${label} — ${id}`, value: id };
+  }
+  const code = String(row.codigo);
+  return { key: `${code} — ${row.descricao || 'Material'}`, value: code };
+}
+
+function renderCatalogOptions(kind, rows) {
+  const map = catalogSelections[kind];
+  const target = kind === 'entities' ? entityOptions : materialOptions;
+  map.clear();
+  target.replaceChildren();
+  for (const row of rows || []) {
+    const option = getCatalogOption(kind, row);
+    map.set(option.key, option.value);
+    const element = document.createElement('option');
+    element.value = option.key;
+    target.append(element);
+  }
+}
+
+async function loadCatalogOptions(kind, search = '') {
+  if (!catalogGateway) return;
+  const rows = kind === 'entities'
+    ? await catalogGateway.listEntities({ search, limit: 100 })
+    : await catalogGateway.listMaterials({ search, limit: 100 });
+  renderCatalogOptions(kind, rows);
+}
+
+function connectCatalogAutocomplete({ kind, input, hidden }) {
+  let timer = null;
+  input.addEventListener('input', () => {
+    const selectedValue = catalogSelections[kind].get(input.value.trim()) || '';
+    hidden.value = selectedValue;
+    if (selectedValue || input.value.trim().length < 2) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      void loadCatalogOptions(kind, input.value.trim()).catch((error) => {
+        newSolicitationFeedback.dataset.state = 'error';
+        newSolicitationFeedback.textContent = error.message || 'Não foi possível carregar o catálogo.';
+      });
+    }, 250);
+  });
+  input.addEventListener('change', () => {
+    hidden.value = catalogSelections[kind].get(input.value.trim()) || '';
+  });
+}
+
+connectCatalogAutocomplete({ kind: 'entities', input: entitySearch, hidden: entityRef });
+connectCatalogAutocomplete({ kind: 'materials', input: materialSearch, hidden: materialRef });
 
 async function loadLocalProfile(session) {
   const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
@@ -339,11 +412,19 @@ async function loadLocalProfile(session) {
   currentProfile = profile;
   profileName.textContent = profile?.nome || profile?.email || 'Usuário autenticado';
   profileRole.textContent = profile?.perfil ? `${profile.perfil} · ${profile.situacao}` : 'perfil não encontrado';
-  entitySample.textContent = '—';
-  entitySampleLabel.textContent = 'gateway pendente';
-  materialSample.textContent = '—';
-  materialSampleLabel.textContent = 'gateway pendente';
-  catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
+  if (catalogGateway) {
+    entitySample.textContent = 'ativo';
+    entitySampleLabel.textContent = 'resolução canônica habilitada';
+    materialSample.textContent = 'ativo';
+    materialSampleLabel.textContent = 'resolução canônica habilitada';
+    catalogStatus.textContent = 'Gateway conectado; Entidades e Materiais serão validados antes da gravação';
+  } else {
+    entitySample.textContent = '—';
+    entitySampleLabel.textContent = 'gateway pendente';
+    materialSample.textContent = '—';
+    materialSampleLabel.textContent = 'gateway pendente';
+    catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
+  }
   if (profile?.situacao === 'aprovado') {
     solicitationsPanel.hidden = false;
     setSolicitationsFeedback('Carregando solicitações atribuídas…');
@@ -351,7 +432,23 @@ async function loadLocalProfile(session) {
   } else {
     resetSolicitations();
   }
-  if (profile?.situacao === 'aprovado') {
+  let catalogsReady = Boolean(catalogGateway);
+  if (catalogsReady) {
+    try {
+      await Promise.all([
+        loadCatalogOptions('entities'),
+        loadCatalogOptions('materials'),
+      ]);
+    } catch (error) {
+      catalogsReady = false;
+      catalogStatus.textContent = error.message || 'Falha ao carregar o gateway de catálogos';
+    }
+  }
+  const canCreate = profile?.situacao === 'aprovado'
+    && ['APROV', 'N1', 'N2'].includes(profile.perfil)
+    && solicitacoesCreation
+    && catalogsReady;
+  if (canCreate) {
     newSolicitationPanel.hidden = false;
   } else {
     resetNewSolicitation();
@@ -414,6 +511,17 @@ async function bootAuth() {
   try {
     solicitacoesClient = createSolicitacoesClient(config);
     solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
+    if (catalogGatewayConfigurado) {
+      catalogGateway = createCatalogGateway(createCatalogGatewayTransport({
+        url: config.catalogGatewayUrl,
+        client: solicitacoesClient,
+      }));
+      solicitacoesWriter = createSolicitacoesWriter(solicitacoesClient);
+      solicitacoesCreation = createSolicitacoesCreation({
+        gateway: catalogGateway,
+        writer: solicitacoesWriter,
+      });
+    }
     perfisAdmin = createPerfisAdmin(solicitacoesClient);
     solicitacoesApproval = createSolicitacoesApproval(solicitacoesClient);
     solicitacoesDispatch = createSolicitacoesDispatch(solicitacoesClient);
@@ -562,13 +670,20 @@ closeSolicitationDetail.addEventListener('click', () => {
   resetSolicitationDetail();
 });
 
-newSolicitationForm.addEventListener('submit', (event) => {
+newSolicitationForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!solicitacoesCreation) {
+    newSolicitationFeedback.dataset.state = 'error';
+    newSolicitationFeedback.textContent = 'O gateway de catálogos ainda não está disponível.';
+    return;
+  }
+  const submitButton = newSolicitationForm.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
   const formData = new FormData(newSolicitationForm);
   const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
   const localizadorValor = String(formData.get('localizador_valor') || '').trim();
   try {
-    const payload = validarSolicitacaoCompleta({
+    const input = {
       entidadeRef: formData.get('entidade_ref'),
       motivoSolicitacao: formData.get('motivo_solicitacao'),
       ambiente: formData.get('ambiente'),
@@ -581,12 +696,24 @@ newSolicitationForm.addEventListener('submit', (event) => {
         prioridade: formData.get('prioridade'),
         observacaoMaterial: formData.get('observacao_material'),
       }],
-    });
+    };
+    const payload = validarSolicitacaoCompleta(input);
+    const result = await solicitacoesCreation.create(input);
+    if (result?.error) throw result.error;
     newSolicitationFeedback.dataset.state = 'info';
-    newSolicitationFeedback.textContent = `Rascunho válido: ${payload.itens.length} item(ns). Ainda não foi gravado; o gateway e a RPC de criação serão conectados no próximo slice.`;
+    const solicitationId = result?.data?.solicitacao?.id;
+    newSolicitationFeedback.textContent = solicitationId
+      ? `Solicitação ${solicitationId} criada com sucesso.`
+      : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
+    newSolicitationForm.reset();
+    entityRef.value = '';
+    materialRef.value = '';
+    await loadMySolicitations();
   } catch (error) {
     newSolicitationFeedback.dataset.state = 'error';
-    newSolicitationFeedback.textContent = error.message || 'Não foi possível validar o rascunho.';
+    newSolicitationFeedback.textContent = error.message || 'Não foi possível criar a solicitação.';
+  } finally {
+    if (submitButton) submitButton.disabled = false;
   }
 });
 

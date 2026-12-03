@@ -19,6 +19,7 @@ const ALLOWED_ORIGINS = new Set([
 const ENTITY_SELECT = 'id,nome,inep,municipio,gre_rotulo,tipologia,eh_escola,zona,endereco,ativo';
 const MATERIAL_SELECT = 'codigo,descricao,classe,tipo_controle,ativo';
 const MAX_RESOLUTION_ITEMS = 20;
+const MAX_LIST_ITEMS = 100;
 
 function getLocalPublicKey() {
   const legacyKey = Deno.env.get('SUPABASE_ANON_KEY');
@@ -138,6 +139,47 @@ async function queryCanonicalValues({ view, column, values, select }) {
   return responses.filter(Boolean);
 }
 
+function parseLimit(searchParams) {
+  const requested = Number.parseInt(searchParams.get('limit') || '', 10);
+  if (!Number.isFinite(requested) || requested <= 0) return 50;
+  return Math.min(requested, MAX_LIST_ITEMS);
+}
+
+function normalizeSearch(value) {
+  return String(value || '')
+    .trim()
+    .replace(/[*,()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 80);
+}
+
+async function queryCanonicalList({ view, select, orderColumn, search, limit }) {
+  const catalogKey = CATALOG_READ_KEY;
+  if (!catalogKey) throw new Error('O secret do gateway canônico não está configurado.');
+
+  const url = new URL(`${CATALOG_SUPABASE_URL}/rest/v1/${view}`);
+  url.searchParams.set('select', select);
+  url.searchParams.set('ativo', 'eq.true');
+  url.searchParams.set('order', `${orderColumn}.asc`);
+  url.searchParams.set('limit', String(limit));
+  const normalizedSearch = normalizeSearch(search);
+  if (normalizedSearch) {
+    url.searchParams.set(orderColumn, `ilike.*${normalizedSearch}*`);
+  }
+
+  const response = await fetch(url, {
+    headers: {
+      apikey: catalogKey,
+      Accept: 'application/json',
+    },
+  });
+  if (!response.ok) {
+    console.error(`Falha no Shared Kernel (${response.status}) para ${view}.`);
+    throw new Error('Falha ao consultar o cadastro canônico.');
+  }
+  return response.json();
+}
+
 async function handleCatalogRequest(request, pathname) {
   const url = new URL(request.url);
   if (pathname === '/health') {
@@ -150,28 +192,42 @@ async function handleCatalogRequest(request, pathname) {
 
   if (pathname === '/entities') {
     const values = parseValues(url.searchParams, 'ids');
-    if (values.length === 0) {
-      return jsonResponse(request, { error: 'Informe pelo menos um id em ids.' }, 400);
+    if (values.length > 0) {
+      const data = await queryCanonicalValues({
+        view: 'v_entidades',
+        column: 'id',
+        values,
+        select: ENTITY_SELECT,
+      });
+      return jsonResponse(request, data);
     }
-    const data = await queryCanonicalValues({
+    const data = await queryCanonicalList({
       view: 'v_entidades',
-      column: 'id',
-      values,
       select: ENTITY_SELECT,
+      orderColumn: 'nome',
+      search: url.searchParams.get('search'),
+      limit: parseLimit(url.searchParams),
     });
     return jsonResponse(request, data);
   }
 
   if (pathname === '/materials') {
     const values = parseValues(url.searchParams, 'codes');
-    if (values.length === 0) {
-      return jsonResponse(request, { error: 'Informe pelo menos um código em codes.' }, 400);
+    if (values.length > 0) {
+      const data = await queryCanonicalValues({
+        view: 'v_materiais',
+        column: 'codigo',
+        values,
+        select: MATERIAL_SELECT,
+      });
+      return jsonResponse(request, data);
     }
-    const data = await queryCanonicalValues({
+    const data = await queryCanonicalList({
       view: 'v_materiais',
-      column: 'codigo',
-      values,
       select: MATERIAL_SELECT,
+      orderColumn: 'descricao',
+      search: url.searchParams.get('search'),
+      limit: parseLimit(url.searchParams),
     });
     return jsonResponse(request, data);
   }

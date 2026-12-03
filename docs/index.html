@@ -152,12 +152,14 @@
             <p class="eyebrow">Emissão</p>
             <h2 id="new-solicitation-title">Nova solicitação</h2>
           </div>
-          <span class="muted-label">Validação local · sem gravação</span>
+          <span class="muted-label">Gateway canônico · gravação protegida</span>
         </div>
-        <p class="muted">O formulário já valida o contrato local. A seleção real de Entidade e Material será conectada ao gateway somente leitura do <code>cadastros-gmap</code> antes da persistência.</p>
+        <p class="muted">Entidade e Material são validados no gateway somente leitura do <code>cadastros-gmap</code> antes da gravação transacional no Painel de Solicitações.</p>
         <form class="request-form" data-new-solicitation-form>
-          <label> ID canônico da entidade
-            <input name="entidade_ref" required placeholder="fornecido pelo gateway de Entidades" />
+          <label> Entidade
+            <input data-entity-search autocomplete="off" list="entity-options" required placeholder="Digite para buscar uma entidade" />
+            <input type="hidden" name="entidade_ref" data-entity-ref />
+            <datalist id="entity-options" data-entity-options></datalist>
           </label>
           <label> Motivo da solicitação
             <select name="motivo_solicitacao" required>
@@ -177,8 +179,10 @@
               <option>Sala Professores</option><option>Saúde Digital</option><option>Vestiário</option>
             </select>
           </label>
-          <label> ID canônico do material
-            <input name="material_ref" required placeholder="código fornecido pelo gateway" />
+          <label> Material
+            <input data-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />
+            <input type="hidden" name="material_ref" data-material-ref />
+            <datalist id="material-options" data-material-options></datalist>
           </label>
           <label> Quantidade solicitada
             <input name="quantidade_solicitada" type="number" min="0.001" step="0.001" required />
@@ -196,7 +200,7 @@
             <textarea name="observacao_material" rows="3"></textarea>
           </label>
           <div class="form-wide form-actions">
-            <button class="button button-primary" type="submit">Validar rascunho</button>
+            <button class="button button-primary" type="submit">Abrir solicitação</button>
             <span class="form-feedback" data-new-solicitation-feedback></span>
           </div>
         </form>
