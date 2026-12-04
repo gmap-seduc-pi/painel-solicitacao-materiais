@@ -81,3 +81,123 @@ Após a publicação inicial do gateway, o frontend foi conectado à URL `config
 A Edge Function `catalog-gateway/index.ts` também passou a aceitar listagem de ativos com `search` e `limit`, além da resolução exata por `ids`/`codes`. A função publicada no Dashboard precisa ser atualizada com essa versão antes do teste do autocomplete.
 
 Como Node.js/npm/Deno não estão instalados nesta máquina, a validação local foi estática (`git diff --check`). Executar a suíte `npm test` na outra máquina e fazer novo deploy da Edge Function antes do workflow do GitHub Pages.
+
+## Incremento seguinte: perfis dos usuários de teste
+
+No projeto autorizado `yalowuzaeppcthxdvjgv`, foram associados os perfis locais aos usuários já criados:
+
+- `n1@gmap.com` → `N1` → `aprovado`;
+- `n2@gmap.com` → `N2` → `aprovado`;
+- `n3@gmap.com` → `N3` → `aprovado`;
+- `aprov@gmap.com` → `APROV` → `aprovado`.
+
+A operação foi executada no SQL Editor com o usuário MASTER responsável, atualizando somente `public.ps_perfis` e registrando cada decisão em `public.ps_perfis_log`. As senhas não foram registradas neste repositório nem no ai-memory.
+
+## Incremento seguinte: botão superior de nova solicitação
+
+Foi identificado que o botão `Nova solicitação` no cabeçalho de `docs/index.html` permanecia com `disabled` fixo e sem listener, mesmo quando o usuário estava aprovado.
+
+Correção em `docs/app.mjs` e `docs/index.html`:
+
+- o botão recebe `data-new-solicitation-trigger`;
+- continua desabilitado enquanto login, perfil aprovado e catálogo não estiverem prontos;
+- é habilitado para `N1`, `N2` e `APROV` quando o gateway carrega os catálogos;
+- ao clicar, rola até o formulário e foca a busca de Entidade.
+
+Esta correção ainda precisa ser commitada, publicada no GitHub Pages e testada com `n1@gmap.com`.
+
+## Levantamento de requisitos pendentes para a primeira inserção
+
+Auditoria realizada em 2026-12-04 no fluxo local de criação de Solicitações. O código de interface, validação, resolução pelo gateway e chamada da RPC já existe, mas a primeira inserção depende dos seguintes itens:
+
+### Bloqueios imediatos
+
+- Configurar o `docs/config.js` local com a URL e a chave `anon` do Supabase próprio de Solicitações e, principalmente, `catalogGatewayUrl` apontando para a Edge Function `catalog-gateway`. O arquivo `docs/config.example.js` deixa essa URL vazia; sem ela `catalogGateway` e `solicitacoesCreation` não são inicializados e o botão permanece desabilitado.
+- Publicar/atualizar a Edge Function no projeto `yalowuzaeppcthxdvjgv` com o código que aceita listagem (`search`/`limit`) e resolução exata (`ids`/`codes`). O secret server-side deve existir exatamente como `CADASTROS_GMAP_READ_KEY`, com permissão de leitura nas views canônicas do `cadastros-gmap`.
+- Confirmar que `v_entidades` e `v_materiais` respondem ao gateway com os campos usados pelo frontend (`id`, `nome`, `municipio`, `codigo`, `descricao`, `ativo`). O frontend só habilita a criação depois de carregar as duas listas.
+- Confirmar que as migrations do domínio foram aplicadas em ordem no projeto autorizado, pelo menos até `20261201120000_ps_criar_solicitacao_transacional.sql`: tabelas locais, Auth/RBAC/auditoria e a RPC `ps_criar_solicitacao(jsonb)`. A RPC precisa estar concedida a `authenticated`.
+- Usar servidor HTTP local para testar a aplicação; abrir `docs/index.html` diretamente como `file://` não é um teste válido para módulos ES e chamadas ao gateway.
+
+### Lacunas de produção, sem impedir necessariamente o primeiro teste
+
+- A RPC local valida o papel e o payload, mas não consulta o cadastro canônico. A validação de Entidade/Material hoje ocorre no frontend antes da RPC; é necessário definir uma garantia server-side adicional antes de considerar a gravação pronta para produção.
+- O formulário atual cria somente um item por solicitação; a especificação prevê criação com múltiplos itens.
+- O modelo atual não persiste snapshots completos da Entidade nem implementa fotos/Storage.
+- A RPC ainda não recebe `operation_key`/idempotência para impedir duplicação em repetição de chamadas.
+- O histórico operacional detalhado por eventos (`ps_eventos`) e a compatibilidade do papel local com o perfil-base corporativo ainda não estão implementados.
+
+### Validação desta auditoria
+
+- Os testes automatizados foram acionados com `npm.cmd test`, mas o ambiente Windows bloqueou a criação dos processos do test runner com `spawn EPERM`; portanto o resultado não comprova aprovação nem reprovação das regras.
+- Existem alterações locais ainda não commitadas em `docs/app.mjs`, `docs/index.html` e neste arquivo staged. `package-lock.json` também está modificado e deve ser revisado separadamente.
+
+Ordem recomendada: configurar `docs/config.js` → testar o gateway autenticado → confirmar migrations/RPC no Supabase próprio → testar preenchimento dos dropdowns/autocomplete → executar a inserção com N1 → registrar o retorno da RPC e só então publicar o frontend.
+
+## Diagnóstico adicional: `Failed to fetch` no teste local
+
+O teste local foi executado em `http://localhost:8080`, mas a lista de origens permitidas da Edge Function não incluía `localhost:8080` nem `127.0.0.1:8080`. Assim, o navegador bloqueava a resposta por CORS e o frontend exibia apenas `Failed to fetch`, ocultando o erro HTTP real (atualmente `503` por ausência de secret personalizado).
+
+Correção local preparada em `supabase/functions/catalog-gateway/index.ts`: inclusão das duas origens HTTP na allowlist de CORS. A função precisa ser republicada depois dessa alteração. O secret `CADASTROS_GMAP_READ_KEY` ainda precisa ser cadastrado no projeto `yalowuzaeppcthxdvjgv`.
+
+## Diagnóstico do `Erro interno do gateway` com N1
+
+Após o cadastro do secret e a republicação, os logs da Edge Function mostraram `401` no acesso do gateway às views `v_entidades` e `v_materiais` do Shared Kernel. A função convertia essa resposta em HTTP `500` (`Erro interno do gateway`).
+
+Correção local preparada: as chamadas REST ao Shared Kernel passam a enviar `apikey` e `Authorization: Bearer <chave>` em conjunto, como o cliente Supabase faz. O valor de `CADASTROS_GMAP_READ_KEY` deve ser uma chave válida do projeto `lqcociwpsuzgfebhkyzf` (`cadastros-gmap`) com leitura autorizada nas views, nunca a chave do projeto `yalowuzaeppcthxdvjgv`. Republicar a Edge Function e repetir o teste com `n1@gmap.com`.
+
+## Validação manual com usuário N1
+
+No teste em `http://localhost:8080`, o login com `n1@gmap.com` foi autenticado com sucesso e o painel exibiu `N1 · aprovado`. O gateway permaneceu em `Erro interno do gateway`, mantendo `Nova solicitação` desabilitado. A evidência confirma que Auth/RBAC local funcionam; falta republicar a versão da Edge Function com o header `Authorization` e validar a chave/read access do Shared Kernel.
+
+## Diagnóstico ponta a ponta: bloqueio atual no Shared Kernel
+
+Investigação manual realizada em 2026-12-04 nos dois projetos Supabase, sem alterar o `cadastros-gmap`:
+
+- No projeto `lqcociwpsuzgfebhkyzf`, a auditoria somente leitura confirmou `has_schema_privilege('anon', 'public', 'USAGE') = true`, `has_table_privilege('anon', 'public.v_entidades', 'SELECT') = true` e o mesmo para `v_materiais`. O retorno “Success. No rows returned” do `GRANT` é normal.
+- As views `public.v_entidades` e `public.v_materiais` estão configuradas com `security_invoker=true`. Elas dependem, respectivamente, das tabelas `entidades`, `tipologias`, `municipios`, `gres`, `territorios`, `zonas` e `materiais`, `classes_material`.
+- A auditoria das tabelas-base confirmou `anon_select=false` em todas, RLS ativo e políticas de leitura existentes apenas para `{authenticated}`. Portanto, conceder SELECT somente nas views não permite que o papel `anon` atravesse essas views invoker; esse é o bloqueio efetivo.
+- No projeto `yalowuzaeppcthxdvjgv`, o código publicado de `catalog-gateway` foi conferido visualmente e já envia `apikey` e `Authorization: Bearer <CADASTROS_GMAP_READ_KEY>` nas duas consultas REST. Os logs posteriores continuam registrando HTTP 500 para `/entities` e `/materials`, coerente com a falha ao consultar as views-base.
+- O teste local com `n1@gmap.com` confirma login, perfil `N1 · aprovado` e CORS funcionando. O painel mostra “Gateway conectado”, mas `Nova solicitação` continua disabled porque a criação só é liberada após as duas listas do gateway concluírem; o texto de status é prematuro, pois indica que o objeto gateway existe antes de confirmar a carga das listas.
+
+### Ação pendente de autorização
+
+Para concluir sem expor as tabelas-base, o responsável precisa autorizar uma mudança no `cadastros-gmap`. A opção de menor superfície é ajustar as duas views de contrato para não serem invoker (`security_invoker=false`, comportamento padrão de view) e manter SELECT apenas nas views. Alternativas são uma RPC SECURITY DEFINER dedicada ou políticas/SELECT para `anon` nas tabelas-base, que ampliam a superfície e não são recomendadas. Nenhuma dessas alterações foi executada.
+
+## Inventário de consumidores do `cadastros-gmap`
+
+Verificação somente leitura realizada em 2026-12-04:
+
+- A organização GitHub `gmap-seduc-pi` possui seis repositórios: `painel-solicitacao-materiais` (público), `painel-os-climatizacao` (público), `kanban-gmap` (público), `cadastros-gmap` (público), `portal-links-gmap` (público) e `manualgmap` (privado).
+- A busca de código da organização não encontrou referências a `lqcociwpsuzgfebhkyzf`, `cadastros-gmap`, `v_entidades` ou `v_materiais` nos repositórios pesquisáveis. A busca por `supabase.co` retornou quatro arquivos do `painel-os-climatizacao`, mas eles apontam para outro projeto Supabase (`kwxdctyrxfkpgmkigrao`) ou usam placeholders; não são consumidores identificados do Shared Kernel.
+- Nos logs do projeto `lqcociwpsuzgfebhkyzf`, no intervalo recente, as requisições às views foram repetidas chamadas `GET /rest/v1/v_entidades` e `GET /rest/v1/v_materiais`, todas com HTTP 401 e erros PostgreSQL 42501. O padrão coincide com os testes do gateway deste painel; os logs não expõem nome do repositório/aplicação consumidor.
+
+Conclusão: não há evidência, nos repositórios acessíveis e nos logs recentes, de outro projeto consumindo atualmente as views do `cadastros-gmap`. Isso não prova inexistência de consumidores privados, externos ou sem código publicado. Antes de alterar as views, deve-se confirmar com os responsáveis de eventuais clientes fora da organização.
+
+## Autorização recebida, execução bloqueada pelo guardrail
+
+Em 2026-12-04, Felipe autorizou a alteração das views do `cadastros-gmap` para destravar o gateway. O `AGENTS.md` deste repositório determina que o agente não execute exceções nem aplique mudanças no Shared Kernel, mesmo após autorização; portanto nenhuma alteração remota foi realizada.
+
+SQL preparado para execução manual pelo responsável do `cadastros-gmap`, após revisão do impacto:
+
+```sql
+alter view public.v_entidades set (security_invoker = false);
+alter view public.v_materiais set (security_invoker = false);
+```
+
+Após a execução, validar o gateway e registrar a evidência. Se o comportamento padrão de view não for aceito pelo responsável, a alternativa deve ser uma RPC `SECURITY DEFINER` dedicada, sem ampliar SELECT nas tabelas-base.
+
+## Validação após ajuste das views
+
+Em 2026-12-04, o responsável executou o SQL no projeto `lqcociwpsuzgfebhkyzf`. A consulta de confirmação retornou:
+
+- `v_entidades` → `security_invoker=false`;
+- `v_materiais` → `security_invoker=false`.
+
+Teste manual em `http://localhost:8080` com `n1@gmap.com`:
+
+- login autenticado e perfil `N1 · aprovado`;
+- gateway conectado;
+- botão `Nova solicitação` ativo;
+- campos de Entidade e Material disponíveis para seleção/autocomplete.
+
+O bloqueio de leitura do Shared Kernel foi resolvido. Ainda não foi submetida uma gravação de solicitação; o próximo teste deve preencher os campos obrigatórios e validar a persistência nas tabelas próprias `ps_solicitacoes` e `ps_itens_solicitacao`.

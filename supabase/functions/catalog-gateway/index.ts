@@ -11,9 +11,11 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:3000',
   'http://localhost:5173',
   'http://localhost:8000',
+  'http://localhost:8080',
   'http://127.0.0.1:3000',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:8000',
+  'http://127.0.0.1:8080',
 ]);
 
 const ENTITY_SELECT = 'id,nome,inep,municipio,gre_rotulo,tipologia,eh_escola,zona,endereco,ativo';
@@ -125,6 +127,7 @@ async function queryCanonicalValues({ view, column, values, select }) {
     const response = await fetch(url, {
       headers: {
         apikey: catalogKey,
+        Authorization: `Bearer ${catalogKey}`,
         Accept: 'application/json',
       },
     });
@@ -170,6 +173,7 @@ async function queryCanonicalList({ view, select, orderColumn, search, limit }) 
   const response = await fetch(url, {
     headers: {
       apikey: catalogKey,
+      Authorization: `Bearer ${catalogKey}`,
       Accept: 'application/json',
     },
   });

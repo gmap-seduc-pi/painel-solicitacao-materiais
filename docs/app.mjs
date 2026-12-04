@@ -46,6 +46,7 @@ const closeSolicitationDetail = document.querySelector('[data-close-solicitation
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
+const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
 const entitySearch = document.querySelector('[data-entity-search]');
 const entityRef = document.querySelector('[data-entity-ref]');
 const entityOptions = document.querySelector('[data-entity-options]');
@@ -344,6 +345,8 @@ function resetSolicitationDetail() {
 
 function resetNewSolicitation() {
   newSolicitationPanel.hidden = true;
+  newSolicitationTrigger.disabled = true;
+  newSolicitationTrigger.title = 'Disponível após o login, aprovação e carregamento dos catálogos';
   newSolicitationForm.reset();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
@@ -450,6 +453,8 @@ async function loadLocalProfile(session) {
     && catalogsReady;
   if (canCreate) {
     newSolicitationPanel.hidden = false;
+    newSolicitationTrigger.disabled = false;
+    newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   } else {
     resetNewSolicitation();
   }
@@ -464,6 +469,12 @@ async function loadLocalProfile(session) {
     }
   }
 }
+
+newSolicitationTrigger.addEventListener('click', () => {
+  if (newSolicitationTrigger.disabled) return;
+  newSolicitationPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  entitySearch.focus();
+});
 
 async function renderSession(session) {
   if (!session) {
