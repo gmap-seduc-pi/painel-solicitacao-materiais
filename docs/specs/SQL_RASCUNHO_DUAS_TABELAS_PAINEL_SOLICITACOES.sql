@@ -1,4 +1,7 @@
 -- SPEC v1.2 / PAINEL DE SOLICITACOES GMAP
+-- OBSOLETO: o contrato executável atual é cabeçalho + N itens, definido por
+-- 20261204130000_ps_cabecalho_itens_solicitacao.sql. Não usar este rascunho
+-- para aplicar schema; ele é mantido apenas como histórico de discussão.
 -- RASCUNHO PARA REVISÃO - NÃO EXECUTAR EM PRODUÇÃO SEM VALIDAÇÃO.
 -- RESTRIÇÃO: somente duas tabelas de negócio, no Supabase DO PROPRIETÁRIO.
 -- Identificadores de Entidades e Materiais são os IDs canônicos TEXT do

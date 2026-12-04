@@ -109,6 +109,16 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .detail-actions textarea, .detail-actions input { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
 .admin-table td input + input { display: block; margin-top: 6px; }
 .request-form { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-top: 24px; }
+.form-section { border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+.form-section-heading { align-items: flex-end; display: flex; gap: 20px; justify-content: space-between; margin-bottom: 18px; }
+.form-section-heading h3 { margin: 0; }
+.request-header-fields { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; }
+.solicitation-items { display: grid; gap: 16px; }
+.solicitation-item { border: 1px solid var(--line); border-radius: 10px; min-width: 0; padding: 16px; }
+.solicitation-item legend { align-items: center; color: var(--brand); display: flex; font-weight: 800; gap: 12px; padding: 0 6px; width: 100%; }
+.item-remove { font-size: 0.76rem; margin-left: auto; padding: 7px 10px; }
+.item-fields { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+.item-note { font-size: 0.78rem; margin: 12px 0 0; }
 .request-form label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
 .form-wide { grid-column: 1 / -1; }
@@ -139,7 +149,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-card { grid-template-columns: 1fr; }
   .auth-form { grid-template-columns: 1fr 1fr; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 520px) {
@@ -147,6 +157,6 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .brand-name { display: none; }
   .page-shell { padding-top: 36px; }
   .auth-form { grid-template-columns: 1fr; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid { grid-template-columns: 1fr; }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields { grid-template-columns: 1fr; }
   .notice { padding: 18px; }
 }

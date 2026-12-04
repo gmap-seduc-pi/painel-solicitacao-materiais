@@ -110,7 +110,7 @@
         <div class="table-wrap">
           <table class="admin-table">
             <thead>
-              <tr><th>Código</th><th>Entidade</th><th>Status</th><th>Motivo</th><th>Ambiente</th><th>Criada em</th><th>Ações</th></tr>
+              <tr><th>Código</th><th>Entidade</th><th>Status</th><th>Origem do localizador</th><th>Criada em</th><th>Ações</th></tr>
             </thead>
             <tbody data-solicitacoes-rows></tbody>
           </table>
@@ -140,7 +140,7 @@
         <dl class="detail-grid" data-solicitation-detail-fields></dl>
         <div class="table-wrap">
           <table class="admin-table">
-            <thead><tr><th>Material</th><th>Quantidade</th><th>Prioridade</th><th>Observação</th><th>Liberada</th></tr></thead>
+            <thead><tr><th>Material</th><th>Quantidade</th><th>Prioridade</th><th>Motivo</th><th>Ambiente</th><th>Localizador</th><th>Observação</th><th>Liberada</th></tr></thead>
             <tbody data-solicitation-detail-items></tbody>
           </table>
         </div>
@@ -156,51 +156,68 @@
         </div>
         <p class="muted">Entidade e Material são validados no gateway somente leitura do <code>cadastros-gmap</code> antes da gravação transacional no Painel de Solicitações.</p>
         <form class="request-form" data-new-solicitation-form>
-          <label> Entidade
-            <input data-entity-search autocomplete="off" list="entity-options" required placeholder="Digite para buscar uma entidade" />
-            <input type="hidden" name="entidade_ref" data-entity-ref />
-            <datalist id="entity-options" data-entity-options></datalist>
-          </label>
-          <label> Motivo da solicitação
-            <select name="motivo_solicitacao" required>
-              <option value="">Selecione</option>
-              <option>Adequação/Ampliação de Entidade</option><option>Atender Denúncia</option><option>Atender Necessidade</option>
-              <option>Determinação Superior</option><option>Furto</option><option>Inauguração de Entidade</option><option>Substituição Patrimonial</option>
-            </select>
-          </label>
-          <label> Ambiente
-            <select name="ambiente" required>
-              <option value="">Selecione</option>
-              <option>Administrativo</option><option>Área de Convivência</option><option>Área Poliesportiva</option><option>Auditório</option>
-              <option>Biblioteca</option><option>Cozinha</option><option>Dormitório</option><option>Laboratório de Ciências</option>
-              <option>Laboratório de Enfermagem</option><option>Laboratório de Informática</option><option>Laboratório de Matemática</option>
-              <option>Laboratório de Robótica</option><option>Laboratório Outros</option><option>Pátio</option><option>Refeitório</option>
-              <option>Sala AEE</option><option>Sala de Aula</option><option>Sala de Descanso</option><option>Sala Mediação Tecnológica</option>
-              <option>Sala Professores</option><option>Saúde Digital</option><option>Vestiário</option>
-            </select>
-          </label>
-          <label> Material
-            <input data-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />
-            <input type="hidden" name="material_ref" data-material-ref />
+          <section class="form-section form-wide" aria-labelledby="new-solicitation-header-title">
+            <div class="form-section-heading">
+              <div><p class="eyebrow">Cabecalho</p><h3 id="new-solicitation-header-title">Dados da solicitacao</h3></div>
+              <span class="muted-label">1 registro em <code>ps_solicitacoes</code></span>
+            </div>
+            <div class="request-header-fields">
+              <label> Entidade
+                <input data-entity-search autocomplete="off" list="entity-options" required placeholder="Digite para buscar uma entidade" />
+                <input type="hidden" name="entidade_ref" data-entity-ref />
+                <datalist id="entity-options" data-entity-options></datalist>
+              </label>
+              <label> Origem do localizador <span class="optional">(opcional)</span>
+                <select name="localizador_origem"><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>DELIBERACAO</option><option>OUTRA</option></select>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section form-wide" aria-labelledby="new-solicitation-items-title">
+            <div class="form-section-heading">
+              <div><p class="eyebrow">Itens</p><h3 id="new-solicitation-items-title">Materiais da solicitacao</h3></div>
+              <span class="muted-label">1 ou mais registros em <code>ps_itens_solicitacao</code></span>
+            </div>
+            <div class="solicitation-items" data-solicitation-items></div>
+            <template data-solicitation-item-template>
+              <fieldset class="solicitation-item" data-solicitation-item>
+                <legend><span data-item-title>Item</span><button class="button button-secondary item-remove" type="button" data-remove-solicitation-item>Remover</button></legend>
+                <div class="item-fields">
+                  <label> Material
+                    <input data-item-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />
+                    <input type="hidden" data-item-material-ref />
+                  </label>
+                  <label> Quantidade solicitada
+                    <input data-item-field="quantidade_solicitada" type="number" min="0.001" step="0.001" required />
+                  </label>
+                  <label> Prioridade
+                    <select data-item-field="prioridade"><option value="">Sem prioridade</option></select>
+                  </label>
+                  <label> Motivo da solicitacao
+                    <select data-item-field="motivo_solicitacao" required><option value="">Selecione</option></select>
+                  </label>
+                  <label> Ambiente
+                    <select data-item-field="ambiente" required><option value="">Selecione</option></select>
+                  </label>
+                  <label> Valor do localizador <span class="optional">(opcional)</span>
+                    <input data-item-field="localizador_valor" placeholder="preserva o valor textual" />
+                  </label>
+                  <label> Prova visual <span class="optional">(opcional)</span>
+                    <input data-item-visual-proof type="file" accept="image/*" multiple />
+                  </label>
+                  <label class="form-wide"> Observacao do material <span class="optional">(opcional)</span>
+                    <textarea data-item-field="observacao_material" rows="3"></textarea>
+                  </label>
+                </div>
+                <p class="muted item-note">A prova visual sera vinculada ao item quando o Storage de anexos estiver habilitado.</p>
+              </fieldset>
+            </template>
             <datalist id="material-options" data-material-options></datalist>
-          </label>
-          <label> Quantidade solicitada
-            <input name="quantidade_solicitada" type="number" min="0.001" step="0.001" required />
-          </label>
-          <label> Prioridade
-            <select name="prioridade"><option value="">Sem prioridade</option><option>CRITICA</option><option>ALTA</option><option>MEDIA</option><option>BAIXA</option></select>
-          </label>
-          <label> Origem do localizador <span class="optional">(opcional)</span>
-            <select name="localizador_origem"><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>DELIBERACAO</option><option>OUTRA</option></select>
-          </label>
-          <label> Valor do localizador <span class="optional">(opcional)</span>
-            <input name="localizador_valor" placeholder="preserva o valor textual" />
-          </label>
-          <label class="form-wide"> Observação do material <span class="optional">(opcional)</span>
-            <textarea name="observacao_material" rows="3"></textarea>
-          </label>
+            <button class="button button-secondary" type="button" data-add-solicitation-item>Adicionar Item</button>
+          </section>
+
           <div class="form-wide form-actions">
-            <button class="button button-primary" type="submit">Abrir solicitação</button>
+            <button class="button button-primary" type="submit">Abrir solicitacao</button>
             <span class="form-feedback" data-new-solicitation-feedback></span>
           </div>
         </form>

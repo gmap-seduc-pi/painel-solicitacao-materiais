@@ -8,30 +8,45 @@ import {
 
 const input = {
   entidadeRef: 'entidade-canonica-1',
-  motivoSolicitacao: MOTIVOS_SOLICITACAO[2],
-  ambiente: AMBIENTES_SOLICITACAO[15],
-  localizadores: [{ origem: 'REDMINE', valor: '#1234' }],
-  itens: [{ materialRef: 'MAT-001', quantidadeSolicitada: '2.5', prioridade: 'ALTA' }],
+  localizadorOrigem: 'REDMINE',
+  itens: [{
+    materialRef: 'MAT-001',
+    quantidadeSolicitada: '2.5',
+    prioridade: 'ALTA',
+    motivoSolicitacao: MOTIVOS_SOLICITACAO[2],
+    ambiente: AMBIENTES_SOLICITACAO[15],
+    localizadorValor: '#1234',
+  }],
 };
 
-test('valida e normaliza o payload da nova solicitação sem persistir', () => {
+test('valida e normaliza o payload de cabeçalho e itens sem persistir', () => {
   assert.deepEqual(validarSolicitacaoCompleta(input), {
     status: 'NOVA',
     entidade_ref: 'entidade-canonica-1',
-    motivo_solicitacao: 'Atender Necessidade',
-    ambiente: 'Sala AEE',
-    localizadores: [{ origem: 'REDMINE', valor: '1234' }],
+    localizador_origem: 'REDMINE',
     itens: [{
       material_ref: 'MAT-001',
       quantidade_solicitada: 2.5,
       prioridade: 'ALTA',
+      motivo_solicitacao: 'Atender Necessidade',
+      ambiente: 'Sala AEE',
+      localizador_valor: '1234',
       observacao_material: null,
+      provas_visuais: [],
     }],
   });
 });
 
 test('rejeita vocabulário inválido, item ausente e quantidade inválida', () => {
-  assert.throws(() => validarSolicitacaoCompleta({ ...input, ambiente: 'Sala inexistente' }), /Ambiente inválido/);
+  assert.throws(() => validarSolicitacaoCompleta({
+    ...input,
+    itens: [{ ...input.itens[0], ambiente: 'Sala inexistente' }],
+  }), /Ambiente do item 1 inválido/);
   assert.throws(() => validarSolicitacaoCompleta({ ...input, itens: [] }), /ao menos um item/);
   assert.throws(() => validarSolicitacaoCompleta({ ...input, itens: [{ ...input.itens[0], quantidadeSolicitada: 0 }] }), /quantidade do item 1/);
+  assert.throws(() => validarSolicitacaoCompleta({
+    ...input,
+    localizadorOrigem: null,
+    itens: [{ ...input.itens[0], localizadorValor: '1234' }],
+  }), /exige origem/);
 });

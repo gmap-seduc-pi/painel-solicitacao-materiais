@@ -70,10 +70,8 @@ erDiagram
       uuid id PK
       bigint legado_id UK
       text entidade_ref
-      jsonb localizadores
+      text localizador_origem
       text status
-      text motivo_solicitacao
-      text ambiente
       uuid criado_por
       uuid aprovado_por
       uuid responsavel_por
@@ -87,6 +85,10 @@ erDiagram
       text material_ref
       numeric quantidade_solicitada
       numeric quantidade_liberada
+      text motivo_solicitacao
+      text ambiente
+      text localizador_valor
+      text observacao_material
       jsonb provas_visuais
     }
 ```
@@ -102,9 +104,7 @@ erDiagram
 | `codigo` | TEXT UNIQUE NULL | Identificador de apresentação do novo sistema (gerado por serviço, opcional no legado) |
 | `entidade_ref` | TEXT NOT NULL | **ID canônico de `cadastros-gmap`**, resolvido por mapeamento de `FKEntidadeSolicitante`, nunca o número legado automaticamente |
 | `status` | TEXT NOT NULL, `TRIAGEM`, `NOVA`, `ANALISADA`, `DESPACHADA`, `FINALIZADA` | `Status` normalizado |
-| `motivo_solicitacao` | TEXT NOT NULL; vocabulário fechado | Motivo funcional da solicitação |
-| `ambiente` | TEXT NOT NULL; vocabulário fechado | Ambiente da entidade onde o material será utilizado |
-| `localizadores` | JSONB NOT NULL DEFAULT `[]`, sempre array | `Origem` + `IDLocalizador`, decompostos em tags de objetos |
+| `localizador_origem` | TEXT NULL; `REDMINE`, `SEI`, `GMAP`, `DELIBERACAO`, `OUTRA` | Origem comum dos localizadores dos itens |
 | `observacao_n1` | TEXT NULL | `ObservacaoN1` |
 | `observacao_aprov` | TEXT NULL | `ObservacaoAprov` |
 | `observacao_n2` | TEXT NULL | `ObservacaoN2` |
@@ -131,6 +131,9 @@ erDiagram
 | `material_ref` | TEXT NOT NULL | Código canônico de `cadastros-gmap`, após resolução de `FKMaterial` legado |
 | `material_descricao_snapshot` | TEXT NULL | `FKMaterial: DescricaoMaterial`, histórico de exibição |
 | `prioridade` | TEXT NULL; `CRITICA`, `ALTA`, `MEDIA`, `BAIXA` | `Prioridade`; `"26"` ⇒ NULL |
+| `motivo_solicitacao` | TEXT NOT NULL; vocabulário fechado | `MotivoSolicitacao` por item |
+| `ambiente` | TEXT NOT NULL; vocabulário fechado | `ParaQualAmbiente` por item |
+| `localizador_valor` | TEXT NULL | Valor do localizador deste item; origem fica no cabeçalho |
 | `observacao_material` | TEXT NULL | `ObservDesteMaterial` |
 | `quantidade_solicitada` | NUMERIC(14,3) NOT NULL, `>0` | `QtdSolicitada`; originalmente inteiros, nova modelagem admite unidade decimal onde válida |
 | `quantidade_liberada` | NUMERIC(14,3) NULL, `>=0` quando preenchida | `QtdLiberada`; NULL = não analisado, 0 = rejeitado |
@@ -155,11 +158,13 @@ O Excel contém **duas inconsistências** em que `QtdLiberada > QtdSolicitada`, 
 
 Há **56 pares** `(solicitação legada, material legado)` com repetição. Não impor `UNIQUE(solicitacao_id, material_ref)` automaticamente: podem existir mesmo material com prioridades, motivos, ambientes ou justificativas diferentes. Cada ocorrência deve ter seu `id` individual e manter seu vínculo.
 
-## 5. Localizadores multi-origem — contrato `JSONB`
+## 5. Localizadores — cabeçalho + item
 
-Substituir o legado `Origem` + `IDLocalizador` único por **`localizadores JSONB` como array de objetos**. Cada tag contém `origem` e `valor`, e opcionalmente `processo` e `documento` para SEI. Uma mesma solicitação pode conter N tags e origens diferentes.
+No schema nativo, `ps_solicitacoes.localizador_origem` fica no cabeçalho e `ps_itens_solicitacao.localizador_valor` fica em cada item. Assim, uma solicitação pode conter N valores sob a mesma origem e cada valor acompanha o material ao qual se refere. A representação `localizadores JSONB` abaixo permanece somente como contrato de importação legada, não como coluna nativa.
 
-### 5.1 Formatos canônicos
+### 5.1 Formato legado de importação
+
+Os formatos abaixo são aceitos somente no pipeline externo de importação, antes da conversão para cabeçalho + itens.
 
 ```json
 [
@@ -200,11 +205,12 @@ Exibição: `SEI: 00011.042149/2026-84 - 0024404515` · `SEI: 00011.042149/2026-
 7. O índice GIN JSONB permite busca exata por containment `@>`; pesquisa parcial/livre precisa de abordagem adicional **sem criar tabela nova**, como filtragem autorizada ou índice funcional específico após medição de volume.
 8. Split automático **somente quando inequívoco** (Redmine: vírgula, ponto-e-vírgula e `/` entre números simples). Se houver misturas de origem, texto livre, conteúdo com `/` SEI ou ambiguidade, preservar o valor bruto no fluxo de importação e sinalizar para revisão manual. Como `legado_metadados` não pertence ao schema, o bruto não deve ser persistido nas duas tabelas sem decisão explícita.
 9. Exemplos reais de ambiguidades: `101253, 115563`; `101386/101398`; `#103197 E 00011.040617/2026-86` (origens misturadas); `GMAP` sem ID; campo com texto descritivo sem identificador claro. Esses casos não devem resultar em tags fictícias.
-10. Para busca por processo SEI, usar `@> '[{"origem":"SEI","processo":"00011.042149/2026-84"}]'::jsonb`; para Redmine: `@> '[{"origem":"REDMINE","valor":"84219"}]'::jsonb`.
+10. Na persistência nativa, pesquisar por `ps_solicitacoes.localizador_origem` e `ps_itens_solicitacao.localizador_valor`; o operador JSONB vale apenas para o arquivo intermediário de importação.
 
 ### 5.3 Contrato do componente visual
 
-- Multi-valor de tags, em que cada tag tem **origem + identificador**.
+- O cabeçalho apresenta a Entidade e a origem comum do localizador.
+- Cada item apresenta seu valor de localizador junto ao Material, quantidade, prioridade, motivo, ambiente, observação e prova visual.
 - Sugestões automáticas e validação com mensagens específicas (`Número Redmine inválido`, `SEI sem número de processo`, etc.); permitir salva/edição do conjunto enquanto a solicitação estiver editável.
 - Autocomplete por origem e busca por número exato. Não confundir o `Origem` do localizador com a origem institucional da própria solicitação.
 - Uma solicitação pode começar com `[]` apenas durante rascunho/triagem, se a regra operacional permitir; para submissão `NOVA`, validar o requisito definido pelo setor. **O arquivo não prova que o localizador seja obrigatório em todas as situações.**
@@ -275,8 +281,8 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 | `Status` | `status` | Normalizar letras maiúsculas de estado |
 | `FKEntidadeSolicitante` | resolver `entidade_ref` | Não cast para ID do Shared Kernel sem validação |
 | `FKEntidadeSolicitante: NomeEntidadeMaisMunicipio` | não persistir | `entidade_ref` já identifica o cadastro canônico |
-| `Origem` | cada `localizadores[].origem` | Não coluna singleton |
-| `IDLocalizador` | cada `localizadores[].valor` | Tags multi-valor |
+| `Origem` | `ps_solicitacoes.localizador_origem` | Origem comum do cabeçalho |
+| `IDLocalizador` | `ps_itens_solicitacao.localizador_valor` | Valor associado ao item correspondente |
 | `ObservacaoN1` | `observacao_n1` | Limpar marcador de quebra `_x000D_`, preservar texto |
 | `ObservacaoAprov` | `observacao_aprov` | `"26"` ⇒ NULL |
 | `ObservacaoN2` | `observacao_n2` | `"26"` ⇒ NULL |
@@ -302,9 +308,9 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 | `FKAprovacaoRef` | resolver `ps_solicitacoes.id` por `legado_id` durante a carga | 5 itens órfãos devem ir para quarentena de migração |
 | `Prioridade` | `prioridade` | CRITICA/ALTA/MEDIA/BAIXA; `"26"` ⇒ NULL |
 | `ProvaVisual` | `provas_visuais` após recuperar bytes | `[Record]` não vira arquivo |
-| `ParaQualAmbiente` | `ps_solicitacoes.ambiente` | Tratar `"26"`, trim, harmonizar display |
+| `ParaQualAmbiente` | `ps_itens_solicitacao.ambiente` | Tratar `"26"`, trim, harmonizar display |
 | `ObservDesteMaterial` | `observacao_material` | Preservar texto |
-| `MotivoSolicitacao` | `ps_solicitacoes.motivo_solicitacao` | Vocabulário aprovado |
+| `MotivoSolicitacao` | `ps_itens_solicitacao.motivo_solicitacao` | Vocabulário aprovado |
 | `FKMaterial` | resolver `material_ref` | Não cast para ID do Shared Kernel sem validação |
 | `FKMaterial: DescricaoMaterial` | `material_descricao_snapshot` | Nome histórico; não cadastro |
 | `QtdSolicitada` | `quantidade_solicitada` | `>0` |
@@ -341,7 +347,7 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 - [ ] Não modifica nem cria `entidades`, `materiais`, `usuarios`, `perfis`, tabelas de O.S., contratos, ou auxiliares `ps_*`.
 - [ ] Há FK SQL **somente** do item à solicitação (além de possíveis restrições locais).
 - [ ] IDs canônicos externos são TEXT e não são confundidos com IDs inteiros da planilha.
-- [ ] `localizadores` suporta N tags com origens distintas, busca por Redmine e por processo SEI, sem perder o literal original no legado.
+- [ ] `localizador_origem` no cabeçalho e `localizador_valor` por item suportam N itens; a conversão do legado preserva valores Redmine/SEI no relatório externo.
 - [ ] `quantidade_liberada = NULL` é distinta de `=0`; regra de liberação é **derivada** e permite quantidade acima da solicitada.
 - [ ] Todas as 22 e 12 colunas legadas estão mapeadas, explicitamente preservadas ou derivadas.
 - [ ] `FKAprovacaoRef` encontra seu pai por `legado_id`; cinco itens órfãos são reportados e não importados silenciosamente.

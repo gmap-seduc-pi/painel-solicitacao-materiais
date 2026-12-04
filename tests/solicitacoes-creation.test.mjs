@@ -5,10 +5,14 @@ import { createSolicitacoesCreation } from '../docs/solicitacoes-creation.mjs';
 
 const input = {
   entidadeRef: 'ENT-001',
-  motivoSolicitacao: MOTIVOS_SOLICITACAO[2],
-  ambiente: AMBIENTES_SOLICITACAO[15],
-  localizadores: [],
-  itens: [{ materialRef: 'MAT-001', quantidadeSolicitada: 2, prioridade: 'ALTA' }],
+  localizadorOrigem: null,
+  itens: [{
+    materialRef: 'MAT-001',
+    quantidadeSolicitada: 2,
+    prioridade: 'ALTA',
+    motivoSolicitacao: MOTIVOS_SOLICITACAO[2],
+    ambiente: AMBIENTES_SOLICITACAO[15],
+  }],
 };
 
 function setup({ entity = { id: 'ENT-001' }, material = { codigo: 'MAT-001' } } = {}) {

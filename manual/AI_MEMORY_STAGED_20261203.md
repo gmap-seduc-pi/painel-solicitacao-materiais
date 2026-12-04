@@ -201,3 +201,40 @@ Teste manual em `http://localhost:8080` com `n1@gmap.com`:
 - campos de Entidade e Material disponíveis para seleção/autocomplete.
 
 O bloqueio de leitura do Shared Kernel foi resolvido. Ainda não foi submetida uma gravação de solicitação; o próximo teste deve preencher os campos obrigatórios e validar a persistência nas tabelas próprias `ps_solicitacoes` e `ps_itens_solicitacao`.
+
+## Incremento: nova solicitação com cabeçalho e itens
+
+Em 2026-12-04, o componente `aria-labelledby="new-solicitation-title"` foi reorganizado para refletir o modelo relacional da solicitação:
+
+- O cabeçalho registra uma linha em `ps_solicitacoes`, contendo Entidade e Origem do localizador.
+- A seção de itens começa com um item e o botão `Adicionar Item` cria novos conjuntos independentes de Material, Quantidade solicitada, Prioridade, Motivo da Solicitação, Ambiente, Valor do localizador, Observação do material e Prova visual.
+- Cada item é validado e enviado como uma linha em `ps_itens_solicitacao`; o usuário pode remover itens, mantendo sempre pelo menos um.
+- O componente deixou de manter um formulário legado oculto, evitando seletores e campos duplicados.
+- A especificação v1.2, o validador local, a RPC e os testes foram alinhados ao contrato cabeçalho + N itens.
+
+### Schema e implantação
+
+- Foram preparados `supabase/migrations/20261204130000_ps_cabecalho_itens_solicitacao.sql` e `20261204131000_ps_criar_solicitacao_cabecalho_itens.sql` somente para `yalowuzaeppcthxdvjgv`.
+- O schema move Motivo e Ambiente para `ps_itens_solicitacao`, cria `localizador_origem` em `ps_solicitacoes` e `localizador_valor` em cada item; nenhum arquivo altera `cadastros-gmap`.
+- A migration interrompe se já houver dados nativos, para impedir conversão destrutiva implícita. A aplicação remota ainda depende de revisão e execução pelo responsável.
+- A Prova visual está presente no layout, mas o envio é bloqueado enquanto o Storage de anexos não estiver integrado; não são persistidas referências fictícias.
+
+### Validação
+
+- `node --check` passou em `docs/app.mjs`, `docs/solicitacao-form.mjs` e `docs/solicitacoes-creation.mjs`.
+- A validação direta de um payload com dois itens passou.
+- O test runner automatizado continua bloqueado pelo ambiente Windows com `spawn EPERM`; isso não foi tratado como aprovação dos testes.
+
+## Diagnóstico: bloqueio ao anexar prova visual
+
+Quando um arquivo é selecionado no campo `Prova visual`, o frontend interrompe a gravação com uma mensagem explícita porque ainda não existe bucket/policy de Storage de Solicitações autorizado. A prova visual permanece opcional: sem arquivo selecionado, `provas_visuais=[]` e a solicitação pode ser criada. Nenhum Storage foi alterado remotamente.
+
+## Diagnóstico: RPC remota ainda está no contrato antigo
+
+Ao tentar abrir uma solicitação em 2026-12-04, o frontend recebeu `motivo_solicitacao e ambiente são obrigatórios.`. Essa mensagem existe na migration antiga `20261201120000_ps_criar_solicitacao_transacional.sql` e confirma que a função `public.ps_criar_solicitacao(jsonb)` ainda publicada no Supabase `yalowuzaeppcthxdvjgv` espera Motivo e Ambiente no cabeçalho.
+
+O contrato atual do frontend envia esses campos dentro de cada item. É necessário aplicar primeiro `20261204130000_ps_cabecalho_itens_solicitacao.sql` e depois `20261204131000_ps_criar_solicitacao_cabecalho_itens.sql` no projeto próprio de Solicitações. Não aplicar em `cadastros-gmap`; as migrations abortam se já existirem dados nativos para evitar conversão destrutiva implícita.
+
+## Incremento: fechamento do formulário após criação
+
+Após a criação bem-sucedida e a atualização da lista, o painel de Nova solicitação é fechado automaticamente, os campos são limpos e o foco retorna ao botão `Nova solicitação`. O botão permanece disponível para uma nova abertura.

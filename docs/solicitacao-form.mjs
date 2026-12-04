@@ -1,5 +1,3 @@
-import { normalizarLocalizadores } from './domain.mjs';
-
 export const MOTIVOS_SOLICITACAO = Object.freeze([
   'Adequação/Ampliação de Entidade',
   'Atender Denúncia',
@@ -36,6 +34,7 @@ export const AMBIENTES_SOLICITACAO = Object.freeze([
 ]);
 
 export const PRIORIDADES_SOLICITACAO = Object.freeze(['CRITICA', 'ALTA', 'MEDIA', 'BAIXA']);
+export const ORIGENS_LOCALIZADOR = Object.freeze(['REDMINE', 'SEI', 'GMAP', 'DELIBERACAO', 'OUTRA']);
 
 function requiredText(value, label) {
   const normalized = String(value ?? '').trim();
@@ -43,9 +42,22 @@ function requiredText(value, label) {
   return normalized;
 }
 
-function option(value, options, label) {
+function option(value, options, label, { optional = false } = {}) {
+  if (optional && (value === '' || value == null)) return null;
   const normalized = requiredText(value, label);
   if (!options.includes(normalized)) throw new Error(`${label} inválido.`);
+  return normalized;
+}
+
+function normalizeLocalizadorValue(value, origin, itemIndex) {
+  const normalized = String(value ?? '').trim();
+  if (!normalized) return null;
+  if (!origin) throw new Error(`Defina a origem do localizador antes do valor do item ${itemIndex}.`);
+  if (origin === 'REDMINE') {
+    const digits = normalized.replace(/^#/, '');
+    if (!/^\d+$/.test(digits)) throw new Error(`Número Redmine do item ${itemIndex} inválido.`);
+    return digits;
+  }
   return normalized;
 }
 
@@ -54,30 +66,40 @@ export function validarSolicitacaoCompleta(input = {}) {
     throw new Error('Inclua ao menos um item na solicitação.');
   }
 
+  const localizadorOrigem = option(
+    input.localizadorOrigem,
+    ORIGENS_LOCALIZADOR,
+    'Origem do localizador',
+    { optional: true },
+  );
+
   const itens = input.itens.map((item, index) => {
+    const itemNumber = index + 1;
     const quantidade = Number(item.quantidadeSolicitada);
     if (!Number.isFinite(quantidade) || quantidade <= 0) {
-      throw new Error(`A quantidade do item ${index + 1} deve ser maior que zero.`);
+      throw new Error(`A quantidade do item ${itemNumber} deve ser maior que zero.`);
     }
 
-    const prioridade = item.prioridade === '' || item.prioridade == null
-      ? null
-      : option(item.prioridade, PRIORIDADES_SOLICITACAO, 'Prioridade');
+    const prioridade = option(item.prioridade, PRIORIDADES_SOLICITACAO, 'Prioridade', { optional: true });
+    const motivo = option(item.motivoSolicitacao, MOTIVOS_SOLICITACAO, `Motivo da solicitação do item ${itemNumber}`);
+    const ambiente = option(item.ambiente, AMBIENTES_SOLICITACAO, `Ambiente do item ${itemNumber}`);
 
     return {
-      material_ref: requiredText(item.materialRef, `Material do item ${index + 1}`),
+      material_ref: requiredText(item.materialRef, `Material do item ${itemNumber}`),
       quantidade_solicitada: quantidade,
       prioridade,
+      motivo_solicitacao: motivo,
+      ambiente,
+      localizador_valor: normalizeLocalizadorValue(item.localizadorValor, localizadorOrigem, itemNumber),
       observacao_material: String(item.observacaoMaterial ?? '').trim() || null,
+      provas_visuais: Array.isArray(item.provasVisuais) ? item.provasVisuais : [],
     };
   });
 
   return {
     status: 'NOVA',
     entidade_ref: requiredText(input.entidadeRef, 'Entidade'),
-    motivo_solicitacao: option(input.motivoSolicitacao, MOTIVOS_SOLICITACAO, 'Motivo da solicitação'),
-    ambiente: option(input.ambiente, AMBIENTES_SOLICITACAO, 'Ambiente'),
-    localizadores: normalizarLocalizadores(input.localizadores ?? []),
+    localizador_origem: localizadorOrigem,
     itens,
   };
 }

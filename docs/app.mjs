@@ -2,7 +2,12 @@ import { STATUS_SOLICITACAO } from './domain.mjs';
 import { createCatalogGateway } from './catalog-gateway.mjs';
 import { createCatalogGatewayTransport } from './catalog-gateway-client.mjs';
 import { createPerfisAdmin, PAPEIS_LOCAIS } from './perfis-admin.mjs';
-import { validarSolicitacaoCompleta } from './solicitacao-form.mjs';
+import {
+  AMBIENTES_SOLICITACAO,
+  MOTIVOS_SOLICITACAO,
+  PRIORIDADES_SOLICITACAO,
+  validarSolicitacaoCompleta,
+} from './solicitacao-form.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 import { createSolicitacoesCreation } from './solicitacoes-creation.mjs';
@@ -50,9 +55,10 @@ const newSolicitationTrigger = document.querySelector('[data-new-solicitation-tr
 const entitySearch = document.querySelector('[data-entity-search]');
 const entityRef = document.querySelector('[data-entity-ref]');
 const entityOptions = document.querySelector('[data-entity-options]');
-const materialSearch = document.querySelector('[data-material-search]');
-const materialRef = document.querySelector('[data-material-ref]');
 const materialOptions = document.querySelector('[data-material-options]');
+const solicitationItems = document.querySelector('[data-solicitation-items]');
+const solicitationItemTemplate = document.querySelector('[data-solicitation-item-template]');
+const addSolicitationItemButton = document.querySelector('[data-add-solicitation-item]');
 
 let solicitacoesClient = null;
 let solicitacoesReader = null;
@@ -70,6 +76,7 @@ const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
 };
+let nextSolicitationItemNumber = 0;
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
 document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
@@ -169,7 +176,7 @@ function renderMySolicitations(solicitations) {
   if (!solicitations.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 7;
+    cell.colSpan = 6;
     cell.textContent = 'Nenhuma solicitação atribuída à conta autenticada.';
     row.append(cell);
     solicitationsRows.append(row);
@@ -182,8 +189,7 @@ function renderMySolicitations(solicitations) {
       solicitation.codigo || solicitation.id,
       solicitation.entidade_ref,
       solicitation.status,
-      solicitation.motivo_solicitacao,
-      solicitation.ambiente,
+      solicitation.localizador_origem || '—',
       solicitation.criado_em ? new Date(solicitation.criado_em).toLocaleDateString('pt-BR') : '—',
     ]) {
       const cell = document.createElement('td');
@@ -234,8 +240,7 @@ function renderSolicitationDetail(detail) {
   addDetailField('Código', solicitation.codigo || solicitation.id);
   addDetailField('Entidade', solicitation.entidade_ref);
   addDetailField('Status', solicitation.status);
-  addDetailField('Motivo', solicitation.motivo_solicitacao);
-  addDetailField('Ambiente', solicitation.ambiente);
+  addDetailField('Origem do localizador', solicitation.localizador_origem);
   addDetailField('Criada em', solicitation.criado_em
     ? new Date(solicitation.criado_em).toLocaleString('pt-BR')
     : '—');
@@ -248,6 +253,9 @@ function renderSolicitationDetail(detail) {
       item.material_ref,
       item.quantidade_solicitada,
       item.prioridade,
+      item.motivo_solicitacao,
+      item.ambiente,
+      item.localizador_valor,
       item.observacao_material,
     ]) {
       const cell = document.createElement('td');
@@ -343,15 +351,69 @@ function resetSolicitationDetail() {
   currentSolicitationDetail = null;
 }
 
+function populateItemSelect(select, values, placeholder) {
+  select.replaceChildren();
+  const emptyOption = document.createElement('option');
+  emptyOption.value = '';
+  emptyOption.textContent = placeholder;
+  select.append(emptyOption);
+  for (const value of values) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    select.append(option);
+  }
+}
+
+function updateSolicitationItemControls() {
+  const items = [...solicitationItems.querySelectorAll('[data-solicitation-item]')];
+  for (const [index, item] of items.entries()) {
+    item.querySelector('[data-item-title]').textContent = `Item ${index + 1}`;
+    const removeButton = item.querySelector('[data-remove-solicitation-item]');
+    removeButton.hidden = items.length === 1;
+    removeButton.disabled = items.length === 1;
+  }
+}
+
+function addSolicitationItem() {
+  const item = solicitationItemTemplate.content.firstElementChild.cloneNode(true);
+  item.dataset.itemNumber = String(++nextSolicitationItemNumber);
+  populateItemSelect(item.querySelector('[data-item-field="prioridade"]'), PRIORIDADES_SOLICITACAO, 'Sem prioridade');
+  populateItemSelect(item.querySelector('[data-item-field="motivo_solicitacao"]'), MOTIVOS_SOLICITACAO, 'Selecione');
+  populateItemSelect(item.querySelector('[data-item-field="ambiente"]'), AMBIENTES_SOLICITACAO, 'Selecione');
+  connectCatalogAutocomplete({
+    kind: 'materials',
+    input: item.querySelector('[data-item-material-search]'),
+    hidden: item.querySelector('[data-item-material-ref]'),
+  });
+  solicitationItems.append(item);
+  updateSolicitationItemControls();
+  return item;
+}
+
+function resetNewSolicitationFields() {
+  newSolicitationForm.reset();
+  entityRef.value = '';
+  solicitationItems.replaceChildren();
+  nextSolicitationItemNumber = 0;
+  addSolicitationItem();
+}
+
 function resetNewSolicitation() {
   newSolicitationPanel.hidden = true;
   newSolicitationTrigger.disabled = true;
   newSolicitationTrigger.title = 'Disponível após o login, aprovação e carregamento dos catálogos';
-  newSolicitationForm.reset();
+  resetNewSolicitationFields();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
   entityRef.value = '';
-  materialRef.value = '';
+}
+
+function closeNewSolicitationForm() {
+  newSolicitationPanel.hidden = true;
+  resetNewSolicitationFields();
+  newSolicitationFeedback.textContent = '';
+  newSolicitationFeedback.dataset.state = 'info';
 }
 
 function getCatalogOption(kind, row) {
@@ -406,7 +468,18 @@ function connectCatalogAutocomplete({ kind, input, hidden }) {
 }
 
 connectCatalogAutocomplete({ kind: 'entities', input: entitySearch, hidden: entityRef });
-connectCatalogAutocomplete({ kind: 'materials', input: materialSearch, hidden: materialRef });
+addSolicitationItem();
+
+solicitationItems.addEventListener('click', (event) => {
+  const removeButton = event.target.closest('[data-remove-solicitation-item]');
+  if (!removeButton || removeButton.disabled) return;
+  removeButton.closest('[data-solicitation-item]').remove();
+  updateSolicitationItemControls();
+});
+
+addSolicitationItemButton.addEventListener('click', () => {
+  addSolicitationItem();
+});
 
 async function loadLocalProfile(session) {
   const { data: profile, error: profileError } = await solicitacoesReader.getProfile(session.user.id);
@@ -692,21 +765,24 @@ newSolicitationForm.addEventListener('submit', async (event) => {
   if (submitButton) submitButton.disabled = true;
   const formData = new FormData(newSolicitationForm);
   const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
-  const localizadorValor = String(formData.get('localizador_valor') || '').trim();
   try {
+    const itens = [...solicitationItems.querySelectorAll('[data-solicitation-item]')].map((item) => ({
+      materialRef: item.querySelector('[data-item-material-ref]').value,
+      quantidadeSolicitada: item.querySelector('[data-item-field="quantidade_solicitada"]').value,
+      prioridade: item.querySelector('[data-item-field="prioridade"]').value,
+      motivoSolicitacao: item.querySelector('[data-item-field="motivo_solicitacao"]').value,
+      ambiente: item.querySelector('[data-item-field="ambiente"]').value,
+      localizadorValor: item.querySelector('[data-item-field="localizador_valor"]').value,
+      observacaoMaterial: item.querySelector('[data-item-field="observacao_material"]').value,
+      provasVisuais: [],
+    }));
+    if (solicitationItems.querySelector('[data-item-visual-proof]')?.files?.length) {
+      throw new Error('O upload de prova visual ainda aguarda a integração do Storage. Remova o arquivo para abrir a solicitação sem anexo.');
+    }
     const input = {
       entidadeRef: formData.get('entidade_ref'),
-      motivoSolicitacao: formData.get('motivo_solicitacao'),
-      ambiente: formData.get('ambiente'),
-      localizadores: localizadorOrigem && localizadorValor
-        ? [{ origem: localizadorOrigem, valor: localizadorValor }]
-        : [],
-      itens: [{
-        materialRef: formData.get('material_ref'),
-        quantidadeSolicitada: formData.get('quantidade_solicitada'),
-        prioridade: formData.get('prioridade'),
-        observacaoMaterial: formData.get('observacao_material'),
-      }],
+      localizadorOrigem,
+      itens,
     };
     const payload = validarSolicitacaoCompleta(input);
     const result = await solicitacoesCreation.create(input);
@@ -716,10 +792,9 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     newSolicitationFeedback.textContent = solicitationId
       ? `Solicitação ${solicitationId} criada com sucesso.`
       : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
-    newSolicitationForm.reset();
-    entityRef.value = '';
-    materialRef.value = '';
     await loadMySolicitations();
+    closeNewSolicitationForm();
+    newSolicitationTrigger.focus();
   } catch (error) {
     newSolicitationFeedback.dataset.state = 'error';
     newSolicitationFeedback.textContent = error.message || 'Não foi possível criar a solicitação.';
