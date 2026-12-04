@@ -154,12 +154,10 @@
           </div>
           <span class="muted-label">Gateway canônico · gravação protegida</span>
         </div>
-        <p class="muted">Entidade e Material são validados no gateway somente leitura do <code>cadastros-gmap</code> antes da gravação transacional no Painel de Solicitações.</p>
         <form class="request-form" data-new-solicitation-form>
           <section class="form-section form-wide" aria-labelledby="new-solicitation-header-title">
             <div class="form-section-heading">
               <div><p class="eyebrow">Cabecalho</p><h3 id="new-solicitation-header-title">Dados da solicitacao</h3></div>
-              <span class="muted-label">1 registro em <code>ps_solicitacoes</code></span>
             </div>
             <div class="request-header-fields">
               <label> Entidade
@@ -217,6 +215,7 @@
           </section>
 
           <div class="form-wide form-actions">
+            <button class="button button-secondary" type="button" data-cancel-new-solicitation>Cancelar</button>
             <button class="button button-primary" type="submit">Abrir solicitacao</button>
             <span class="form-feedback" data-new-solicitation-feedback></span>
           </div>

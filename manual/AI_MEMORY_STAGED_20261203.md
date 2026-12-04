@@ -238,3 +238,11 @@ O contrato atual do frontend envia esses campos dentro de cada item. É necessá
 ## Incremento: fechamento do formulário após criação
 
 Após a criação bem-sucedida e a atualização da lista, o painel de Nova solicitação é fechado automaticamente, os campos são limpos e o foco retorna ao botão `Nova solicitação`. O botão permanece disponível para uma nova abertura.
+
+O painel também permanece oculto no carregamento e após a autenticação; ele só fica visível quando o usuário clica em `Nova solicitação`.
+
+Foi incluído o botão `Cancelar`, que fecha o formulário sem persistir dados, limpa os campos e retorna o foco ao botão de abertura.
+
+## Ajuste visual: simplificação do formulário
+
+Removidos do componente de Nova solicitação o texto explicativo sobre validação no gateway e o rótulo técnico `1 registro em ps_solicitacoes`. Nenhuma regra funcional foi alterada.

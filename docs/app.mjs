@@ -52,6 +52,7 @@ const newSolicitationPanel = document.querySelector('[data-new-solicitation-pane
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
 const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
+const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
 const entitySearch = document.querySelector('[data-entity-search]');
 const entityRef = document.querySelector('[data-entity-ref]');
 const entityOptions = document.querySelector('[data-entity-options]');
@@ -525,7 +526,7 @@ async function loadLocalProfile(session) {
     && solicitacoesCreation
     && catalogsReady;
   if (canCreate) {
-    newSolicitationPanel.hidden = false;
+    newSolicitationPanel.hidden = true;
     newSolicitationTrigger.disabled = false;
     newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   } else {
@@ -545,8 +546,14 @@ async function loadLocalProfile(session) {
 
 newSolicitationTrigger.addEventListener('click', () => {
   if (newSolicitationTrigger.disabled) return;
+  newSolicitationPanel.hidden = false;
   newSolicitationPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   entitySearch.focus();
+});
+
+cancelNewSolicitationButton.addEventListener('click', () => {
+  closeNewSolicitationForm();
+  newSolicitationTrigger.focus();
 });
 
 async function renderSession(session) {
