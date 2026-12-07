@@ -42,6 +42,12 @@ const solicitationsPanel = document.querySelector('[data-solicitations-panel]');
 const solicitationsStatus = document.querySelector('[data-solicitations-status]');
 const solicitationsFeedback = document.querySelector('[data-solicitations-feedback]');
 const solicitationsRows = document.querySelector('[data-solicitacoes-rows]');
+const solicitationStatusCounters = new Map(
+  [...document.querySelectorAll('[data-status-counter]')].map((card) => [
+    card.dataset.statusCounter,
+    card.querySelector('[data-status-counter-value]'),
+  ]),
+);
 const solicitationDetail = document.querySelector('[data-solicitation-detail]');
 const solicitationDetailFeedback = document.querySelector('[data-detail-feedback]');
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
@@ -179,8 +185,17 @@ function setSolicitationsFeedback(message, isError = false) {
   solicitationsFeedback.dataset.state = isError ? 'error' : 'info';
 }
 
+function renderSolicitationCounters(solicitations = []) {
+  const counts = new Map(STATUS_SOLICITACAO.map((status) => [status, 0]));
+  for (const solicitation of solicitations) {
+    if (counts.has(solicitation.status)) counts.set(solicitation.status, counts.get(solicitation.status) + 1);
+  }
+  for (const [status, value] of solicitationStatusCounters) value.textContent = String(counts.get(status) || 0);
+}
+
 function renderMySolicitations(solicitations) {
   solicitationsRows.replaceChildren();
+  renderSolicitationCounters(solicitations);
   if (!solicitations.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
@@ -347,6 +362,7 @@ function resetSolicitations() {
   solicitationsStatus.textContent = 'Somente registros atribuídos';
   setSolicitationsFeedback('');
   solicitationsRows.replaceChildren();
+  renderSolicitationCounters();
 }
 
 function resetSolicitationDetail() {

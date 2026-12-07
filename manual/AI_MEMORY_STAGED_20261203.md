@@ -254,3 +254,10 @@ As seções `Integração em validação`, `Shared Kernel` e `Próximo increment
 Correção complementar: a regra CSS `.notice { display: flex; }` sobrescrevia o atributo HTML `hidden`. Foi adicionada a regra global `[hidden] { display: none !important; }` para garantir a ocultação efetiva das seções restritas e dos demais controles ocultáveis.
 
 Removida a tag visual `environment-badge` do cabeçalho do painel.
+
+## Incremento: contadores do fluxo de solicitações
+
+- Os cards da visão geral agora exibem os cinco status do domínio: `TRIAGEM`, `NOVA`, `ANALISADA`, `DESPACHADA` e `FINALIZADA`.
+- As contagens são calculadas a partir dos registros retornados para a conta autenticada, incluindo a fila de trabalho aplicável a APROV, N2 e N3.
+- Os contadores são zerados ao limpar a lista de solicitações, inclusive no logout.
+- A grade visual foi ajustada para acomodar os cinco cards em telas largas, preservando os breakpoints responsivos existentes.

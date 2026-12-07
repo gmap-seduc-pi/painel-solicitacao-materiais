@@ -130,7 +130,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .catalog-item strong { color: var(--brand); font-size: 1.45rem; margin-top: auto; }
 .catalog-item small { color: var(--muted); font-size: 0.78rem; }
 
-.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); margin-top: 18px; }
+.kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(5, 1fr); margin-top: 18px; }
 .kpi-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; min-height: 132px; padding: 20px; }
 .kpi-card > span { color: var(--muted); font-size: 0.88rem; font-weight: 600; }
 .kpi-card strong { color: var(--brand); font-size: 2.1rem; letter-spacing: -0.05em; margin-top: auto; }
