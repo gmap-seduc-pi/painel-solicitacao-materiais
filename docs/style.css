@@ -116,7 +116,11 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .timeline-content { display: grid; gap: 4px; padding: 0 8px 18px 0; }
 .timeline-content strong { color: var(--ink); }
 .timeline-content span { color: var(--muted); font-size: 0.82rem; }
-.request-detail-card .admin-table { min-width: 1080px; }
+.request-detail-card .table-wrap { overflow-x: visible; }
+.request-detail-card .admin-table { min-width: 0; table-layout: fixed; width: 100%; }
+.request-detail-card .admin-table th,
+.request-detail-card .admin-table td { overflow-wrap: anywhere; white-space: normal; }
+.request-detail-card .admin-table input { max-width: 100%; min-width: 0; }
 .detail-actions { background: var(--soft); border-radius: 10px; display: grid; gap: 14px; margin: 20px 0 24px; padding: 16px; }
 .detail-actions label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .detail-actions textarea, .detail-actions input { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
@@ -137,6 +141,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .solicitation-filters { align-items: end; display: grid; gap: 14px; grid-template-columns: 1fr 1.4fr 1.4fr 1.4fr 1fr auto; margin: 20px 0; }
 .solicitation-filters label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .solicitation-filters input, .solicitation-filters select { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
+.list-footer { align-items: center; display: flex; gap: 18px; justify-content: space-between; }
+.list-footer .form-feedback { margin: 0; }
 .pagination-controls { align-items: center; display: flex; gap: 14px; justify-content: flex-end; margin: 18px 0; }
 .form-wide { grid-column: 1 / -1; }
 .form-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; }
@@ -173,6 +179,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
   .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: repeat(2, 1fr); }
   .solicitation-filters .form-actions { grid-column: 1 / -1; }
+  .list-footer { align-items: flex-start; flex-direction: column; gap: 0; }
+  .pagination-controls { justify-content: flex-start; }
 }
 
 @media (max-width: 520px) {

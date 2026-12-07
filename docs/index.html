@@ -105,8 +105,6 @@
           </div>
           <span class="muted-label" data-solicitations-status>Todas as solicitações</span>
         </div>
-        <p class="muted">Todos os usuários aprovados visualizam as solicitações. As ações disponíveis em cada detalhe dependem do status e da Role da conta.</p>
-        <p class="form-feedback" data-solicitations-feedback></p>
         <form class="solicitation-filters" data-solicitations-filters>
           <label>
             Código da solicitação
@@ -143,10 +141,13 @@
             <tbody data-solicitacoes-rows></tbody>
           </table>
         </div>
-        <div class="pagination-controls" data-solicitations-pagination>
-          <button class="button button-secondary" type="button" data-solicitations-previous disabled>Anterior</button>
-          <span class="muted-label" data-solicitations-page>Página 1</span>
-          <button class="button button-secondary" type="button" data-solicitations-next disabled>Próxima</button>
+        <div class="list-footer">
+          <p class="form-feedback" data-solicitations-feedback></p>
+          <div class="pagination-controls" data-solicitations-pagination>
+            <button class="button button-secondary" type="button" data-solicitations-previous disabled>Anterior</button>
+            <span class="muted-label" data-solicitations-page>Página 1</span>
+            <button class="button button-secondary" type="button" data-solicitations-next disabled>Próxima</button>
+          </div>
         </div>
       </section>
 

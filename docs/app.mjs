@@ -522,7 +522,7 @@ async function openSolicitationDetail(solicitationId) {
     const { data, error } = await solicitacoesReader.getSolicitationDetail(solicitationId);
     if (error) throw error;
     renderSolicitationDetail(await decorateSolicitationDetail(data));
-    solicitationDetailFeedback.textContent = 'Detalhe carregado pela RPC protegida.';
+    solicitationDetailFeedback.textContent = '';
     solicitationDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
     solicitationDetailFeedback.dataset.state = 'error';

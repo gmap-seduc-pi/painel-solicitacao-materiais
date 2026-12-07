@@ -330,3 +330,14 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - O `detail-grid` e a timeline agora ficam lado a lado em uma área de visão geral do detalhe.
 - Em larguras menores, os blocos voltam a ficar empilhados e a timeline preserva o eixo vertical.
+
+## Ajuste visual: remoção de labels técnicas
+
+- Removido o texto explicativo sobre visibilidade por usuário e Role da listagem.
+- Removida a mensagem de sucesso técnica `Detalhe carregado pela RPC protegida.`.
+- O feedback da listagem foi movido para o canto inferior esquerdo, ao lado dos controles de paginação.
+
+## Ajuste visual: tabela de itens sem rolagem lateral
+
+- A tabela de itens do detalhe passou a ocupar 100% da largura disponível, com layout fixo e quebra de conteúdo nas células.
+- Removida a largura mínima que provocava rolagem lateral no `table-wrap` dos materiais.
