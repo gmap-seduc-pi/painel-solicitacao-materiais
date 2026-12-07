@@ -42,6 +42,15 @@ const solicitationsPanel = document.querySelector('[data-solicitations-panel]');
 const solicitationsStatus = document.querySelector('[data-solicitations-status]');
 const solicitationsFeedback = document.querySelector('[data-solicitations-feedback]');
 const solicitationsRows = document.querySelector('[data-solicitacoes-rows]');
+const solicitationsFiltersForm = document.querySelector('[data-solicitations-filters]');
+const solicitationFilterCode = document.querySelector('[data-solicitations-filter-code]');
+const solicitationFilterNameInep = document.querySelector('[data-solicitations-filter-name-inep]');
+const solicitationFilterMaterial = document.querySelector('[data-solicitations-filter-material]');
+const solicitationFilterStatus = document.querySelector('[data-solicitations-filter-status]');
+const solicitationFilterClear = document.querySelector('[data-solicitations-filter-clear]');
+const solicitationsPrevious = document.querySelector('[data-solicitations-previous]');
+const solicitationsNext = document.querySelector('[data-solicitations-next]');
+const solicitationsPageLabel = document.querySelector('[data-solicitations-page]');
 const solicitationStatusCounters = new Map(
   [...document.querySelectorAll('[data-status-counter]')].map((card) => [
     card.dataset.statusCounter,
@@ -80,6 +89,10 @@ let solicitacoesFinalization = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
+const solicitationsPageSize = 10;
+let solicitationsPage = 0;
+let solicitationsTotal = 0;
+let solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
 const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
@@ -100,6 +113,12 @@ document.querySelector('[data-integracao-status]').textContent = solicitacoesCon
   : 'Login local do Painel de Solicitações pendente';
 
 document.querySelector('[data-status-count]').textContent = `${STATUS_SOLICITACAO.length} estados previstos`;
+for (const status of STATUS_SOLICITACAO) {
+  const option = document.createElement('option');
+  option.value = status;
+  option.textContent = status;
+  solicitationFilterStatus.append(option);
+}
 
 function setAuthFeedback(message, isError = false) {
   authFeedback.textContent = message;
@@ -185,12 +204,8 @@ function setSolicitationsFeedback(message, isError = false) {
   solicitationsFeedback.dataset.state = isError ? 'error' : 'info';
 }
 
-function renderSolicitationCounters(solicitations = []) {
-  const counts = new Map(STATUS_SOLICITACAO.map((status) => [status, 0]));
-  for (const solicitation of solicitations) {
-    if (counts.has(solicitation.status)) counts.set(solicitation.status, counts.get(solicitation.status) + 1);
-  }
-  for (const [status, value] of solicitationStatusCounters) value.textContent = String(counts.get(status) || 0);
+function renderSolicitationCounters(counts = {}) {
+  for (const [status, value] of solicitationStatusCounters) value.textContent = String(counts[status] || 0);
 }
 
 function renderMySolicitations(solicitations) {
@@ -200,7 +215,7 @@ function renderMySolicitations(solicitations) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 6;
-    cell.textContent = 'Nenhuma solicitação atribuída à conta autenticada.';
+    cell.textContent = 'Nenhuma solicitação encontrada para os filtros informados.';
     row.append(cell);
     solicitationsRows.append(row);
     return;
@@ -231,21 +246,63 @@ function renderMySolicitations(solicitations) {
   }
 }
 
-async function loadAllSolicitations() {
-  const limit = 100;
-  const rows = [];
-  let offset = 0;
-  while (true) {
-    const { data: page, error } = await solicitacoesReader.listAllSolicitations({ limit, offset });
-    if (error) throw error;
-    const batch = page || [];
-    rows.push(...batch);
-    if (batch.length < limit) break;
-    offset += batch.length;
-  }
+function renderSolicitationsPagination() {
+  const totalPages = Math.max(1, Math.ceil(solicitationsTotal / solicitationsPageSize));
+  solicitationsPageLabel.textContent = `Página ${solicitationsPage + 1} de ${totalPages}`;
+  solicitationsPrevious.disabled = solicitationsPage === 0;
+  solicitationsNext.disabled = solicitationsPage + 1 >= totalPages;
+}
+
+async function resolveEntityRefsForFilter(nomeInep) {
+  if (!nomeInep) return null;
+  if (!catalogGateway) throw new Error('O gateway de Entidades é necessário para filtrar por Nome/INEP.');
+  const entities = await catalogGateway.listEntities({ search: nomeInep, limit: 100 });
+  return (entities || []).map((entity) => entity?.id).filter(Boolean);
+}
+
+async function resolveMaterialRefsForFilter(material) {
+  if (!material) return null;
+  if (!catalogGateway) throw new Error('O gateway de Materiais é necessário para filtrar por Material.');
+  const materials = await catalogGateway.listMaterials({ search: material, limit: 100 });
+  return (materials || []).map((item) => item?.codigo).filter(Boolean);
+}
+
+async function loadSolicitations({ page = solicitationsPage, filters = solicitationsFilters } = {}) {
+  const [entidadeRefs, materialRefs] = await Promise.all([
+    resolveEntityRefsForFilter(filters.nomeInep),
+    resolveMaterialRefsForFilter(filters.material),
+  ]);
+  const { data, error } = await solicitacoesReader.searchSolicitations({
+    limit: solicitationsPageSize,
+    offset: page * solicitationsPageSize,
+    codigo: filters.codigo,
+    entidadeRefs,
+    status: filters.status,
+    materialRefs,
+  });
+  if (error) throw error;
+
+  const result = data || {};
+  const rows = Array.isArray(result.registros) ? result.registros : [];
+  solicitationsPage = page;
+  solicitationsTotal = Number(result.total || 0);
   renderMySolicitations(rows);
-  solicitationsStatus.textContent = `${rows.length} registro(s)`;
-  setSolicitationsFeedback(rows.length ? 'Todas as solicitações foram carregadas.' : 'Nenhuma solicitação disponível.');
+  renderSolicitationCounters(result.contadores || {});
+  renderSolicitationsPagination();
+  solicitationsStatus.textContent = `${solicitationsTotal} registro(s)`;
+  setSolicitationsFeedback(solicitationsTotal ? 'Solicitações carregadas.' : 'Nenhuma solicitação encontrada.');
+}
+
+function showSolicitationsLoadError(error) {
+  solicitationsStatus.textContent = 'Falha no carregamento';
+  solicitationsRows.replaceChildren();
+  renderSolicitationCounters();
+  solicitationsTotal = 0;
+  renderSolicitationsPagination();
+  setSolicitationsFeedback(
+    error.message || 'Não foi possível carregar as solicitações.',
+    true,
+  );
 }
 
 function addDetailField(label, value) {
@@ -364,6 +421,11 @@ function resetSolicitations() {
   setSolicitationsFeedback('');
   solicitationsRows.replaceChildren();
   renderSolicitationCounters();
+  solicitationsPage = 0;
+  solicitationsTotal = 0;
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
+  solicitationsFiltersForm.reset();
+  renderSolicitationsPagination();
 }
 
 function resetSolicitationDetail() {
@@ -529,17 +591,11 @@ async function loadLocalProfile(session) {
   }
   if (profile?.situacao === 'aprovado') {
     solicitationsPanel.hidden = false;
-    setSolicitationsFeedback('Carregando todas as solicitações…');
+    setSolicitationsFeedback('Carregando solicitações…');
     try {
-      await loadAllSolicitations();
+      await loadSolicitations({ page: 0 });
     } catch (error) {
-      solicitationsStatus.textContent = 'Falha no carregamento';
-      solicitationsRows.replaceChildren();
-      renderSolicitationCounters();
-      setSolicitationsFeedback(
-        error.message || 'Não foi possível carregar as solicitações. A migration de leitura global pode estar pendente.',
-        true,
-      );
+      showSolicitationsLoadError(error);
     }
   } else {
     resetSolicitations();
@@ -724,6 +780,54 @@ solicitationsRows.addEventListener('click', (event) => {
   void openSolicitationDetail(button.dataset.solicitationDetailId);
 });
 
+solicitationsFiltersForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  solicitationsFilters = {
+    codigo: solicitationFilterCode.value.trim(),
+    nomeInep: solicitationFilterNameInep.value.trim(),
+    material: solicitationFilterMaterial.value.trim(),
+    status: solicitationFilterStatus.value,
+  };
+  solicitationsPage = 0;
+  setSolicitationsFeedback('Aplicando filtros…');
+  try {
+    await loadSolicitations({ page: 0 });
+  } catch (error) {
+    showSolicitationsLoadError(error);
+  }
+});
+
+solicitationFilterClear.addEventListener('click', async () => {
+  solicitationsFiltersForm.reset();
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
+  solicitationsPage = 0;
+  setSolicitationsFeedback('Limpando filtros…');
+  try {
+    await loadSolicitations({ page: 0 });
+  } catch (error) {
+    showSolicitationsLoadError(error);
+  }
+});
+
+solicitationsPrevious.addEventListener('click', async () => {
+  if (solicitationsPage === 0) return;
+  try {
+    await loadSolicitations({ page: solicitationsPage - 1 });
+  } catch (error) {
+    showSolicitationsLoadError(error);
+  }
+});
+
+solicitationsNext.addEventListener('click', async () => {
+  const totalPages = Math.max(1, Math.ceil(solicitationsTotal / solicitationsPageSize));
+  if (solicitationsPage + 1 >= totalPages) return;
+  try {
+    await loadSolicitations({ page: solicitationsPage + 1 });
+  } catch (error) {
+    showSolicitationsLoadError(error);
+  }
+});
+
 async function executeSolicitationAction(action) {
   const solicitation = currentSolicitationDetail?.solicitacao;
   const items = Array.isArray(currentSolicitationDetail?.itens)
@@ -778,7 +882,7 @@ async function executeSolicitationAction(action) {
       if (result.error) throw result.error;
     }
 
-    await loadAllSolicitations();
+    await loadSolicitations();
     await openSolicitationDetail(solicitation.id);
   } catch (error) {
     for (const button of buttons) button.disabled = false;
@@ -835,7 +939,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     newSolicitationFeedback.textContent = solicitationId
       ? `Solicitação ${solicitationId} criada com sucesso.`
       : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
-    await loadAllSolicitations();
+    await loadSolicitations({ page: 0 });
     closeNewSolicitationForm();
     newSolicitationTrigger.focus();
   } catch (error) {

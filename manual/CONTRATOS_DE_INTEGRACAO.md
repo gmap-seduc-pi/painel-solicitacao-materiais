@@ -246,6 +246,12 @@ O detalhe `ps_detalhe_minhas_solicitacoes` passou a aceitar, além dos atores do
 
 Para que todos os usuários aprovados acompanhem o mesmo conjunto de solicitações, a migration `supabase/migrations/20261207120000_ps_leitura_global_solicitacoes.sql` cria as RPCs locais `ps_todas_solicitacoes` e `ps_detalhe_solicitacao`. Elas permitem leitura global somente a usuários aprovados, sem liberar SELECT direto nas tabelas. A interface usa essas RPCs para a lista, os contadores e o detalhe; as ações continuam condicionadas à Role, ao status e às RPCs protegidas de aprovação, despacho e finalização.
 
+## Incremento implementado — pesquisa e paginação
+
+A migration `supabase/migrations/20261207140000_ps_pesquisa_solicitacoes.sql` cria a RPC local `ps_pesquisar_solicitacoes`, que retorna uma página, o total filtrado e os contadores globais por status. O filtro de código e status é executado no Supabase próprio. O campo Nome/INEP consulta o gateway somente leitura do `cadastros-gmap`, resolve os IDs canônicos das entidades e envia apenas `entidade_ref` para a RPC local. A interface oferece página anterior/próxima e mantém as ações condicionadas à Role/status.
+
+O filtro de Material usa a RPC local `ps_pesquisar_solicitacoes_com_material`: código/descrição são resolvidos no gateway e a RPC verifica a existência de um item correspondente em `ps_itens_solicitacao`, sem duplicar a solicitação na página.
+
 ## Incremento implementado — Slice 1.16
 
 O gateway recebeu resolução canônica de Entidade e Material, e o serviço `docs/solicitacoes-creation.mjs` passou a validar o formulário, resolver a Entidade e todos os Materiais no gateway e somente depois chamar o writer local `ps_criar_solicitacao`. Se qualquer referência não for encontrada, nenhuma persistência é realizada.

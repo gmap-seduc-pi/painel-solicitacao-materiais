@@ -151,12 +151,12 @@ function parseLimit(searchParams) {
 function normalizeSearch(value) {
   return String(value || '')
     .trim()
-    .replace(/[*,()]/g, ' ')
+    .replace(/[*,(),]/g, ' ')
     .replace(/\s+/g, ' ')
     .slice(0, 80);
 }
 
-async function queryCanonicalList({ view, select, orderColumn, search, limit }) {
+async function queryCanonicalList({ view, select, orderColumn, search, searchColumns = [orderColumn], limit }) {
   const catalogKey = CATALOG_READ_KEY;
   if (!catalogKey) throw new Error('O secret do gateway canônico não está configurado.');
 
@@ -167,7 +167,10 @@ async function queryCanonicalList({ view, select, orderColumn, search, limit }) 
   url.searchParams.set('limit', String(limit));
   const normalizedSearch = normalizeSearch(search);
   if (normalizedSearch) {
-    url.searchParams.set(orderColumn, `ilike.*${normalizedSearch}*`);
+    const searchFilters = searchColumns
+      .map((column) => `${column}.ilike.*${normalizedSearch}*`)
+      .join(',');
+    url.searchParams.set('or', `(${searchFilters})`);
   }
 
   const response = await fetch(url, {
@@ -209,6 +212,7 @@ async function handleCatalogRequest(request, pathname) {
       view: 'v_entidades',
       select: ENTITY_SELECT,
       orderColumn: 'nome',
+      searchColumns: ['nome', 'inep'],
       search: url.searchParams.get('search'),
       limit: parseLimit(url.searchParams),
     });
@@ -230,6 +234,7 @@ async function handleCatalogRequest(request, pathname) {
       view: 'v_materiais',
       select: MATERIAL_SELECT,
       orderColumn: 'descricao',
+      searchColumns: ['descricao', 'codigo'],
       search: url.searchParams.get('search'),
       limit: parseLimit(url.searchParams),
     });

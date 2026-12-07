@@ -274,3 +274,23 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - A interface estava chamando `ps_todas_solicitacoes`, mas, se a migration ainda não tivesse sido aplicada remotamente, `loadLocalProfile()` abortava e deixava a área em “Carregando…”, sem exibir a causa.
 - O carregamento agora captura o erro da RPC, limpa os contadores e mostra a mensagem retornada pelo Supabase no próprio bloco de solicitações.
 - A correção definitiva continua sendo aplicar a migration global no projeto `yalowuzaeppcthxdvjgv` antes de validar a listagem entre Roles.
+
+## Incremento: paginação e filtros das solicitações
+
+- A lista passou a usar a RPC local `ps_pesquisar_solicitacoes`, com página de 10 registros, total filtrado e navegação anterior/próxima.
+- Foram adicionados filtros por código da solicitação e status, executados no banco próprio.
+- O filtro Nome/INEP resolve entidades pelo gateway canônico e filtra pelos IDs `entidade_ref`, sem criar cópia ou alterar o Shared Kernel.
+- Os contadores continuam globais por status, independentes da página ou filtro atual.
+- O gateway passou a pesquisar entidades por `nome` ou `inep` e materiais por `descricao` ou `codigo`.
+- Migration pendente de aplicação no Supabase próprio: `supabase/migrations/20261207140000_ps_pesquisa_solicitacoes.sql`.
+
+## Incremento: filtro por material
+
+- Adicionado o campo Material aos filtros da listagem.
+- Código ou descrição são resolvidos pelo gateway canônico; a consulta local filtra solicitações que possuem ao menos um item com o material resolvido.
+- A paginação permanece por solicitação, sem repetir uma solicitação que contenha vários itens correspondentes.
+- Migration pendente de aplicação no Supabase próprio: `supabase/migrations/20261207150000_ps_filtro_material_solicitacoes.sql`.
+
+## Ajuste visual: paginação após a listagem
+
+- O bloco `.pagination-controls` foi movido para abaixo da tabela de solicitações, após a listagem, mantendo os filtros no topo.

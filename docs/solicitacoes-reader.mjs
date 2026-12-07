@@ -28,8 +28,19 @@ export function createSolicitacoesReader(client) {
         .order('criado_em');
     },
 
-    listAllSolicitations({ limit = 100, offset = 0 } = {}) {
-      return client.rpc('ps_todas_solicitacoes', {
+    searchSolicitations({
+      limit = 10,
+      offset = 0,
+      codigo = '',
+      entidadeRefs = null,
+      status = '',
+      materialRefs = null,
+    } = {}) {
+      return client.rpc('ps_pesquisar_solicitacoes_com_material', {
+        p_codigo: codigo || null,
+        p_entidade_refs: entidadeRefs,
+        p_status: status || null,
+        p_material_refs: materialRefs,
         p_limit: limit,
         p_offset: offset,
       });

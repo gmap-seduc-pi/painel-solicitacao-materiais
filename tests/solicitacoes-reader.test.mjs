@@ -54,10 +54,24 @@ test('reader local consulta todas as solicitações por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);
 
-  reader.listAllSolicitations({ limit: 20, offset: 10 });
+  reader.searchSolicitations({
+    limit: 20,
+    offset: 10,
+    codigo: 'PS-001',
+    entidadeRefs: ['ENT-001'],
+    status: 'NOVA',
+    materialRefs: ['MAT-001'],
+  });
 
   assert.deepEqual(client.calls, [
-    ['rpc', 'ps_todas_solicitacoes', { p_limit: 20, p_offset: 10 }],
+    ['rpc', 'ps_pesquisar_solicitacoes_com_material', {
+      p_codigo: 'PS-001',
+      p_entidade_refs: ['ENT-001'],
+      p_status: 'NOVA',
+      p_material_refs: ['MAT-001'],
+      p_limit: 20,
+      p_offset: 10,
+    }],
   ]);
 });
 

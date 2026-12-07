@@ -120,6 +120,10 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .item-note { font-size: 0.78rem; margin: 12px 0 0; }
 .request-form label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
+.solicitation-filters { align-items: end; display: grid; gap: 14px; grid-template-columns: 1fr 1.4fr 1.4fr 1fr auto; margin: 20px 0; }
+.solicitation-filters label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
+.solicitation-filters input, .solicitation-filters select { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
+.pagination-controls { align-items: center; display: flex; gap: 14px; justify-content: flex-end; margin: 18px 0; }
 .form-wide { grid-column: 1 / -1; }
 .form-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; }
 .optional { font-weight: 400; }
@@ -148,7 +152,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-card { grid-template-columns: 1fr; }
   .auth-form { grid-template-columns: 1fr 1fr; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: repeat(2, 1fr); }
+  .solicitation-filters .form-actions { grid-column: 1 / -1; }
 }
 
 @media (max-width: 520px) {
@@ -156,6 +161,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .brand-name { display: none; }
   .page-shell { padding-top: 36px; }
   .auth-form { grid-template-columns: 1fr; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields { grid-template-columns: 1fr; }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: 1fr; }
+  .solicitation-filters .form-actions { grid-column: auto; }
   .notice { padding: 18px; }
 }
