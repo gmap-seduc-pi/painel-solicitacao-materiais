@@ -252,3 +252,5 @@ Removidos do componente de Nova solicitação o texto explicativo sobre validaç
 As seções `Integração em validação`, `Shared Kernel` e `Próximo incremento` passaram a ser exclusivas de usuários `MASTER` com situação `aprovado`. Elas iniciam ocultas, permanecem ocultas para os demais perfis e são ocultadas novamente no logout.
 
 Correção complementar: a regra CSS `.notice { display: flex; }` sobrescrevia o atributo HTML `hidden`. Foi adicionada a regra global `[hidden] { display: none !important; }` para garantir a ocultação efetiva das seções restritas e dos demais controles ocultáveis.
+
+Removida a tag visual `environment-badge` do cabeçalho do painel.

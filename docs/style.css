@@ -56,8 +56,7 @@ a { color: inherit; }
 .brand { align-items: center; display: inline-flex; gap: 12px; text-decoration: none; }
 .brand-mark { color: var(--brand); font-size: 1.2rem; font-weight: 800; letter-spacing: -0.04em; }
 .brand-name { border-left: 1px solid var(--line); color: var(--muted); padding-left: 12px; }
-.environment-badge, .notice-status { color: var(--brand); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.environment-badge { background: var(--soft); border-radius: 999px; padding: 6px 12px; }
+.notice-status { color: var(--brand); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 
 .page-shell { margin: 0 auto; max-width: 1280px; padding: 56px clamp(20px, 5vw, 72px) 32px; }
 .page-heading, .section-heading { align-items: flex-end; display: flex; gap: 24px; justify-content: space-between; }
