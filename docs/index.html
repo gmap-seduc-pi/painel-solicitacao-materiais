@@ -134,7 +134,7 @@
         <div class="table-wrap">
           <table class="admin-table">
             <thead>
-              <tr><th>Código</th><th>Entidade</th><th>Status</th><th>Origem do localizador</th><th>Criada em</th><th>Ações</th></tr>
+              <tr><th>Código</th><th>Nome / INEP</th><th>Status</th><th>Origem</th><th>Criada em</th><th>Ações</th></tr>
             </thead>
             <tbody data-solicitacoes-rows></tbody>
           </table>
@@ -167,9 +167,15 @@
           </div>
         </div>
         <dl class="detail-grid" data-solicitation-detail-fields></dl>
+        <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
+          <div class="form-section-heading">
+            <h3 id="solicitation-timeline-title">Linha do tempo</h3>
+          </div>
+          <ol class="solicitation-timeline" data-solicitation-timeline></ol>
+        </section>
         <div class="table-wrap">
           <table class="admin-table">
-            <thead><tr><th>Material</th><th>Quantidade</th><th>Prioridade</th><th>Motivo</th><th>Ambiente</th><th>Localizador</th><th>Observação</th><th>Liberada</th></tr></thead>
+            <thead><tr><th>Descrição do material</th><th>Prioridade</th><th>Motivo</th><th>Ambiente</th><th>Localizador</th><th>Quantidade solicitada</th><th>Quantidade liberada</th></tr></thead>
             <tbody data-solicitation-detail-items></tbody>
           </table>
         </div>

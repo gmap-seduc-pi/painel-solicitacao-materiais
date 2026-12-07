@@ -294,3 +294,11 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 ## Ajuste visual: paginação após a listagem
 
 - O bloco `.pagination-controls` foi movido para abaixo da tabela de solicitações, após a listagem, mantendo os filtros no topo.
+
+## Incremento: reorganização da listagem, detalhe e timeline
+
+- A listagem agora exibe código da solicitação, Nome/INEP da entidade, status, origem do localizador e data de criação; a entidade é resolvida pelo gateway canônico somente leitura.
+- O detalhe substitui o código bruto da entidade pelo Nome/INEP e mantém código, status e origem do localizador no cabeçalho.
+- Os materiais do detalhe são exibidos por descrição, resolvidos pelo gateway canônico, sem expor o código do cadastro; quando a resolução não está disponível, a interface informa `Cadastro não resolvido`.
+- Os itens do detalhe foram reorganizados para: descrição do material, prioridade, motivo, ambiente, localizador, quantidade solicitada e quantidade liberada.
+- Foi adicionada uma timeline visual derivada dos timestamps e status já existentes em `ps_solicitacoes` (`criado_em`, `aprovado_em`, `executado_em`, `finalizado_em`); não houve alteração de schema nem escrita no Shared Kernel.

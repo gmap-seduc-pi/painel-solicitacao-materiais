@@ -263,3 +263,10 @@ O transporte server-side real ainda não foi criado nem presumido. Portanto, o f
 Foi preparado o teste por GitHub Pages com o workflow `.github/workflows/pages.yml`. A publicação usa somente o conteúdo estático de `docs/` e gera `docs/config.js` durante o job a partir do secret público `SUPABASE_SOLICITACOES_ANON_KEY`. O arquivo runtime é ignorado pelo Git.
 
 O guia `manual/GITHUB_PAGES.md` documenta a configuração, o escopo testável e os limites atuais. O Pages pode validar Auth, perfis, fila, detalhe e RPCs locais; não acessará diretamente o Shared Kernel e não habilitará a criação de solicitações até o gateway server-side existir.
+
+## Exibição de solicitações e detalhe
+
+- A listagem apresenta `codigo`, Nome/INEP da entidade, `status`, `localizador_origem` e `criado_em`.
+- A tela de detalhe resolve `entidade_ref` e `material_ref` pelo `catalog-gateway`, exclusivamente em leitura, para mostrar o Nome/INEP e a descrição do material.
+- A timeline é derivada dos campos de fluxo já retornados pela leitura local: `status`, `criado_em`, `aprovado_em`, `executado_em` e `finalizado_em`.
+- Nenhuma migration ou alteração no Shared Kernel é necessária para este incremento.

@@ -61,6 +61,7 @@ const solicitationDetail = document.querySelector('[data-solicitation-detail]');
 const solicitationDetailFeedback = document.querySelector('[data-detail-feedback]');
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
 const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
+const solicitationTimeline = document.querySelector('[data-solicitation-timeline]');
 const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
@@ -225,7 +226,7 @@ function renderMySolicitations(solicitations) {
     const row = document.createElement('tr');
     for (const value of [
       solicitation.codigo || solicitation.id,
-      solicitation.entidade_ref,
+      solicitation.entityDisplay || 'Cadastro não resolvido',
       solicitation.status,
       solicitation.localizador_origem || '—',
       solicitation.criado_em ? new Date(solicitation.criado_em).toLocaleDateString('pt-BR') : '—',
@@ -243,6 +244,34 @@ function renderMySolicitations(solicitations) {
     actions.append(detailButton);
     row.append(actions);
     solicitationsRows.append(row);
+  }
+}
+
+function formatEntityNameInep(entity) {
+  if (!entity) return null;
+  const name = String(entity.nome || '').trim();
+  const inep = String(entity.inep || '').trim();
+  return [name, inep ? `INEP ${inep}` : ''].filter(Boolean).join(' · ') || null;
+}
+
+async function decorateSolicitationRows(solicitations) {
+  const entityIds = [...new Set(solicitations.map((solicitation) => solicitation.entidade_ref).filter(Boolean))];
+  if (!entityIds.length || !catalogGateway) return solicitations.map((solicitation) => ({
+    ...solicitation,
+    entityDisplay: 'Cadastro não resolvido',
+  }));
+  try {
+    const entities = await catalogGateway.listEntities({ ids: entityIds });
+    const entitiesById = new Map((entities || []).map((entity) => [String(entity.id), entity]));
+    return solicitations.map((solicitation) => ({
+      ...solicitation,
+      entityDisplay: formatEntityNameInep(entitiesById.get(String(solicitation.entidade_ref))) || 'Cadastro não resolvido',
+    }));
+  } catch {
+    return solicitations.map((solicitation) => ({
+      ...solicitation,
+      entityDisplay: 'Cadastro não resolvido',
+    }));
   }
 }
 
@@ -283,7 +312,7 @@ async function loadSolicitations({ page = solicitationsPage, filters = solicitat
   if (error) throw error;
 
   const result = data || {};
-  const rows = Array.isArray(result.registros) ? result.registros : [];
+  const rows = await decorateSolicitationRows(Array.isArray(result.registros) ? result.registros : []);
   solicitationsPage = page;
   solicitationsTotal = Number(result.total || 0);
   renderMySolicitations(rows);
@@ -313,31 +342,124 @@ function addDetailField(label, value) {
   solicitationDetailFields.append(term, description);
 }
 
+function renderSolicitationTimeline(solicitation) {
+  const createdStatus = solicitation.status === 'TRIAGEM' ? 'TRIAGEM' : 'NOVA';
+  const statusLabels = {
+    TRIAGEM: 'Triagem',
+    NOVA: 'Nova',
+    ANALISADA: 'Em análise',
+    DESPACHADA: 'Despachada',
+    FINALIZADA: 'Finalizada',
+  };
+  const steps = [
+    {
+      status: createdStatus,
+      label: statusLabels[createdStatus],
+      action: 'Solicitação criada',
+      timestamp: solicitation.criado_em,
+    },
+    {
+      status: 'ANALISADA',
+      label: statusLabels.ANALISADA,
+      action: 'Aprovação registrada',
+      timestamp: solicitation.aprovado_em,
+    },
+    {
+      status: 'DESPACHADA',
+      label: statusLabels.DESPACHADA,
+      action: 'Despacho registrado',
+      timestamp: solicitation.executado_em,
+    },
+    {
+      status: 'FINALIZADA',
+      label: statusLabels.FINALIZADA,
+      action: 'Finalização registrada',
+      timestamp: solicitation.finalizado_em,
+    },
+  ];
+  const statusOrder = ['TRIAGEM', 'NOVA', 'ANALISADA', 'DESPACHADA', 'FINALIZADA'];
+  const currentIndex = statusOrder.indexOf(solicitation.status);
+  solicitationTimeline.replaceChildren();
+
+  for (const step of steps) {
+    const stepIndex = statusOrder.indexOf(step.status);
+    if (!step.timestamp && step.status !== solicitation.status && step.status !== createdStatus) continue;
+    const entry = document.createElement('li');
+    entry.className = stepIndex < currentIndex ? 'is-complete' : stepIndex === currentIndex ? 'is-current' : 'is-pending';
+    const marker = document.createElement('span');
+    marker.className = 'timeline-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    const content = document.createElement('div');
+    content.className = 'timeline-content';
+    const title = document.createElement('strong');
+    title.textContent = step.label;
+    const description = document.createElement('span');
+    description.textContent = step.timestamp
+      ? `${step.action} · ${new Date(step.timestamp).toLocaleString('pt-BR')}`
+      : `${step.action} · status atual`;
+    content.append(title, description);
+    entry.append(marker, content);
+    solicitationTimeline.append(entry);
+  }
+}
+
+async function decorateSolicitationDetail(detail) {
+  const solicitation = detail?.solicitacao || {};
+  let entity = null;
+  if (catalogGateway && solicitation.entidade_ref) {
+    try {
+      entity = await catalogGateway.getEntity(solicitation.entidade_ref);
+    } catch {
+      entity = null;
+    }
+  }
+  const items = Array.isArray(detail?.itens) ? detail.itens : [];
+  const decoratedItems = await Promise.all(items.map(async (item) => {
+    let material = null;
+    if (catalogGateway && item.material_ref) {
+      try {
+        material = await catalogGateway.getMaterial(item.material_ref);
+      } catch {
+        material = null;
+      }
+    }
+    return {
+      ...item,
+      materialDisplay: material?.descricao || item.material_descricao_snapshot || 'Cadastro não resolvido',
+    };
+  }));
+  return {
+    ...detail,
+    entityDisplay: formatEntityNameInep(entity) || 'Cadastro não resolvido',
+    itens: decoratedItems,
+  };
+}
+
 function renderSolicitationDetail(detail) {
   currentSolicitationDetail = detail;
   const solicitation = detail?.solicitacao || {};
   const items = Array.isArray(detail?.itens) ? detail.itens : [];
   solicitationDetailFields.replaceChildren();
   addDetailField('Código', solicitation.codigo || solicitation.id);
-  addDetailField('Entidade', solicitation.entidade_ref);
+  addDetailField('Nome / INEP da entidade', detail.entityDisplay || 'Cadastro não resolvido');
   addDetailField('Status', solicitation.status);
   addDetailField('Origem do localizador', solicitation.localizador_origem);
   addDetailField('Criada em', solicitation.criado_em
     ? new Date(solicitation.criado_em).toLocaleString('pt-BR')
     : '—');
+  renderSolicitationTimeline(solicitation);
 
   solicitationDetailItems.replaceChildren();
   const action = getSolicitacaoAction(currentProfile, solicitation);
   for (const item of items) {
     const row = document.createElement('tr');
     for (const value of [
-      item.material_ref,
-      item.quantidade_solicitada,
+      item.materialDisplay,
       item.prioridade,
       item.motivo_solicitacao,
       item.ambiente,
       item.localizador_valor,
-      item.observacao_material,
+      item.quantidade_solicitada,
     ]) {
       const cell = document.createElement('td');
       cell.textContent = value ?? '—';
@@ -351,7 +473,7 @@ function renderSolicitationDetail(detail) {
       input.step = '0.001';
       input.placeholder = 'Quantidade';
       input.dataset.approvalQuantity = item.id;
-      input.setAttribute('aria-label', 'Quantidade liberada para ' + item.material_ref);
+      input.setAttribute('aria-label', 'Quantidade liberada para ' + (item.materialDisplay || 'o item'));
       releasedCell.append(input);
 
       const justification = document.createElement('input');
@@ -369,7 +491,7 @@ function renderSolicitationDetail(detail) {
   if (!items.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 5;
+    cell.colSpan = 7;
     cell.textContent = 'Nenhum item encontrado.';
     row.append(cell);
     solicitationDetailItems.append(row);
@@ -389,7 +511,7 @@ async function openSolicitationDetail(solicitationId) {
   try {
     const { data, error } = await solicitacoesReader.getSolicitationDetail(solicitationId);
     if (error) throw error;
-    renderSolicitationDetail(data);
+    renderSolicitationDetail(await decorateSolicitationDetail(data));
     solicitationDetailFeedback.textContent = 'Detalhe carregado pela RPC protegida.';
     solicitationDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
@@ -432,6 +554,7 @@ function resetSolicitationDetail() {
   solicitationDetail.hidden = true;
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
+  solicitationTimeline.replaceChildren();
   solicitationDetailItems.replaceChildren();
   solicitationDetailActions.hidden = true;
   solicitationDetailObservation.value = '';
