@@ -319,3 +319,14 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - O `catalog-gateway` passou a retornar `v_entidades.nome_inep`.
 - A listagem e o detalhe exibem diretamente `nome_inep`, sem concatenar `nome` e `inep`.
 - O autocomplete/dropdown de Entidade da Nova Solicitação usa `nome_inep` como valor visível e mantém apenas o `id` no campo oculto de referência.
+
+## Ajuste visual: detalhe e timeline vertical
+
+- Os campos do cabeçalho do detalhe passaram a ser agrupados em cartões individuais, evitando o desalinhamento entre `dt` e `dd`.
+- A timeline permanece vertical, com etapas concluídas, etapa atual e etapas pendentes em uma trilha de pontos.
+- A tabela de itens recebeu largura mínima própria para manter a leitura dos campos longos sem alterar o contrato de dados.
+
+## Ajuste visual: visão geral lado a lado
+
+- O `detail-grid` e a timeline agora ficam lado a lado em uma área de visão geral do detalhe.
+- Em larguras menores, os blocos voltam a ficar empilhados e a timeline preserva o eixo vertical.

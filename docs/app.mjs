@@ -343,11 +343,14 @@ function showSolicitationsLoadError(error) {
 }
 
 function addDetailField(label, value) {
+  const field = document.createElement('div');
+  field.className = 'detail-field';
   const term = document.createElement('dt');
   term.textContent = label;
   const description = document.createElement('dd');
   description.textContent = value ?? '—';
-  solicitationDetailFields.append(term, description);
+  field.append(term, description);
+  solicitationDetailFields.append(field);
 }
 
 function renderSolicitationTimeline(solicitation) {
@@ -385,13 +388,12 @@ function renderSolicitationTimeline(solicitation) {
       timestamp: solicitation.finalizado_em,
     },
   ];
-  const statusOrder = ['TRIAGEM', 'NOVA', 'ANALISADA', 'DESPACHADA', 'FINALIZADA'];
+  const statusOrder = steps.map((step) => step.status);
   const currentIndex = statusOrder.indexOf(solicitation.status);
   solicitationTimeline.replaceChildren();
 
   for (const step of steps) {
     const stepIndex = statusOrder.indexOf(step.status);
-    if (!step.timestamp && step.status !== solicitation.status && step.status !== createdStatus) continue;
     const entry = document.createElement('li');
     entry.className = stepIndex < currentIndex ? 'is-complete' : stepIndex === currentIndex ? 'is-current' : 'is-pending';
     const marker = document.createElement('span');
@@ -404,7 +406,7 @@ function renderSolicitationTimeline(solicitation) {
     const description = document.createElement('span');
     description.textContent = step.timestamp
       ? `${step.action} · ${new Date(step.timestamp).toLocaleString('pt-BR')}`
-      : `${step.action} · status atual`;
+      : step.status === solicitation.status ? `${step.action} · status atual` : 'Aguardando avanço';
     content.append(title, description);
     entry.append(marker, content);
     solicitationTimeline.append(entry);

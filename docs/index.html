@@ -170,13 +170,17 @@
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
         </div>
-        <dl class="detail-grid" data-solicitation-detail-fields></dl>
-        <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
-          <div class="form-section-heading">
-            <h3 id="solicitation-timeline-title">Linha do tempo</h3>
-          </div>
-          <ol class="solicitation-timeline" data-solicitation-timeline></ol>
-        </section>
+        <div class="detail-overview">
+          <dl class="detail-grid" data-solicitation-detail-fields></dl>
+          <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
+            <div class="form-section-heading">
+              <h3 id="solicitation-timeline-title">Linha do tempo</h3>
+            </div>
+            <div class="timeline-scroll">
+              <ol class="solicitation-timeline" data-solicitation-timeline></ol>
+            </div>
+          </section>
+        </div>
         <div class="table-wrap">
           <table class="admin-table">
             <thead><tr><th>Descrição do material</th><th>Prioridade</th><th>Motivo</th><th>Ambiente</th><th>Localizador</th><th>Quantidade solicitada</th><th>Quantidade liberada</th></tr></thead>
