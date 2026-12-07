@@ -251,9 +251,7 @@ function renderMySolicitations(solicitations) {
 
 function formatEntityNameInep(entity) {
   if (!entity) return null;
-  const name = String(entity.nome || '').trim();
-  const inep = String(entity.inep || '').trim();
-  return [name, inep ? `INEP ${inep}` : ''].filter(Boolean).join(' · ') || null;
+  return String(entity.nome_inep || '').trim() || null;
 }
 
 function formatSolicitationLocalizers(localizers) {
@@ -638,9 +636,8 @@ function closeNewSolicitationForm() {
 
 function getCatalogOption(kind, row) {
   if (kind === 'entities') {
-    const id = String(row.id);
-    const label = [row.nome, row.municipio].filter(Boolean).join(' · ') || id;
-    return { key: `${label} — ${id}`, value: id };
+    const label = String(row.nome_inep || '').trim();
+    return { key: label, value: String(row.id) };
   }
   const code = String(row.codigo);
   return { key: `${code} — ${row.descricao || 'Material'}`, value: code };

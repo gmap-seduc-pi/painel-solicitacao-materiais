@@ -8,7 +8,7 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 |---|---|---|
 | Shared Kernel | Confirmado | Repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). |
 | Auth do Painel de Solicitações | Em implementação | O login e `auth.users` serão próprios do projeto `yalowuzaeppcthxdvjgv`; não compartilhar identidade com o Shared Kernel. |
-| Entidades canônicas | Confirmado | `public.v_entidades` expõe `id TEXT`, `nome`, `inep`, `municipio`, `gre_rotulo`, `tipologia`, `eh_escola`, `zona`, `endereco` e `ativo`. |
+| Entidades canônicas | Confirmado | `public.v_entidades` expõe `id TEXT`, `nome_inep`, `nome`, `inep`, `municipio`, `gre_rotulo`, `tipologia`, `eh_escola`, `zona`, `endereco` e `ativo`. |
 | Materiais canônicos | Confirmado | `public.v_materiais` expõe `codigo TEXT`, `descricao`, `classe`, `tipo_controle` e `ativo`. |
 | Usuários do Shared Kernel | Fora do contrato | Usuários, perfis e autenticação do `cadastros-gmap` não são identidade do Painel de Solicitações. |
 | Fonte de autorização N1/N2/N3 | Próximo slice | Será definida na estrutura local do Painel de Solicitações; não dependerá de `public.perfis` do Shared Kernel. |

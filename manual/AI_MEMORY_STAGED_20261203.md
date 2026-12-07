@@ -313,3 +313,9 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - A listagem passou a exibir uma coluna `Localizadores` com os valores distintos de todos os itens da solicitação.
 - A RPC retorna essa lista agregada junto com cada registro, evitando chamadas individuais ao detalhe.
+
+## Ajuste: uso do campo canônico `nome_inep`
+
+- O `catalog-gateway` passou a retornar `v_entidades.nome_inep`.
+- A listagem e o detalhe exibem diretamente `nome_inep`, sem concatenar `nome` e `inep`.
+- O autocomplete/dropdown de Entidade da Nova Solicitação usa `nome_inep` como valor visível e mantém apenas o `id` no campo oculto de referência.

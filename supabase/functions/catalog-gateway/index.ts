@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:8080',
 ]);
 
-const ENTITY_SELECT = 'id,nome,inep,municipio,gre_rotulo,tipologia,eh_escola,zona,endereco,ativo';
+const ENTITY_SELECT = 'id,nome_inep,nome,inep,municipio,gre_rotulo,tipologia,eh_escola,zona,endereco,ativo';
 const MATERIAL_SELECT = 'codigo,descricao,classe,tipo_controle,ativo';
 const MAX_RESOLUTION_ITEMS = 20;
 const MAX_LIST_ITEMS = 100;
