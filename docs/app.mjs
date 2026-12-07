@@ -34,6 +34,7 @@ const entitySampleLabel = document.querySelector('[data-entity-sample-label]');
 const materialSample = document.querySelector('[data-material-sample]');
 const materialSampleLabel = document.querySelector('[data-material-sample-label]');
 const adminPanel = document.querySelector('[data-admin-panel]');
+const masterOnlySections = [...document.querySelectorAll('[data-master-only]')];
 const adminStatus = document.querySelector('[data-admin-status]');
 const adminFeedback = document.querySelector('[data-admin-feedback]');
 const profileAdminRows = document.querySelector('[data-profile-admin-rows]');
@@ -78,6 +79,12 @@ const catalogSelections = {
   materials: new Map(),
 };
 let nextSolicitationItemNumber = 0;
+
+function setMasterOnlySectionsVisible(visible) {
+  for (const section of masterOnlySections) section.hidden = !visible;
+}
+
+setMasterOnlySectionsVisible(false);
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
 document.querySelector('[data-integracao-status]').textContent = solicitacoesConfiguradas
@@ -487,6 +494,7 @@ async function loadLocalProfile(session) {
   if (profileError) throw profileError;
 
   currentProfile = profile;
+  setMasterOnlySectionsVisible(profile?.perfil === 'MASTER' && profile.situacao === 'aprovado');
   profileName.textContent = profile?.nome || profile?.email || 'Usuário autenticado';
   profileRole.textContent = profile?.perfil ? `${profile.perfil} · ${profile.situacao}` : 'perfil não encontrado';
   if (catalogGateway) {
@@ -573,6 +581,7 @@ async function renderSession(session) {
     resetSolicitations();
     resetSolicitationDetail();
     resetNewSolicitation();
+    setMasterOnlySectionsVisible(false);
     return;
   }
 

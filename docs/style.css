@@ -25,7 +25,7 @@ body {
 button, a { font: inherit; }
 a { color: inherit; }
 
-.app-shell[hidden], .login-screen[hidden] { display: none; }
+[hidden] { display: none !important; }
 .login-screen { align-items: center; display: flex; justify-content: center; min-height: 100vh; padding: 24px; }
 .login-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; padding: 28px; width: min(420px, 100%); }
 .login-brand { align-items: center; display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }

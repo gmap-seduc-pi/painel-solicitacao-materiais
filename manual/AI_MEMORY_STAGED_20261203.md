@@ -246,3 +246,9 @@ Foi incluído o botão `Cancelar`, que fecha o formulário sem persistir dados, 
 ## Ajuste visual: simplificação do formulário
 
 Removidos do componente de Nova solicitação o texto explicativo sobre validação no gateway e o rótulo técnico `1 registro em ps_solicitacoes`. Nenhuma regra funcional foi alterada.
+
+## Controle de visibilidade por perfil
+
+As seções `Integração em validação`, `Shared Kernel` e `Próximo incremento` passaram a ser exclusivas de usuários `MASTER` com situação `aprovado`. Elas iniciam ocultas, permanecem ocultas para os demais perfis e são ocultadas novamente no logout.
+
+Correção complementar: a regra CSS `.notice { display: flex; }` sobrescrevia o atributo HTML `hidden`. Foi adicionada a regra global `[hidden] { display: none !important; }` para garantir a ocultação efetiva das seções restritas e dos demais controles ocultáveis.
