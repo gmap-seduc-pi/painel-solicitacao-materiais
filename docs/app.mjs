@@ -231,20 +231,21 @@ function renderMySolicitations(solicitations) {
   }
 }
 
-async function loadMySolicitations() {
-  const { data: solicitations, error } = await solicitacoesReader.listMySolicitations();
-  if (error) throw error;
-  const rowsById = new Map((solicitations || []).map((solicitation) => [solicitation.id, solicitation]));
-  const canUseWorkQueue = ['APROV', 'N2', 'N3'].includes(currentProfile?.perfil);
-  if (canUseWorkQueue) {
-    const { data: queue, error: queueError } = await solicitacoesReader.listWorkQueue();
-    if (queueError) throw queueError;
-    for (const solicitation of queue || []) rowsById.set(solicitation.id, solicitation);
+async function loadAllSolicitations() {
+  const limit = 100;
+  const rows = [];
+  let offset = 0;
+  while (true) {
+    const { data: page, error } = await solicitacoesReader.listAllSolicitations({ limit, offset });
+    if (error) throw error;
+    const batch = page || [];
+    rows.push(...batch);
+    if (batch.length < limit) break;
+    offset += batch.length;
   }
-  const rows = [...rowsById.values()];
   renderMySolicitations(rows);
   solicitationsStatus.textContent = `${rows.length} registro(s)`;
-  setSolicitationsFeedback(rows.length ? 'Solicitações atribuídas e fila de trabalho carregadas.' : 'Nenhuma solicitação disponível.');
+  setSolicitationsFeedback(rows.length ? 'Todas as solicitações foram carregadas.' : 'Nenhuma solicitação disponível.');
 }
 
 function addDetailField(label, value) {
@@ -329,7 +330,7 @@ async function openSolicitationDetail(solicitationId) {
   solicitationDetailFeedback.dataset.state = 'info';
   solicitationDetailFeedback.textContent = 'Carregando detalhe…';
   try {
-    const { data, error } = await solicitacoesReader.getMySolicitationDetail(solicitationId);
+    const { data, error } = await solicitacoesReader.getSolicitationDetail(solicitationId);
     if (error) throw error;
     renderSolicitationDetail(data);
     solicitationDetailFeedback.textContent = 'Detalhe carregado pela RPC protegida.';
@@ -359,7 +360,7 @@ function resetAdmin() {
 
 function resetSolicitations() {
   solicitationsPanel.hidden = true;
-  solicitationsStatus.textContent = 'Somente registros atribuídos';
+  solicitationsStatus.textContent = 'Todas as solicitações';
   setSolicitationsFeedback('');
   solicitationsRows.replaceChildren();
   renderSolicitationCounters();
@@ -528,8 +529,18 @@ async function loadLocalProfile(session) {
   }
   if (profile?.situacao === 'aprovado') {
     solicitationsPanel.hidden = false;
-    setSolicitationsFeedback('Carregando solicitações atribuídas…');
-    await loadMySolicitations();
+    setSolicitationsFeedback('Carregando todas as solicitações…');
+    try {
+      await loadAllSolicitations();
+    } catch (error) {
+      solicitationsStatus.textContent = 'Falha no carregamento';
+      solicitationsRows.replaceChildren();
+      renderSolicitationCounters();
+      setSolicitationsFeedback(
+        error.message || 'Não foi possível carregar as solicitações. A migration de leitura global pode estar pendente.',
+        true,
+      );
+    }
   } else {
     resetSolicitations();
   }
@@ -767,7 +778,7 @@ async function executeSolicitationAction(action) {
       if (result.error) throw result.error;
     }
 
-    await loadMySolicitations();
+    await loadAllSolicitations();
     await openSolicitationDetail(solicitation.id);
   } catch (error) {
     for (const button of buttons) button.disabled = false;
@@ -824,7 +835,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     newSolicitationFeedback.textContent = solicitationId
       ? `Solicitação ${solicitationId} criada com sucesso.`
       : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
-    await loadMySolicitations();
+    await loadAllSolicitations();
     closeNewSolicitationForm();
     newSolicitationTrigger.focus();
   } catch (error) {

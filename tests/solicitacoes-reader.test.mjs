@@ -50,14 +50,14 @@ test('reader local lista perfis para a área administrativa protegida por RLS', 
   ]);
 });
 
-test('reader local consulta somente as solicitações do usuário por RPC', () => {
+test('reader local consulta todas as solicitações por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);
 
-  reader.listMySolicitations({ limit: 20, offset: 10 });
+  reader.listAllSolicitations({ limit: 20, offset: 10 });
 
   assert.deepEqual(client.calls, [
-    ['rpc', 'ps_minhas_solicitacoes', { p_limit: 20, p_offset: 10 }],
+    ['rpc', 'ps_todas_solicitacoes', { p_limit: 20, p_offset: 10 }],
   ]);
 });
 
@@ -76,10 +76,10 @@ test('reader local consulta detalhe e itens por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);
 
-  reader.getMySolicitationDetail('request-1');
+  reader.getSolicitationDetail('request-1');
 
   assert.deepEqual(client.calls, [
-    ['rpc', 'ps_detalhe_minhas_solicitacoes', { p_solicitacao_id: 'request-1' }],
+    ['rpc', 'ps_detalhe_solicitacao', { p_solicitacao_id: 'request-1' }],
   ]);
-  assert.throws(() => reader.getMySolicitationDetail(), /solicitationId é obrigatório/);
+  assert.throws(() => reader.getSolicitationDetail(), /solicitationId é obrigatório/);
 });

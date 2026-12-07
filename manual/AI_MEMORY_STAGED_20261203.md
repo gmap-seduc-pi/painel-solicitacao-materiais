@@ -261,3 +261,16 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - As contagens são calculadas a partir dos registros retornados para a conta autenticada, incluindo a fila de trabalho aplicável a APROV, N2 e N3.
 - Os contadores são zerados ao limpar a lista de solicitações, inclusive no logout.
 - A grade visual foi ajustada para acomodar os cinco cards em telas largas, preservando os breakpoints responsivos existentes.
+
+## Incremento: visibilidade global das solicitações
+
+- A lista e os contadores agora usam a RPC local `ps_todas_solicitacoes`, disponível para qualquer usuário local aprovado, com paginação automática até carregar todos os registros.
+- O detalhe usa `ps_detalhe_solicitacao`, também com leitura global para usuários aprovados.
+- A visibilidade foi separada da autorização: aprovação, despacho e finalização continuam aparecendo somente quando a Role e o status da solicitação permitem, e continuam protegidas pelas RPCs de negócio.
+- Migration pendente de aplicação no Supabase próprio: `supabase/migrations/20261207120000_ps_leitura_global_solicitacoes.sql`.
+
+## Diagnóstico: lista sem solicitações após leitura global
+
+- A interface estava chamando `ps_todas_solicitacoes`, mas, se a migration ainda não tivesse sido aplicada remotamente, `loadLocalProfile()` abortava e deixava a área em “Carregando…”, sem exibir a causa.
+- O carregamento agora captura o erro da RPC, limpa os contadores e mostra a mensagem retornada pelo Supabase no próprio bloco de solicitações.
+- A correção definitiva continua sendo aplicar a migration global no projeto `yalowuzaeppcthxdvjgv` antes de validar a listagem entre Roles.

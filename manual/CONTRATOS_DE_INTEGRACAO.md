@@ -242,6 +242,10 @@ Foi aplicada a migration `supabase/migrations/20261201170000_ps_fila_trabalho_so
 
 O detalhe `ps_detalhe_minhas_solicitacoes` passou a aceitar, além dos atores do registro, o acesso do papel correspondente à fila e ao estado atual. A tela combina os registros individuais com a fila de trabalho e mantém as ações protegidas pelas RPCs de negócio. SELECT direto em `ps_solicitacoes` e `ps_itens_solicitacao` permanece negado para `authenticated`.
 
+## Incremento implementado — leitura global das Solicitações
+
+Para que todos os usuários aprovados acompanhem o mesmo conjunto de solicitações, a migration `supabase/migrations/20261207120000_ps_leitura_global_solicitacoes.sql` cria as RPCs locais `ps_todas_solicitacoes` e `ps_detalhe_solicitacao`. Elas permitem leitura global somente a usuários aprovados, sem liberar SELECT direto nas tabelas. A interface usa essas RPCs para a lista, os contadores e o detalhe; as ações continuam condicionadas à Role, ao status e às RPCs protegidas de aprovação, despacho e finalização.
+
 ## Incremento implementado — Slice 1.16
 
 O gateway recebeu resolução canônica de Entidade e Material, e o serviço `docs/solicitacoes-creation.mjs` passou a validar o formulário, resolver a Entidade e todos os Materiais no gateway e somente depois chamar o writer local `ps_criar_solicitacao`. Se qualquer referência não for encontrada, nenhuma persistência é realizada.

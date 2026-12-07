@@ -28,8 +28,8 @@ export function createSolicitacoesReader(client) {
         .order('criado_em');
     },
 
-    listMySolicitations({ limit = 50, offset = 0 } = {}) {
-      return client.rpc('ps_minhas_solicitacoes', {
+    listAllSolicitations({ limit = 100, offset = 0 } = {}) {
+      return client.rpc('ps_todas_solicitacoes', {
         p_limit: limit,
         p_offset: offset,
       });
@@ -42,9 +42,9 @@ export function createSolicitacoesReader(client) {
       });
     },
 
-    getMySolicitationDetail(solicitationId) {
+    getSolicitationDetail(solicitationId) {
       if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
-      return client.rpc('ps_detalhe_minhas_solicitacoes', {
+      return client.rpc('ps_detalhe_solicitacao', {
         p_solicitacao_id: solicitationId,
       });
     },
