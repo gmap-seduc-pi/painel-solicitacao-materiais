@@ -46,6 +46,7 @@ const solicitationsFiltersForm = document.querySelector('[data-solicitations-fil
 const solicitationFilterCode = document.querySelector('[data-solicitations-filter-code]');
 const solicitationFilterNameInep = document.querySelector('[data-solicitations-filter-name-inep]');
 const solicitationFilterMaterial = document.querySelector('[data-solicitations-filter-material]');
+const solicitationFilterLocalizador = document.querySelector('[data-solicitations-filter-localizador]');
 const solicitationFilterStatus = document.querySelector('[data-solicitations-filter-status]');
 const solicitationFilterClear = document.querySelector('[data-solicitations-filter-clear]');
 const solicitationsPrevious = document.querySelector('[data-solicitations-previous]');
@@ -93,7 +94,7 @@ let currentSolicitationDetail = null;
 const solicitationsPageSize = 10;
 let solicitationsPage = 0;
 let solicitationsTotal = 0;
-let solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
+let solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
 const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
@@ -215,7 +216,7 @@ function renderMySolicitations(solicitations) {
   if (!solicitations.length) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 6;
+    cell.colSpan = 7;
     cell.textContent = 'Nenhuma solicitação encontrada para os filtros informados.';
     row.append(cell);
     solicitationsRows.append(row);
@@ -229,6 +230,7 @@ function renderMySolicitations(solicitations) {
       solicitation.entityDisplay || 'Cadastro não resolvido',
       solicitation.status,
       solicitation.localizador_origem || '—',
+      formatSolicitationLocalizers(solicitation.localizadores),
       solicitation.criado_em ? new Date(solicitation.criado_em).toLocaleDateString('pt-BR') : '—',
     ]) {
       const cell = document.createElement('td');
@@ -252,6 +254,13 @@ function formatEntityNameInep(entity) {
   const name = String(entity.nome || '').trim();
   const inep = String(entity.inep || '').trim();
   return [name, inep ? `INEP ${inep}` : ''].filter(Boolean).join(' · ') || null;
+}
+
+function formatSolicitationLocalizers(localizers) {
+  const values = Array.isArray(localizers)
+    ? localizers.map((value) => String(value ?? '').trim()).filter(Boolean)
+    : [];
+  return values.length ? values.join(', ') : '—';
 }
 
 async function decorateSolicitationRows(solicitations) {
@@ -308,6 +317,7 @@ async function loadSolicitations({ page = solicitationsPage, filters = solicitat
     entidadeRefs,
     status: filters.status,
     materialRefs,
+    localizador: filters.localizador,
   });
   if (error) throw error;
 
@@ -545,7 +555,7 @@ function resetSolicitations() {
   renderSolicitationCounters();
   solicitationsPage = 0;
   solicitationsTotal = 0;
-  solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
   solicitationsFiltersForm.reset();
   renderSolicitationsPagination();
 }
@@ -909,6 +919,7 @@ solicitationsFiltersForm.addEventListener('submit', async (event) => {
     codigo: solicitationFilterCode.value.trim(),
     nomeInep: solicitationFilterNameInep.value.trim(),
     material: solicitationFilterMaterial.value.trim(),
+    localizador: solicitationFilterLocalizador.value.trim(),
     status: solicitationFilterStatus.value,
   };
   solicitationsPage = 0;
@@ -922,7 +933,7 @@ solicitationsFiltersForm.addEventListener('submit', async (event) => {
 
 solicitationFilterClear.addEventListener('click', async () => {
   solicitationsFiltersForm.reset();
-  solicitationsFilters = { codigo: '', nomeInep: '', material: '', status: '' };
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
   solicitationsPage = 0;
   setSolicitationsFeedback('Limpando filtros…');
   try {

@@ -302,3 +302,14 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Os materiais do detalhe são exibidos por descrição, resolvidos pelo gateway canônico, sem expor o código do cadastro; quando a resolução não está disponível, a interface informa `Cadastro não resolvido`.
 - Os itens do detalhe foram reorganizados para: descrição do material, prioridade, motivo, ambiente, localizador, quantidade solicitada e quantidade liberada.
 - Foi adicionada uma timeline visual derivada dos timestamps e status já existentes em `ps_solicitacoes` (`criado_em`, `aprovado_em`, `executado_em`, `finalizado_em`); não houve alteração de schema nem escrita no Shared Kernel.
+
+## Incremento: filtro por localizador
+
+- Adicionado o campo Localizador à filtragem da listagem.
+- A RPC local `ps_pesquisar_solicitacoes_com_material_localizador` verifica `localizador_valor` em qualquer item da solicitação, com busca parcial e sem duplicar registros.
+- O incremento altera somente o domínio próprio de Solicitações; a migration `supabase/migrations/20261207160000_ps_filtro_localizador_solicitacoes.sql` ainda precisa ser aplicada no projeto `yalowuzaeppcthxdvjgv`.
+
+## Ajuste: localizadores visíveis na listagem
+
+- A listagem passou a exibir uma coluna `Localizadores` com os valores distintos de todos os itens da solicitação.
+- A RPC retorna essa lista agregada junto com cada registro, evitando chamadas individuais ao detalhe.

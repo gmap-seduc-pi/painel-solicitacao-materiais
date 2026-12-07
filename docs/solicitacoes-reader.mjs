@@ -35,12 +35,14 @@ export function createSolicitacoesReader(client) {
       entidadeRefs = null,
       status = '',
       materialRefs = null,
+      localizador = '',
     } = {}) {
-      return client.rpc('ps_pesquisar_solicitacoes_com_material', {
+      return client.rpc('ps_pesquisar_solicitacoes_com_material_localizador', {
         p_codigo: codigo || null,
         p_entidade_refs: entidadeRefs,
         p_status: status || null,
         p_material_refs: materialRefs,
+        p_localizador: localizador || null,
         p_limit: limit,
         p_offset: offset,
       });

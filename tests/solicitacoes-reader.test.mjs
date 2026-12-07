@@ -61,14 +61,16 @@ test('reader local consulta todas as solicitações por RPC protegida', () => {
     entidadeRefs: ['ENT-001'],
     status: 'NOVA',
     materialRefs: ['MAT-001'],
+    localizador: '12345',
   });
 
   assert.deepEqual(client.calls, [
-    ['rpc', 'ps_pesquisar_solicitacoes_com_material', {
+    ['rpc', 'ps_pesquisar_solicitacoes_com_material_localizador', {
       p_codigo: 'PS-001',
       p_entidade_refs: ['ENT-001'],
       p_status: 'NOVA',
       p_material_refs: ['MAT-001'],
+      p_localizador: '12345',
       p_limit: 20,
       p_offset: 10,
     }],
