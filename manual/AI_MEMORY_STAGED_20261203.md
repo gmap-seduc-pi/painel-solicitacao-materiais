@@ -357,3 +357,8 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - A abertura do detalhe exibe skeleton nos campos, timeline e itens enquanto a RPC e o gateway carregam os dados.
 - A atualização da listagem após inserir uma solicitação exibe linhas skeleton e bloqueia filtros/paginação durante o carregamento.
 - Os estados usam `aria-busy` e respeitam `prefers-reduced-motion`.
+
+## Ajuste visual: formulários em modal
+
+- Nova Solicitação e Detalhe passaram a usar elementos nativos `<dialog>` com overlay, foco modal e fechamento por Escape.
+- O conteúdo e os skeletons existentes foram preservados dentro dos pop-ups, com tamanhos responsivos e rolagem interna quando necessário.

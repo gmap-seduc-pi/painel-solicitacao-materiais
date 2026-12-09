@@ -423,6 +423,22 @@ function renderSolicitationDetailSkeleton() {
   }
 }
 
+function openModal(modal) {
+  modal.hidden = false;
+  if (typeof modal.showModal === 'function' && !modal.open) {
+    modal.showModal();
+  } else {
+    modal.setAttribute('open', '');
+  }
+}
+
+function closeModal(modal) {
+  const wasOpen = modal.open;
+  modal.hidden = true;
+  if (typeof modal.close === 'function' && wasOpen) modal.close();
+  else modal.removeAttribute('open');
+}
+
 function setNewSolicitationLoading(loading) {
   newSolicitationPanel.setAttribute('aria-busy', String(loading));
   newSolicitationLoading.hidden = !loading;
@@ -592,7 +608,7 @@ function renderSolicitationDetail(detail) {
 }
 
 async function openSolicitationDetail(solicitationId) {
-  solicitationDetail.hidden = false;
+  openModal(solicitationDetail);
   solicitationDetail.setAttribute('aria-busy', 'true');
   closeSolicitationDetail.disabled = true;
   renderSolicitationDetailSkeleton();
@@ -648,7 +664,7 @@ function resetSolicitations() {
 }
 
 function resetSolicitationDetail() {
-  solicitationDetail.hidden = true;
+  closeModal(solicitationDetail);
   solicitationDetail.setAttribute('aria-busy', 'false');
   closeSolicitationDetail.disabled = false;
   solicitationDetailFeedback.textContent = '';
@@ -709,7 +725,7 @@ function resetNewSolicitationFields() {
 }
 
 function resetNewSolicitation() {
-  newSolicitationPanel.hidden = true;
+  closeModal(newSolicitationPanel);
   setNewSolicitationLoading(false);
   newSolicitationTrigger.disabled = true;
   newSolicitationTrigger.title = 'Disponível após o login, aprovação e carregamento dos catálogos';
@@ -720,7 +736,9 @@ function resetNewSolicitation() {
 }
 
 function closeNewSolicitationForm() {
-  newSolicitationPanel.hidden = true;
+  closeModal(newSolicitationPanel);
+  newSolicitationTrigger.disabled = false;
+  newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   setNewSolicitationLoading(false);
   resetNewSolicitationFields();
   newSolicitationFeedback.textContent = '';
@@ -840,7 +858,7 @@ async function loadLocalProfile(session) {
     && solicitacoesCreation
     && catalogsReady;
   if (canCreate) {
-    newSolicitationPanel.hidden = true;
+    closeModal(newSolicitationPanel);
     newSolicitationTrigger.disabled = false;
     newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   } else {
@@ -860,14 +878,13 @@ async function loadLocalProfile(session) {
 
 async function openNewSolicitationForm() {
   if (newSolicitationTrigger.disabled) return;
-  newSolicitationPanel.hidden = false;
+  openModal(newSolicitationPanel);
   newSolicitationTrigger.disabled = true;
   setNewSolicitationLoading(true);
-  newSolicitationPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   await new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(resolve, 180)));
   });
-  if (newSolicitationPanel.hidden) return;
+  if (!newSolicitationPanel.open) return;
   setNewSolicitationLoading(false);
   newSolicitationTrigger.disabled = false;
   entitySearch.focus();
@@ -1136,6 +1153,14 @@ solicitationDetailActions.addEventListener('click', (event) => {
 
 closeSolicitationDetail.addEventListener('click', () => {
   resetSolicitationDetail();
+});
+
+solicitationDetail.addEventListener('close', () => {
+  if (!solicitationDetail.hidden) resetSolicitationDetail();
+});
+
+newSolicitationPanel.addEventListener('close', () => {
+  if (!newSolicitationPanel.hidden) closeNewSolicitationForm();
 });
 
 newSolicitationForm.addEventListener('submit', async (event) => {

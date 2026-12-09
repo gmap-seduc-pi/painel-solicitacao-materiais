@@ -160,6 +160,15 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .kpi-card strong { color: var(--brand); font-size: 2.1rem; letter-spacing: -0.05em; margin-top: auto; }
 .kpi-card small { margin-top: 2px; }
 .content-card { margin-top: 48px; padding: 28px; }
+.modal-dialog { border: 1px solid var(--line); margin: auto; max-height: calc(100dvh - 32px); max-width: calc(100vw - 32px); overflow: auto; padding: 28px; width: min(1180px, calc(100vw - 32px)); }
+.modal-dialog.request-form-card { width: min(1120px, calc(100vw - 32px)); }
+.modal-dialog.request-detail-card { width: min(1240px, calc(100vw - 32px)); }
+.modal-dialog::backdrop { background: rgba(35, 31, 32, 0.48); backdrop-filter: blur(2px); }
+.modal-dialog[open] { animation: modal-enter 180ms ease-out; }
+@keyframes modal-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .next-grid { display: grid; gap: 24px; grid-template-columns: repeat(3, 1fr); margin-top: 28px; }
 .next-grid > div { border-top: 2px solid var(--brand); padding-top: 16px; }
 .step-number { color: var(--brand); font-size: 0.8rem; font-weight: 800; }
@@ -212,5 +221,5 @@ h3 { font-size: 1rem; margin-top: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+  .skeleton, .modal-dialog[open] { animation: none; }
 }
