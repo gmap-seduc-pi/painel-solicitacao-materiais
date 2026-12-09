@@ -60,11 +60,14 @@ const solicitationStatusCounters = new Map(
   ]),
 );
 const solicitationDetail = document.querySelector('[data-solicitation-detail]');
+const solicitationDetailOverview = document.querySelector('[data-detail-overview]');
 const solicitationDetailFeedback = document.querySelector('[data-detail-feedback]');
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
 const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
 const solicitationTimeline = document.querySelector('[data-solicitation-timeline]');
 const solicitationProofGallery = document.querySelector('[data-proof-gallery]');
+const solicitationProofGallerySkeleton = document.querySelector('[data-proof-gallery-skeleton]');
+const solicitationProofGalleryViewer = document.querySelector('[data-proof-gallery-viewer]');
 const solicitationProofGalleryCount = document.querySelector('[data-proof-gallery-count]');
 const solicitationProofGalleryImage = document.querySelector('[data-proof-gallery-image]');
 const solicitationProofGalleryUnavailable = document.querySelector('[data-proof-gallery-unavailable]');
@@ -407,7 +410,12 @@ function addDetailField(label, value) {
 function renderSolicitationDetailSkeleton() {
   currentProofGallery = [];
   currentProofGalleryIndex = 0;
-  solicitationProofGallery.hidden = true;
+  solicitationDetailOverview.classList.add('has-proof-gallery');
+  solicitationProofGallery.hidden = false;
+  solicitationProofGallerySkeleton.hidden = false;
+  solicitationProofGallerySkeleton.setAttribute('aria-hidden', 'false');
+  solicitationProofGalleryViewer.hidden = true;
+  solicitationProofGalleryThumbnails.hidden = true;
   solicitationProofGalleryThumbnails.replaceChildren();
   solicitationProofGalleryImage.removeAttribute('src');
   solicitationProofGalleryImage.hidden = true;
@@ -569,7 +577,13 @@ function renderProofGallery(items) {
       : []
   ));
   currentProofGalleryIndex = 0;
-  solicitationProofGallery.hidden = currentProofGallery.length === 0;
+  const hasProofGallery = currentProofGallery.length > 0;
+  solicitationDetailOverview.classList.toggle('has-proof-gallery', hasProofGallery);
+  solicitationProofGallery.hidden = !hasProofGallery;
+  solicitationProofGallerySkeleton.hidden = true;
+  solicitationProofGallerySkeleton.setAttribute('aria-hidden', 'true');
+  solicitationProofGalleryViewer.hidden = !hasProofGallery;
+  solicitationProofGalleryThumbnails.hidden = !hasProofGallery;
   solicitationProofGalleryThumbnails.replaceChildren();
   if (!currentProofGallery.length) {
     solicitationProofGalleryCaption.textContent = '';
@@ -739,6 +753,10 @@ async function openSolicitationDetail(solicitationId) {
     solicitationDetailFields.replaceChildren();
     solicitationTimeline.replaceChildren();
     solicitationDetailItems.replaceChildren();
+    solicitationDetailOverview.classList.remove('has-proof-gallery');
+    solicitationProofGallery.hidden = true;
+    solicitationProofGallerySkeleton.hidden = true;
+    solicitationProofGallerySkeleton.setAttribute('aria-hidden', 'true');
     solicitationDetailFeedback.dataset.state = 'error';
     solicitationDetailFeedback.textContent = error.message || 'Não foi possível carregar o detalhe.';
   }
@@ -780,7 +798,12 @@ function resetSolicitationDetail() {
   closeSolicitationDetail.disabled = false;
   currentProofGallery = [];
   currentProofGalleryIndex = 0;
+  solicitationDetailOverview.classList.remove('has-proof-gallery');
   solicitationProofGallery.hidden = true;
+  solicitationProofGallerySkeleton.hidden = true;
+  solicitationProofGallerySkeleton.setAttribute('aria-hidden', 'true');
+  solicitationProofGalleryViewer.hidden = true;
+  solicitationProofGalleryThumbnails.hidden = true;
   solicitationProofGalleryThumbnails.replaceChildren();
   solicitationProofGalleryImage.removeAttribute('src');
   solicitationProofGalleryImage.hidden = true;

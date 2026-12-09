@@ -171,7 +171,7 @@
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
         </div>
-        <div class="detail-overview">
+        <div class="detail-overview" data-detail-overview>
           <dl class="detail-grid" data-solicitation-detail-fields></dl>
           <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
             <div class="form-section-heading">
@@ -186,7 +186,16 @@
               <h3 id="proof-gallery-title">Provas visuais</h3>
               <span class="muted-label" data-proof-gallery-count></span>
             </div>
-            <div class="proof-gallery-viewer">
+            <div class="proof-gallery-skeleton" data-proof-gallery-skeleton hidden aria-hidden="true">
+              <span class="skeleton proof-gallery-skeleton-image"></span>
+              <span class="skeleton proof-gallery-skeleton-caption"></span>
+              <div class="proof-gallery-skeleton-thumbnails">
+                <span class="skeleton proof-gallery-skeleton-thumbnail"></span>
+                <span class="skeleton proof-gallery-skeleton-thumbnail"></span>
+                <span class="skeleton proof-gallery-skeleton-thumbnail"></span>
+              </div>
+            </div>
+            <div class="proof-gallery-viewer" data-proof-gallery-viewer>
               <button class="button button-secondary proof-gallery-control" type="button" data-proof-gallery-previous aria-label="Prova anterior">‹</button>
               <figure class="proof-gallery-featured">
                 <img data-proof-gallery-image alt="" hidden />

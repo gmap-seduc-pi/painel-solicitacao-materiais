@@ -378,3 +378,8 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Uma nova solicitação é bloqueada quando algum item reutiliza esse par em uma solicitação já existente.
 - A regra é aplicada na RPC transacional `ps_criar_solicitacao`, com lock transacional por chave para evitar colisões concorrentes.
 - A migration `supabase/migrations/20261209120000_ps_regra_localizador_unico_entre_solicitacoes.sql` atua somente no Supabase próprio de Solicitações; a documentação e o normalizador local foram alinhados.
+
+## Ajuste visual: galeria condicional e skeleton
+
+- Sem provas visuais, o detalhe usa somente as colunas de cabeçalho e timeline; a coluna reservada à galeria deixa de existir no grid.
+- Durante o carregamento do detalhe, a galeria exibe skeleton próprio e ocupa temporariamente a terceira coluna; após a resposta, ela é exibida somente quando houver provas.
