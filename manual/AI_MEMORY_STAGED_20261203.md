@@ -350,3 +350,10 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - A tabela de itens do detalhe passou a ocupar 100% da largura disponível, com layout fixo e quebra de conteúdo nas células.
 - Removida a largura mínima que provocava rolagem lateral no `table-wrap` dos materiais.
+
+## Ajuste visual: estados de carregamento com skeleton
+
+- A abertura de Nova Solicitação exibe um skeleton breve antes de revelar o formulário.
+- A abertura do detalhe exibe skeleton nos campos, timeline e itens enquanto a RPC e o gateway carregam os dados.
+- A atualização da listagem após inserir uma solicitação exibe linhas skeleton e bloqueia filtros/paginação durante o carregamento.
+- Os estados usam `aria-busy` e respeitam `prefers-reduced-motion`.

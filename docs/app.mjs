@@ -69,6 +69,7 @@ const solicitationDetailObservation = document.querySelector('[data-detail-obser
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
+const newSolicitationLoading = document.querySelector('[data-new-solicitation-loading]');
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
 const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
 const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
@@ -212,6 +213,39 @@ function renderSolicitationCounters(counts = {}) {
   for (const [status, value] of solicitationStatusCounters) value.textContent = String(counts[status] || 0);
 }
 
+function createSkeleton(className = '') {
+  const element = document.createElement('span');
+  element.className = `skeleton ${className}`.trim();
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
+
+function renderSolicitationSkeletonRows(count = 5) {
+  solicitationsRows.replaceChildren();
+  for (let index = 0; index < count; index += 1) {
+    const row = document.createElement('tr');
+    for (let column = 0; column < 7; column += 1) {
+      const cell = document.createElement('td');
+      cell.append(createSkeleton(column === 1 || column === 4 ? 'skeleton-long' : 'skeleton-short'));
+      row.append(cell);
+    }
+    solicitationsRows.append(row);
+  }
+}
+
+function setSolicitationsLoading(loading) {
+  solicitationsPanel.setAttribute('aria-busy', String(loading));
+  solicitationsFiltersForm.querySelectorAll('input, select, button').forEach((field) => {
+    field.disabled = loading;
+  });
+  solicitationsPrevious.disabled = loading || solicitationsPage === 0;
+  solicitationsNext.disabled = loading || solicitationsPage + 1 >= Math.max(1, Math.ceil(solicitationsTotal / solicitationsPageSize));
+  if (loading) {
+    solicitationsStatus.textContent = 'Carregando…';
+    renderSolicitationSkeletonRows();
+  }
+}
+
 function renderMySolicitations(solicitations) {
   solicitationsRows.replaceChildren();
   renderSolicitationCounters(solicitations);
@@ -306,30 +340,35 @@ async function resolveMaterialRefsForFilter(material) {
 }
 
 async function loadSolicitations({ page = solicitationsPage, filters = solicitationsFilters } = {}) {
-  const [entidadeRefs, materialRefs] = await Promise.all([
-    resolveEntityRefsForFilter(filters.nomeInep),
-    resolveMaterialRefsForFilter(filters.material),
-  ]);
-  const { data, error } = await solicitacoesReader.searchSolicitations({
-    limit: solicitationsPageSize,
-    offset: page * solicitationsPageSize,
-    codigo: filters.codigo,
-    entidadeRefs,
-    status: filters.status,
-    materialRefs,
-    localizador: filters.localizador,
-  });
-  if (error) throw error;
+  setSolicitationsLoading(true);
+  try {
+    const [entidadeRefs, materialRefs] = await Promise.all([
+      resolveEntityRefsForFilter(filters.nomeInep),
+      resolveMaterialRefsForFilter(filters.material),
+    ]);
+    const { data, error } = await solicitacoesReader.searchSolicitations({
+      limit: solicitationsPageSize,
+      offset: page * solicitationsPageSize,
+      codigo: filters.codigo,
+      entidadeRefs,
+      status: filters.status,
+      materialRefs,
+      localizador: filters.localizador,
+    });
+    if (error) throw error;
 
-  const result = data || {};
-  const rows = await decorateSolicitationRows(Array.isArray(result.registros) ? result.registros : []);
-  solicitationsPage = page;
-  solicitationsTotal = Number(result.total || 0);
-  renderMySolicitations(rows);
-  renderSolicitationCounters(result.contadores || {});
-  renderSolicitationsPagination();
-  solicitationsStatus.textContent = `${solicitationsTotal} registro(s)`;
-  setSolicitationsFeedback(solicitationsTotal ? 'Solicitações carregadas.' : 'Nenhuma solicitação encontrada.');
+    const result = data || {};
+    const rows = await decorateSolicitationRows(Array.isArray(result.registros) ? result.registros : []);
+    solicitationsPage = page;
+    solicitationsTotal = Number(result.total || 0);
+    renderMySolicitations(rows);
+    renderSolicitationCounters(result.contadores || {});
+    renderSolicitationsPagination();
+    solicitationsStatus.textContent = `${solicitationsTotal} registro(s)`;
+    setSolicitationsFeedback(solicitationsTotal ? 'Solicitações carregadas.' : 'Nenhuma solicitação encontrada.');
+  } finally {
+    setSolicitationsLoading(false);
+  }
 }
 
 function showSolicitationsLoadError(error) {
@@ -353,6 +392,42 @@ function addDetailField(label, value) {
   description.textContent = value ?? '—';
   field.append(term, description);
   solicitationDetailFields.append(field);
+}
+
+function renderSolicitationDetailSkeleton() {
+  solicitationDetailFields.replaceChildren();
+  for (let index = 0; index < 5; index += 1) {
+    const field = document.createElement('div');
+    field.className = 'detail-field';
+    field.append(createSkeleton('skeleton-label'), createSkeleton('skeleton-value'));
+    solicitationDetailFields.append(field);
+  }
+
+  solicitationTimeline.replaceChildren();
+  for (let index = 0; index < 4; index += 1) {
+    const entry = document.createElement('li');
+    entry.className = 'timeline-skeleton';
+    entry.append(createSkeleton('timeline-marker'), createSkeleton('skeleton-timeline-content'));
+    solicitationTimeline.append(entry);
+  }
+
+  solicitationDetailItems.replaceChildren();
+  for (let rowIndex = 0; rowIndex < 3; rowIndex += 1) {
+    const row = document.createElement('tr');
+    for (let column = 0; column < 7; column += 1) {
+      const cell = document.createElement('td');
+      cell.append(createSkeleton(column === 0 ? 'skeleton-long' : 'skeleton-short'));
+      row.append(cell);
+    }
+    solicitationDetailItems.append(row);
+  }
+}
+
+function setNewSolicitationLoading(loading) {
+  newSolicitationPanel.setAttribute('aria-busy', String(loading));
+  newSolicitationLoading.hidden = !loading;
+  newSolicitationLoading.setAttribute('aria-hidden', String(!loading));
+  newSolicitationForm.hidden = loading;
 }
 
 function renderSolicitationTimeline(solicitation) {
@@ -518,15 +593,25 @@ function renderSolicitationDetail(detail) {
 
 async function openSolicitationDetail(solicitationId) {
   solicitationDetail.hidden = false;
+  solicitationDetail.setAttribute('aria-busy', 'true');
+  closeSolicitationDetail.disabled = true;
+  renderSolicitationDetailSkeleton();
   solicitationDetailFeedback.dataset.state = 'info';
-  solicitationDetailFeedback.textContent = 'Carregando detalhe…';
+  solicitationDetailFeedback.textContent = '';
   try {
     const { data, error } = await solicitacoesReader.getSolicitationDetail(solicitationId);
     if (error) throw error;
     renderSolicitationDetail(await decorateSolicitationDetail(data));
+    solicitationDetail.setAttribute('aria-busy', 'false');
+    closeSolicitationDetail.disabled = false;
     solicitationDetailFeedback.textContent = '';
     solicitationDetail.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
+    solicitationDetail.setAttribute('aria-busy', 'false');
+    closeSolicitationDetail.disabled = false;
+    solicitationDetailFields.replaceChildren();
+    solicitationTimeline.replaceChildren();
+    solicitationDetailItems.replaceChildren();
     solicitationDetailFeedback.dataset.state = 'error';
     solicitationDetailFeedback.textContent = error.message || 'Não foi possível carregar o detalhe.';
   }
@@ -564,6 +649,8 @@ function resetSolicitations() {
 
 function resetSolicitationDetail() {
   solicitationDetail.hidden = true;
+  solicitationDetail.setAttribute('aria-busy', 'false');
+  closeSolicitationDetail.disabled = false;
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
   solicitationTimeline.replaceChildren();
@@ -623,6 +710,7 @@ function resetNewSolicitationFields() {
 
 function resetNewSolicitation() {
   newSolicitationPanel.hidden = true;
+  setNewSolicitationLoading(false);
   newSolicitationTrigger.disabled = true;
   newSolicitationTrigger.title = 'Disponível após o login, aprovação e carregamento dos catálogos';
   resetNewSolicitationFields();
@@ -633,6 +721,7 @@ function resetNewSolicitation() {
 
 function closeNewSolicitationForm() {
   newSolicitationPanel.hidden = true;
+  setNewSolicitationLoading(false);
   resetNewSolicitationFields();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
@@ -769,11 +858,23 @@ async function loadLocalProfile(session) {
   }
 }
 
-newSolicitationTrigger.addEventListener('click', () => {
+async function openNewSolicitationForm() {
   if (newSolicitationTrigger.disabled) return;
   newSolicitationPanel.hidden = false;
+  newSolicitationTrigger.disabled = true;
+  setNewSolicitationLoading(true);
   newSolicitationPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(resolve, 180)));
+  });
+  if (newSolicitationPanel.hidden) return;
+  setNewSolicitationLoading(false);
+  newSolicitationTrigger.disabled = false;
   entitySearch.focus();
+}
+
+newSolicitationTrigger.addEventListener('click', () => {
+  void openNewSolicitationForm();
 });
 
 cancelNewSolicitationButton.addEventListener('click', () => {
@@ -1051,6 +1152,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
   let uploadedPaths = [];
   let persisted = false;
   try {
+    setNewSolicitationLoading(true);
     if (typeof globalThis.crypto?.randomUUID !== 'function') {
       throw new Error('O navegador não oferece UUID seguro para o upload.');
     }
@@ -1107,6 +1209,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
         // Preserve the original error; an orphan cleanup can be retried by an administrator.
       }
     }
+    setNewSolicitationLoading(false);
     newSolicitationFeedback.dataset.state = 'error';
     newSolicitationFeedback.textContent = error.message || 'Não foi possível criar a solicitação.';
   } finally {
