@@ -41,7 +41,6 @@ export function normalizarLocalizadores(localizadores) {
     throw new Error('Localizadores devem ser um array.');
   }
 
-  const vistos = new Set();
   return localizadores.map((tag) => {
     if (!tag || typeof tag !== 'object' || Array.isArray(tag)) {
       throw new Error('Cada localizador deve ser um objeto.');
@@ -60,12 +59,6 @@ export function normalizarLocalizadores(localizadores) {
     if (origem === 'REDMINE' && !/^\d+$/.test(valor)) {
       throw new Error('Número Redmine inválido.');
     }
-
-    const chave = `${origem}\u0000${valor}`;
-    if (vistos.has(chave)) {
-      throw new Error(`Localizador duplicado: ${origem}:${valor}.`);
-    }
-    vistos.add(chave);
 
     const normalizado = { origem, valor };
     for (const campo of ['processo', 'documento']) {

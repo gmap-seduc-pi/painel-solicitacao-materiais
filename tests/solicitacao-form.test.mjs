@@ -50,3 +50,15 @@ test('rejeita vocabulário inválido, item ausente e quantidade inválida', () =
     itens: [{ ...input.itens[0], localizadorValor: '1234' }],
   }), /exige origem/);
 });
+
+test('permite o mesmo localizador em itens diferentes da mesma solicitação', () => {
+  const payload = validarSolicitacaoCompleta({
+    ...input,
+    itens: [
+      input.itens[0],
+      { ...input.itens[0], materialRef: 'MAT-002' },
+    ],
+  });
+
+  assert.deepEqual(payload.itens.map((item) => item.localizador_valor), ['1234', '1234']);
+});

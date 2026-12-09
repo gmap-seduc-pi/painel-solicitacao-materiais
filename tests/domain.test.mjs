@@ -29,11 +29,14 @@ test('normaliza tags Redmine e preserva dados opcionais SEI', () => {
   ]);
 });
 
-test('não permite localizador duplicado ou origem inválida', () => {
-  assert.throws(() => normalizarLocalizadores([
+test('permite localizador repetido na mesma solicitação e rejeita origem inválida', () => {
+  assert.deepEqual(normalizarLocalizadores([
     { origem: 'REDMINE', valor: '84219' },
     { origem: 'REDMINE', valor: '#84219' },
-  ]), /duplicado/);
+  ]), [
+    { origem: 'REDMINE', valor: '84219' },
+    { origem: 'REDMINE', valor: '84219' },
+  ]);
   assert.throws(() => normalizarLocalizadores([{ origem: 'OUTRO', valor: '1' }]), /inválida/);
 });
 

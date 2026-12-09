@@ -371,3 +371,10 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Cada imagem recebe a legenda `Localizador X * Material Y`.
 - As imagens são carregadas por URLs assinadas temporárias do bucket privado `ps-provas`; a migration `20261209110000_ps_storage_leitura_provas.sql` atualiza a policy para leitura autorizada por usuários aprovados.
 - O skeleton do detalhe limpa a galeria anterior durante a troca de solicitação; o teste do adapter cobre a criação de URL assinada.
+
+## Incremento: regra de localizador entre solicitações
+
+- Itens diferentes da mesma solicitação podem referenciar o mesmo par `(localizador_origem, localizador_valor)`.
+- Uma nova solicitação é bloqueada quando algum item reutiliza esse par em uma solicitação já existente.
+- A regra é aplicada na RPC transacional `ps_criar_solicitacao`, com lock transacional por chave para evitar colisões concorrentes.
+- A migration `supabase/migrations/20261209120000_ps_regra_localizador_unico_entre_solicitacoes.sql` atua somente no Supabase próprio de Solicitações; a documentação e o normalizador local foram alinhados.
