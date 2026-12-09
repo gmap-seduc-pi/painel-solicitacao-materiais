@@ -221,7 +221,10 @@
             <p class="eyebrow">Emissão</p>
             <h2 id="new-solicitation-title">Nova solicitação</h2>
           </div>
-          <span class="muted-label">Gateway canônico · gravação protegida</span>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-new-solicitation>Cancelar</button>
+            <button class="button button-primary" type="submit" form="new-solicitation-form" data-new-solicitation-submit>Abrir solicitação</button>
+          </div>
         </div>
         <div class="panel-loading-skeleton" data-new-solicitation-loading hidden aria-hidden="true">
           <span class="skeleton skeleton-heading"></span>
@@ -232,7 +235,7 @@
             <span class="skeleton skeleton-field skeleton-wide"></span>
           </div>
         </div>
-        <form class="request-form" data-new-solicitation-form>
+        <form id="new-solicitation-form" class="request-form" data-new-solicitation-form>
           <section class="form-section form-wide" aria-labelledby="new-solicitation-header-title">
             <div class="form-section-heading">
               <div><p class="eyebrow">Cabecalho</p><h3 id="new-solicitation-header-title">Dados da solicitacao</h3></div>
@@ -293,8 +296,6 @@
           </section>
 
           <div class="form-wide form-actions">
-            <button class="button button-secondary" type="button" data-cancel-new-solicitation>Cancelar</button>
-            <button class="button button-primary" type="submit">Abrir solicitacao</button>
             <span class="form-feedback" data-new-solicitation-feedback></span>
           </div>
         </form>

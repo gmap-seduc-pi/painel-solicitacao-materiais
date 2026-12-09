@@ -84,6 +84,7 @@ const newSolicitationLoading = document.querySelector('[data-new-solicitation-lo
 const newSolicitationFeedback = document.querySelector('[data-new-solicitation-feedback]');
 const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
 const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
+const newSolicitationSubmit = document.querySelector('[data-new-solicitation-submit]');
 const entitySearch = document.querySelector('[data-entity-search]');
 const entityRef = document.querySelector('[data-entity-ref]');
 const entityOptions = document.querySelector('[data-entity-options]');
@@ -1329,8 +1330,8 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     newSolicitationFeedback.textContent = 'O gateway de catálogos ainda não está disponível.';
     return;
   }
-  const submitButton = newSolicitationForm.querySelector('button[type="submit"]');
-  if (submitButton) submitButton.disabled = true;
+  const submitButton = newSolicitationSubmit;
+  submitButton.disabled = true;
   const formData = new FormData(newSolicitationForm);
   const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
   let uploadedPaths = [];
@@ -1397,7 +1398,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     newSolicitationFeedback.dataset.state = 'error';
     newSolicitationFeedback.textContent = error.message || 'Não foi possível criar a solicitação.';
   } finally {
-    if (submitButton) submitButton.disabled = false;
+    submitButton.disabled = false;
   }
 });
 

@@ -383,3 +383,8 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - Sem provas visuais, o detalhe usa somente as colunas de cabeçalho e timeline; a coluna reservada à galeria deixa de existir no grid.
 - Durante o carregamento do detalhe, a galeria exibe skeleton próprio e ocupa temporariamente a terceira coluna; após a resposta, ela é exibida somente quando houver provas.
+
+## Ajuste visual: ações no cabeçalho de Nova Solicitação
+
+- Removida a label técnica `Gateway canônico · gravação protegida`.
+- Os botões `Cancelar` e `Abrir solicitação` foram movidos para a direita do cabeçalho do pop-up; o formulário continua sendo submetido pelo botão externo associado ao formulário por `form`.
