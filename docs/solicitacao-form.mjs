@@ -42,6 +42,15 @@ function requiredText(value, label) {
   return normalized;
 }
 
+function optionalUuid(value, label) {
+  const normalized = String(value ?? '').trim();
+  if (!normalized) return null;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(normalized)) {
+    throw new Error(`${label} deve ser um UUID válido.`);
+  }
+  return normalized;
+}
+
 function option(value, options, label, { optional = false } = {}) {
   if (optional && (value === '' || value == null)) return null;
   const normalized = requiredText(value, label);
@@ -72,6 +81,7 @@ export function validarSolicitacaoCompleta(input = {}) {
     'Origem do localizador',
     { optional: true },
   );
+  const solicitacaoId = optionalUuid(input.solicitacaoId, 'ID da solicitação');
 
   const itens = input.itens.map((item, index) => {
     const itemNumber = index + 1;
@@ -83,8 +93,9 @@ export function validarSolicitacaoCompleta(input = {}) {
     const prioridade = option(item.prioridade, PRIORIDADES_SOLICITACAO, 'Prioridade', { optional: true });
     const motivo = option(item.motivoSolicitacao, MOTIVOS_SOLICITACAO, `Motivo da solicitação do item ${itemNumber}`);
     const ambiente = option(item.ambiente, AMBIENTES_SOLICITACAO, `Ambiente do item ${itemNumber}`);
+    const itemId = optionalUuid(item.itemId, `ID do item ${itemNumber}`);
 
-    return {
+    const normalizedItem = {
       material_ref: requiredText(item.materialRef, `Material do item ${itemNumber}`),
       quantidade_solicitada: quantidade,
       prioridade,
@@ -94,12 +105,16 @@ export function validarSolicitacaoCompleta(input = {}) {
       observacao_material: String(item.observacaoMaterial ?? '').trim() || null,
       provas_visuais: Array.isArray(item.provasVisuais) ? item.provasVisuais : [],
     };
+    if (itemId) normalizedItem.item_id = itemId;
+    return normalizedItem;
   });
 
-  return {
+  const payload = {
     status: 'NOVA',
     entidade_ref: requiredText(input.entidadeRef, 'Entidade'),
     localizador_origem: localizadorOrigem,
     itens,
   };
+  if (solicitacaoId) payload.solicitacao_id = solicitacaoId;
+  return payload;
 }

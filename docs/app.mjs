@@ -16,6 +16,7 @@ import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
 import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
 import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
 import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
+import { createSolicitacoesStorage } from './solicitacoes-storage.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
 const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
@@ -88,6 +89,7 @@ let perfisAdmin = null;
 let solicitacoesApproval = null;
 let solicitacoesDispatch = null;
 let solicitacoesFinalization = null;
+let solicitacoesStorage = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
@@ -826,6 +828,7 @@ async function bootAuth() {
   try {
     solicitacoesClient = createSolicitacoesClient(config);
     solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
+    solicitacoesStorage = createSolicitacoesStorage(solicitacoesClient);
     if (catalogGatewayConfigurado) {
       catalogGateway = createCatalogGateway(createCatalogGatewayTransport({
         url: config.catalogGatewayUrl,
@@ -1045,8 +1048,20 @@ newSolicitationForm.addEventListener('submit', async (event) => {
   if (submitButton) submitButton.disabled = true;
   const formData = new FormData(newSolicitationForm);
   const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
+  let uploadedPaths = [];
+  let persisted = false;
   try {
-    const itens = [...solicitationItems.querySelectorAll('[data-solicitation-item]')].map((item) => ({
+    if (typeof globalThis.crypto?.randomUUID !== 'function') {
+      throw new Error('O navegador não oferece UUID seguro para o upload.');
+    }
+    const solicitacaoId = globalThis.crypto.randomUUID();
+    const itemDrafts = [...solicitationItems.querySelectorAll('[data-solicitation-item]')].map((item) => ({
+      item,
+      itemId: globalThis.crypto.randomUUID(),
+      files: [...(item.querySelector('[data-item-visual-proof]')?.files || [])],
+    }));
+    const itens = itemDrafts.map(({ item, itemId }) => ({
+      itemId,
       materialRef: item.querySelector('[data-item-material-ref]').value,
       quantidadeSolicitada: item.querySelector('[data-item-field="quantidade_solicitada"]').value,
       prioridade: item.querySelector('[data-item-field="prioridade"]').value,
@@ -1056,10 +1071,18 @@ newSolicitationForm.addEventListener('submit', async (event) => {
       observacaoMaterial: item.querySelector('[data-item-field="observacao_material"]').value,
       provasVisuais: [],
     }));
-    if (solicitationItems.querySelector('[data-item-visual-proof]')?.files?.length) {
-      throw new Error('O upload de prova visual ainda aguarda a integração do Storage. Remova o arquivo para abrir a solicitação sem anexo.');
+    if (itemDrafts.some(({ files }) => files.length)) {
+      if (!solicitacoesStorage) throw new Error('O Storage de provas visuais ainda não está configurado.');
+      const uploaded = await solicitacoesStorage.uploadProofs({
+        userId: currentSessionUserId,
+        solicitationId: solicitacaoId,
+        items: itemDrafts.map(({ itemId, files }) => ({ itemId, files })),
+      });
+      uploadedPaths = uploaded.paths;
+      for (const item of itens) item.provasVisuais = uploaded.proofsByItem[item.itemId] || [];
     }
     const input = {
+      solicitacaoId,
       entidadeRef: formData.get('entidade_ref'),
       localizadorOrigem,
       itens,
@@ -1067,15 +1090,23 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     const payload = validarSolicitacaoCompleta(input);
     const result = await solicitacoesCreation.create(input);
     if (result?.error) throw result.error;
+    persisted = true;
     newSolicitationFeedback.dataset.state = 'info';
-    const solicitationId = result?.data?.solicitacao?.id;
-    newSolicitationFeedback.textContent = solicitationId
-      ? `Solicitação ${solicitationId} criada com sucesso.`
+    const resultSolicitationId = result?.data?.solicitacao?.id;
+    newSolicitationFeedback.textContent = resultSolicitationId
+      ? `Solicitação ${resultSolicitationId} criada com sucesso.`
       : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
     await loadSolicitations({ page: 0 });
     closeNewSolicitationForm();
     newSolicitationTrigger.focus();
   } catch (error) {
+    if (!persisted && uploadedPaths.length && solicitacoesStorage) {
+      try {
+        await solicitacoesStorage.remove(uploadedPaths);
+      } catch {
+        // Preserve the original error; an orphan cleanup can be retried by an administrator.
+      }
+    }
     newSolicitationFeedback.dataset.state = 'error';
     newSolicitationFeedback.textContent = error.message || 'Não foi possível criar a solicitação.';
   } finally {

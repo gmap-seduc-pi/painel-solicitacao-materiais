@@ -14,7 +14,7 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 | Fonte de autorização N1/N2/N3 | Próximo slice | Será definida na estrutura local do Painel de Solicitações; não dependerá de `public.perfis` do Shared Kernel. |
 | RLS e policies | Confirmado | Todas as tabelas públicas existentes consultadas têm RLS habilitada; policies do O.S. permanecem intocadas. |
 | Catálogo de materiais | Confirmado | O catálogo canônico é `public.v_materiais` do `cadastros-gmap`; `public.contrato_itens` não deve ser reutilizada. |
-| Storage | Confirmado | Existe apenas bucket privado `os-assinadas`, PDF até 10 MiB; não reutilizar para provas de Solicitações. |
+| Storage | Em integração | Provas visuais usarão o bucket privado `ps-provas` no Supabase próprio de Solicitações; o bucket `os-assinadas` do Painel O.S. não será reutilizado. |
 
 O fato de o Shared Kernel estar identificado não autoriza migrations remotas, alteração dos cadastros canônicos ou uso de `public.contrato_itens` como catálogo de materiais.
 

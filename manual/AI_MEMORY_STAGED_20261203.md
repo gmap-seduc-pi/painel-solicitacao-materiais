@@ -229,6 +229,15 @@ Em 2026-12-04, o componente `aria-labelledby="new-solicitation-title"` foi reorg
 
 Quando um arquivo é selecionado no campo `Prova visual`, o frontend interrompe a gravação com uma mensagem explícita porque ainda não existe bucket/policy de Storage de Solicitações autorizado. A prova visual permanece opcional: sem arquivo selecionado, `provas_visuais=[]` e a solicitação pode ser criada. Nenhum Storage foi alterado remotamente.
 
+## Incremento: integração inicial do Storage de provas visuais
+
+- Foi criado o adapter `docs/solicitacoes-storage.mjs`, que envia imagens JPG, PNG ou WebP para o bucket privado `ps-provas`, com limite de 5 MiB por arquivo.
+- Os caminhos seguem `solicitacoes/{user_id}/{solicitacao_id}/{item_id}/...`; o JSONB `provas_visuais` armazena somente bucket, caminho e metadados do arquivo.
+- O frontend gera UUIDs da solicitação e dos itens, faz upload antes da RPC e remove os objetos se a persistência transacional falhar.
+- A migration `supabase/migrations/20261209100000_ps_storage_provas_visuais.sql` cria o bucket privado e policies de upload/leitura/remoção para usuários aprovados, somente no projeto `yalowuzaeppcthxdvjgv`.
+- A migration `supabase/migrations/20261209101000_ps_criar_solicitacao_ids_storage.sql` atualiza a RPC local para preservar os IDs client-side e validar referências de prova visual.
+- As migrations ainda precisam ser aplicadas no Supabase próprio antes do teste com anexos; nenhuma alteração foi feita no Shared Kernel.
+
 ## Diagnóstico: RPC remota ainda está no contrato antigo
 
 Ao tentar abrir uma solicitação em 2026-12-04, o frontend recebeu `motivo_solicitacao e ambiente são obrigatórios.`. Essa mensagem existe na migration antiga `20261201120000_ps_criar_solicitacao_transacional.sql` e confirma que a função `public.ps_criar_solicitacao(jsonb)` ainda publicada no Supabase `yalowuzaeppcthxdvjgv` espera Motivo e Ambiente no cabeçalho.
