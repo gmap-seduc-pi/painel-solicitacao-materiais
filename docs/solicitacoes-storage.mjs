@@ -106,6 +106,15 @@ export function createSolicitacoesStorage(client, { uuidFactory = createUuid } =
       return { proofsByItem, paths: uploadedPaths };
     },
 
+    async createSignedUrl(path, expiresIn = 300) {
+      const normalizedPath = String(path || '').trim();
+      if (!normalizedPath) return null;
+      if (typeof bucket.createSignedUrl !== 'function') return null;
+      const { data, error } = await bucket.createSignedUrl(normalizedPath, expiresIn);
+      if (error) throw error;
+      return data?.signedUrl || null;
+    },
+
     remove,
   });
 }

@@ -64,6 +64,14 @@ const solicitationDetailFeedback = document.querySelector('[data-detail-feedback
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
 const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
 const solicitationTimeline = document.querySelector('[data-solicitation-timeline]');
+const solicitationProofGallery = document.querySelector('[data-proof-gallery]');
+const solicitationProofGalleryCount = document.querySelector('[data-proof-gallery-count]');
+const solicitationProofGalleryImage = document.querySelector('[data-proof-gallery-image]');
+const solicitationProofGalleryUnavailable = document.querySelector('[data-proof-gallery-unavailable]');
+const solicitationProofGalleryCaption = document.querySelector('[data-proof-gallery-caption]');
+const solicitationProofGalleryThumbnails = document.querySelector('[data-proof-gallery-thumbnails]');
+const solicitationProofGalleryPrevious = document.querySelector('[data-proof-gallery-previous]');
+const solicitationProofGalleryNext = document.querySelector('[data-proof-gallery-next]');
 const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
@@ -94,6 +102,8 @@ let solicitacoesStorage = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
+let currentProofGallery = [];
+let currentProofGalleryIndex = 0;
 const solicitationsPageSize = 10;
 let solicitationsPage = 0;
 let solicitationsTotal = 0;
@@ -395,6 +405,16 @@ function addDetailField(label, value) {
 }
 
 function renderSolicitationDetailSkeleton() {
+  currentProofGallery = [];
+  currentProofGalleryIndex = 0;
+  solicitationProofGallery.hidden = true;
+  solicitationProofGalleryThumbnails.replaceChildren();
+  solicitationProofGalleryImage.removeAttribute('src');
+  solicitationProofGalleryImage.hidden = true;
+  solicitationProofGalleryUnavailable.hidden = true;
+  solicitationProofGalleryCaption.textContent = '';
+  solicitationProofGalleryCount.textContent = '';
+
   solicitationDetailFields.replaceChildren();
   for (let index = 0; index < 5; index += 1) {
     const field = document.createElement('div');
@@ -506,6 +526,95 @@ function renderSolicitationTimeline(solicitation) {
   }
 }
 
+function proofCaption(proof) {
+  return `Localizador ${proof.localizador || 'Sem localizador'} * Material ${proof.material || 'Material não resolvido'}`;
+}
+
+function renderProofGalleryFrame() {
+  const proof = currentProofGallery[currentProofGalleryIndex];
+  if (!proof) return;
+
+  const caption = proofCaption(proof);
+  solicitationProofGalleryCaption.textContent = caption;
+  solicitationProofGalleryCount.textContent = `${currentProofGalleryIndex + 1} de ${currentProofGallery.length}`;
+  solicitationProofGalleryPrevious.disabled = currentProofGallery.length < 2;
+  solicitationProofGalleryNext.disabled = currentProofGallery.length < 2;
+
+  if (proof.signedUrl) {
+    solicitationProofGalleryImage.src = proof.signedUrl;
+    solicitationProofGalleryImage.alt = caption;
+    solicitationProofGalleryImage.hidden = false;
+    solicitationProofGalleryUnavailable.hidden = true;
+  } else {
+    solicitationProofGalleryImage.removeAttribute('src');
+    solicitationProofGalleryImage.alt = '';
+    solicitationProofGalleryImage.hidden = true;
+    solicitationProofGalleryUnavailable.hidden = false;
+  }
+
+  for (const [index, thumbnail] of Array.from(solicitationProofGalleryThumbnails.children).entries()) {
+    thumbnail.classList.toggle('is-active', index === currentProofGalleryIndex);
+    thumbnail.setAttribute('aria-current', index === currentProofGalleryIndex ? 'true' : 'false');
+  }
+}
+
+function renderProofGallery(items) {
+  currentProofGallery = items.flatMap((item) => (
+    Array.isArray(item.provasVisuais)
+      ? item.provasVisuais.map((proof) => ({
+        ...proof,
+        localizador: item.localizador_valor,
+        material: item.materialDisplay,
+      }))
+      : []
+  ));
+  currentProofGalleryIndex = 0;
+  solicitationProofGallery.hidden = currentProofGallery.length === 0;
+  solicitationProofGalleryThumbnails.replaceChildren();
+  if (!currentProofGallery.length) {
+    solicitationProofGalleryCaption.textContent = '';
+    solicitationProofGalleryCount.textContent = '';
+    solicitationProofGalleryImage.removeAttribute('src');
+    solicitationProofGalleryImage.hidden = true;
+    solicitationProofGalleryUnavailable.hidden = true;
+    return;
+  }
+
+  currentProofGallery.forEach((proof, index) => {
+    const button = document.createElement('button');
+    button.className = 'proof-gallery-thumbnail';
+    button.type = 'button';
+    button.dataset.proofGalleryIndex = String(index);
+    button.setAttribute('aria-label', `Exibir ${proofCaption(proof)}`);
+    const image = document.createElement('img');
+    image.alt = '';
+    if (proof.signedUrl) {
+      image.src = proof.signedUrl;
+    } else {
+      image.className = 'is-unavailable';
+      image.alt = 'Imagem indisponível';
+    }
+    button.append(image);
+    solicitationProofGalleryThumbnails.append(button);
+  });
+  renderProofGalleryFrame();
+}
+
+async function decorateVisualProofs(proofs) {
+  const normalizedProofs = Array.isArray(proofs) ? proofs : [];
+  return Promise.all(normalizedProofs.map(async (proof) => {
+    const normalized = proof && typeof proof === 'object' ? { ...proof } : {};
+    if (solicitacoesStorage && normalized.path) {
+      try {
+        normalized.signedUrl = await solicitacoesStorage.createSignedUrl(normalized.path, 300);
+      } catch {
+        normalized.signedUrl = null;
+      }
+    }
+    return normalized;
+  }));
+}
+
 async function decorateSolicitationDetail(detail) {
   const solicitation = detail?.solicitacao || {};
   let entity = null;
@@ -529,6 +638,7 @@ async function decorateSolicitationDetail(detail) {
     return {
       ...item,
       materialDisplay: material?.descricao || item.material_descricao_snapshot || 'Cadastro não resolvido',
+      provasVisuais: await decorateVisualProofs(item.provas_visuais),
     };
   }));
   return {
@@ -551,6 +661,7 @@ function renderSolicitationDetail(detail) {
     ? new Date(solicitation.criado_em).toLocaleString('pt-BR')
     : '—');
   renderSolicitationTimeline(solicitation);
+  renderProofGallery(items);
 
   solicitationDetailItems.replaceChildren();
   const action = getSolicitacaoAction(currentProfile, solicitation);
@@ -667,6 +778,15 @@ function resetSolicitationDetail() {
   closeModal(solicitationDetail);
   solicitationDetail.setAttribute('aria-busy', 'false');
   closeSolicitationDetail.disabled = false;
+  currentProofGallery = [];
+  currentProofGalleryIndex = 0;
+  solicitationProofGallery.hidden = true;
+  solicitationProofGalleryThumbnails.replaceChildren();
+  solicitationProofGalleryImage.removeAttribute('src');
+  solicitationProofGalleryImage.hidden = true;
+  solicitationProofGalleryUnavailable.hidden = true;
+  solicitationProofGalleryCaption.textContent = '';
+  solicitationProofGalleryCount.textContent = '';
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
   solicitationTimeline.replaceChildren();
@@ -1031,6 +1151,22 @@ solicitationsRows.addEventListener('click', (event) => {
   const button = event.target.closest('[data-solicitation-detail-id]');
   if (!button) return;
   void openSolicitationDetail(button.dataset.solicitationDetailId);
+});
+
+function moveProofGallery(step) {
+  if (currentProofGallery.length < 2) return;
+  currentProofGalleryIndex = (currentProofGalleryIndex + step + currentProofGallery.length)
+    % currentProofGallery.length;
+  renderProofGalleryFrame();
+}
+
+solicitationProofGalleryPrevious.addEventListener('click', () => moveProofGallery(-1));
+solicitationProofGalleryNext.addEventListener('click', () => moveProofGallery(1));
+solicitationProofGalleryThumbnails.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-proof-gallery-index]');
+  if (!button) return;
+  currentProofGalleryIndex = Number(button.dataset.proofGalleryIndex);
+  renderProofGalleryFrame();
 });
 
 solicitationsFiltersForm.addEventListener('submit', async (event) => {

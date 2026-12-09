@@ -362,3 +362,12 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - Nova Solicitação e Detalhe passaram a usar elementos nativos `<dialog>` com overlay, foco modal e fechamento por Escape.
 - O conteúdo e os skeletons existentes foram preservados dentro dos pop-ups, com tamanhos responsivos e rolagem interna quando necessário.
+
+## Incremento: galeria de provas visuais no detalhe
+
+- O detalhe agora possui uma seção de galeria condicional: ela só aparece quando algum item possui pelo menos uma prova visual.
+- A visão geral usa a proporção 40% cabeçalho, 20% timeline e 40% galeria em telas largas.
+- A primeira prova fica em destaque; as demais aparecem como miniaturas com navegação anterior/próxima.
+- Cada imagem recebe a legenda `Localizador X * Material Y`.
+- As imagens são carregadas por URLs assinadas temporárias do bucket privado `ps-provas`; a migration `20261209110000_ps_storage_leitura_provas.sql` atualiza a policy para leitura autorizada por usuários aprovados.
+- O skeleton do detalhe limpa a galeria anterior durante a troca de solicitação; o teste do adapter cobre a criação de URL assinada.

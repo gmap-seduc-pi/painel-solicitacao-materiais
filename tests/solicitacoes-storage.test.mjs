@@ -19,6 +19,10 @@ function setup() {
       calls.push(['remove', paths]);
       return Promise.resolve({ data: [], error: null });
     },
+    createSignedUrl(path, expiresIn) {
+      calls.push(['createSignedUrl', path, expiresIn]);
+      return Promise.resolve({ data: { signedUrl: `https://storage.test/${path}` }, error: null });
+    },
   };
   return {
     calls,
@@ -61,4 +65,15 @@ test('storage rejeita tipo de arquivo não autorizado', async () => {
     solicitationId: ids.request,
     items: [{ itemId: ids.item, files: [{ name: 'arquivo.gif', type: 'image/gif', size: 10 }] }],
   }), /JPG, PNG ou WebP/);
+});
+
+test('storage cria URL assinada para prova visual privada', async () => {
+  const { client, calls } = setup();
+  const storage = createSolicitacoesStorage(client);
+  const path = `solicitacoes/${ids.user}/${ids.request}/${ids.item}/imagem.png`;
+
+  const signedUrl = await storage.createSignedUrl(path, 600);
+
+  assert.equal(signedUrl, `https://storage.test/${path}`);
+  assert.deepEqual(calls.at(-1), ['createSignedUrl', path, 600]);
 });
