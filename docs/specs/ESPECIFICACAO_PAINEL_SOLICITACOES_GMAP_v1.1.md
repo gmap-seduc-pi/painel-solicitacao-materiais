@@ -24,7 +24,7 @@ Implementar um painel web independente para controlar o ciclo de solicitação d
 - Consulta das Entidades e Materiais canônicos publicados pelo `cadastros-gmap`.
 - Cadastro de itens e informações de prioridade, ambiente, motivo e foto opcional.
 - Referências múltiplas SEI, Redmine e deliberação.
-- Ciclo TRIAGEM → NOVA → ANALISADA → DESPACHADA → FINALIZADA, com desvio automático para FINALIZADA quando todos os itens são rejeitados.
+- Ciclo TRIAGEM → NOVA → ANALISADA → DESPACHADA → FINALIZADA; toda decisão de APROV produz ANALISADA, inclusive rejeição total.
 - Aprovação individual e em massa por quantidade liberada; liberação abaixo, igual ou acima da quantidade solicitada.
 - Despacho físico pelo N2, finalização pelo N3 e auditoria de todas as transições.
 - Listagem sintética com filtros e detalhes analíticos; painel de indicadores; exportação básica CSV/XLSX e impressão.
@@ -49,7 +49,7 @@ Arquivo fornecido: `GMAP_Documentacao_Completa.docx`, 9 páginas, com: visão ge
 - Páginas 1–2: conceitos, EntidadesSolicitantes, Materiais, Aprovacoes, ListaMateriaisAprovacao e Usuarios.
 - Páginas 3–4: papéis e informações de itens.
 - Páginas 5–7: regras de edição e aprovações pela quantidade liberada, inclusive acima do solicitado.
-- Páginas 7–9: triagem, fluxos A/B, lote, auto-finalização em rejeição total, modelo de dados.
+- Páginas 7–9: triagem, fluxos A/B, lote e modelo de dados; a regra vigente deste painel não usa auto-finalização na rejeição total.
 
 ### 2.2 Repositório de referência [OS]
 
@@ -184,7 +184,7 @@ Manter nomes de funções, policies, tabelas e arquivos de migração sob prefix
 | Aprovação/Análise | Ato de APROV decidir quantidade liberada item a item |
 | Liberação | Resultado por item da aprovação, distinto de expedição física |
 | Despacho | Expedição física dos itens aprovados registrada por N2 |
-| Finalização | Encerramento da demanda por N3, ou automático quando não houver item aprovado |
+| Finalização | Encerramento da demanda por N3 após despacho |
 | Referência SEI | Referência a processo/documento administrativo; pode haver várias |
 | Referência Redmine | Identificador de ticket; pode haver várias |
 | Deliberação | Referência/registro da decisão administrativa; pode haver várias |
@@ -234,8 +234,7 @@ A origem usa as denominações de **fases** TRIAGEM → NOVA → APROVAÇÃO →
 | — | Criar triagem | TRIAGEM | APROV | Entidade + um ou mais itens (mínimo da triagem) |
 | — | Criar solicitação completa | NOVA | N1/N2 | Dados obrigatórios completos |
 | TRIAGEM | Completar triagem | NOVA | N1 | Validações completas |
-| NOVA | Registrar decisão de todos os itens | ANALISADA | APROV | Pelo menos um item liberado `> 0` |
-| NOVA | Registrar decisão de todos os itens | FINALIZADA | APROV/sistema | Todos os itens liberados `= 0`; evento de finalização automática |
+| NOVA | Registrar decisão de todos os itens | ANALISADA | APROV | Liberação positiva ou rejeição total; todos os itens têm decisão explícita |
 | ANALISADA | Despachar itens aprovados | DESPACHADA | N2 | Existe aprovação e despacho válido |
 | DESPACHADA | Finalizar demanda | FINALIZADA | N3 | Registro de encerramento |
 
@@ -261,8 +260,8 @@ Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos pa
 ### 7.5 Finalização [DOC]
 
 - Com itens liberados: ocorre após DESPACHADA, por N3.
-- Todos os itens rejeitados: encerramento automático ao finalizar a decisão de APROV, **sem despacho**.
-- Guardar motivo/observações e autor. Finalização automática registra ator sistema + APROV que desencadeou o evento.
+- Todos os itens rejeitados: a decisão de APROV ainda produz `ANALISADA`; não há finalização automática nesta regra.
+- Guardar motivo/observações e autor da finalização manual por N3.
 
 ## 8. Requisitos funcionais (RF)
 
@@ -280,7 +279,7 @@ Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos pa
 | RF-10 | Aprovar/rejeitar cada item por quantidade liberada, inclusive parcial/excedente | P0 | [DOC] |
 | RF-11 | Aprovar solicitações em lote com resultados por solicitação | P0 | [DOC] |
 | RF-12 | Criar triagens e solicitações em lote | P0 | [DOC] |
-| RF-13 | Auto-finalizar quando todos os itens forem rejeitados | P0 | [DOC] |
+| RF-13 | Manter a decisão de rejeição total em ANALISADA, sem finalização automática | P0 | [DECISÃO CONFIRMADA] |
 | RF-14 | Executar despacho exclusivamente por N2 | P0 | [DOC] |
 | RF-15 | Registrar finalização exclusivamente por N3 | P0 | [DOC] |
 | RF-16 | Auditar ações, campos afetados, usuário, hora, fase e motivo | P0 | [DOC] + [OS] |
@@ -543,7 +542,7 @@ Plano futuro:
 | CT-08 | Aprovar 10 com 5 liberados | Item parcialmente aprovado |
 | CT-09 | Aprovar 10 com 10 liberados | Item integralmente aprovado |
 | CT-10 | Aprovar 10 com 15 liberados | Item acima do solicitado, justificativa armazenada conforme decisão |
-| CT-11 | Aprovar todos os itens com zero | NOVA → FINALIZADA sem despacho, com auditoria |
+| CT-11 | Rejeitar todos os itens com zero | NOVA → ANALISADA, sem finalização automática e com auditoria |
 | CT-12 | Aprovar pelo menos um item positivo | NOVA → ANALISADA e disponibilizar despacho N2 |
 | CT-13 | N1 tenta aprovar, N3 tenta despachar ou APROV tenta finalizar | Banco nega as ações, mesmo chamando RPC diretamente |
 | CT-14 | N2 despacha, N3 finaliza | ANALISADA → DESPACHADA → FINALIZADA com responsável e timestamp |
@@ -567,7 +566,7 @@ Plano futuro:
 
 **Slice 2 — Domínio e fluxo inicial.** Tabelas de solicitação/item/referência/foto/evento, criar NOVA, criar TRIAGEM, complementar TRIAGEM, edição restrita.
 
-**Slice 3 — Aprovações.** RPC transacional por item, resumo derivado, aprovação em massa, auto-finalização de rejeição total, bloqueio de mutações e concorrência.
+**Slice 3 — Liberações.** RPC transacional por item, resumo derivado, liberação em massa, transição obrigatória para ANALISADA inclusive na rejeição total, bloqueio de mutações e concorrência.
 
 **Slice 4 — Despacho e finalização.** Registro por N2 e encerramento por N3, com auditoria e proteção de repetição.
 

@@ -75,7 +75,7 @@ Após a publicação inicial do gateway, o frontend foi conectado à URL `config
 - `docs/catalog-gateway-client.mjs`: transporta somente `GET` para a Edge Function e envia o access token da sessão local no header `Authorization`.
 - `docs/app.mjs`: cria o gateway e o writer local após o login, valida Entidade/Material pelo gateway e chama a RPC `ps_criar_solicitacao` somente depois das resoluções canônicas.
 - `docs/index.html`: substitui os campos livres de Entidade e Material por inputs com `datalist`/autocomplete e campos ocultos que carregam os valores canônicos selecionados.
-- A criação fica disponível somente para perfis aprovados `APROV`, `N1` e `N2`, que são os papéis aceitos pela RPC transacional.
+- A criação de Solicitação completa fica disponível para perfis aprovados `N1` e `N2`; o perfil `APROV` usa o fluxo separado de Nova Triagem.
 - O retorno da RPC é exibido na tela e a fila local é recarregada após o sucesso.
 
 A Edge Function `catalog-gateway/index.ts` também passou a aceitar listagem de ativos com `search` e `limit`, além da resolução exata por `ids`/`codes`. A função publicada no Dashboard precisa ser atualizada com essa versão antes do teste do autocomplete.
@@ -400,3 +400,34 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - A causa identificada foi o listener global `onAuthStateChange` chamando `renderSession()` também para renovações silenciosas de token e eventos repetidos do mesmo usuário.
 - O listener agora ignora `TOKEN_REFRESHED` e sessões cujo `user_id` já está renderizado, evitando reiniciar skeleton, listagem e catálogos sem uma mudança real de sessão.
+
+## Auditoria de casos de uso: fluxo de Solicitações
+
+- Criar Solicitação completa: na auditoria inicial, a RPC atendia N1/N2, mas o frontend ainda incluía APROV na habilitação do botão de Nova Solicitação; a implementação subsequente separou Nova Solicitação de Nova Triagem.
+- Aprovar/Rejeitar: APROV e `NOVA` estão protegidos no frontend e na RPC. A implementação inicial finalizava rejeição total; a migration posterior corrigiu o fluxo para `NOVA → ANALISADA` em qualquer decisão.
+- Despachar: N2 e status `ANALISADA` estão protegidos no frontend/RPC; a transição implementada é `ANALISADA → DESPACHADA` e exige ao menos um item liberado.
+- Finalizar: N3 e status `DESPACHADA` estão protegidos no frontend/RPC; a transição implementada é `DESPACHADA → FINALIZADA`.
+- Buscar/consultar: a leitura global e o detalhe estão liberados para usuários aprovados, sem restringir a autoria da solicitação.
+- Criar Triagem/Completar Triagem: na auditoria inicial ainda não existiam componente próprio, adapter ou RPC de complementação; a implementação posterior adicionou o fluxo `TRIAGEM → NOVA` por N1.
+- Regra confirmada posteriormente: mesmo a rejeição total permanece em `ANALISADA`; não há finalização automática na etapa de APROV.
+
+## Decisão confirmada: liberação sempre produz ANALISADA
+
+- APROV realiza a liberação dos itens; o botão passou a se chamar `Realizar liberação`.
+- Liberação positiva, parcial ou rejeição total sempre fazem `NOVA → ANALISADA`.
+- N2 é o único responsável por `ANALISADA → DESPACHADA`; N3 é o único responsável por `DESPACHADA → FINALIZADA`.
+- A migration `20261210110000_ps_liberacao_sempre_analisada.sql` remove a finalização automática por rejeição total.
+
+## Incremento: fluxo de Triagem
+
+- APROV vê `Nova triagem`; N1/N2 não veem essa ação. A ação `Nova solicitação` completa ficou restrita a N1/N2.
+- A triagem registra a entidade e um ou mais materiais conhecidos, sem exigir inicialmente quantidade, prioridade, motivo, ambiente, localizador ou prova visual.
+- N1 vê `Executar triagem` somente no detalhe de solicitações `TRIAGEM`; o formulário completa os itens e envia para `NOVA`, com provas visuais opcionais.
+- Foram adicionados os adapters `docs/solicitacoes-triage.mjs`, as RPCs `ps_criar_triagem`/`ps_completar_triagem` e a migration `supabase/migrations/20261210120000_ps_triagem_solicitacoes.sql`.
+
+## Operação: higienização do ambiente de teste (2026-12-10)
+
+- Após confirmação do responsável, foram excluídos 8 registros de `public.ps_itens_solicitacao` e 6 registros de `public.ps_solicitacoes`, nessa ordem para respeitar a dependência entre itens e solicitações.
+- Foi excluído o arquivo de prova visual existente no bucket `ps-provas/solicitacoes`; a raiz do bucket foi verificada sem arquivos.
+- `ps_auditoria`, perfis, acessos, autenticação, schema e o Shared Kernel não foram alterados.
+- O responsável informou que as migrations locais não commitadas já haviam sido aplicadas antes da higienização remota.

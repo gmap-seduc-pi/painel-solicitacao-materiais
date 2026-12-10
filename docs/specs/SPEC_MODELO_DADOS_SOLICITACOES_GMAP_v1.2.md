@@ -258,12 +258,12 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 
 ## 7. Regras de domínio e integridade
 
-1. **Status:** `TRIAGEM → NOVA → ANALISADA → DESPACHADA → FINALIZADA`. Origem APROV cria `TRIAGEM`, N1 completa; N1/N2 cria `NOVA`; APROV decide itens; N2 despacha; N3 finaliza. A aprovação de todos os itens com 0 encerra automaticamente como `FINALIZADA`, sem `DESPACHADA`.
+1. **Status:** `TRIAGEM → NOVA → ANALISADA → DESPACHADA → FINALIZADA`. Origem APROV cria `TRIAGEM`, N1 completa; N1/N2 cria `NOVA`; APROV realiza a liberação dos itens; N2 despacha; N3 finaliza. Tanto liberação positiva quanto rejeição total levam `NOVA → ANALISADA`; não há finalização automática na etapa de APROV.
 2. **Relação:** uma solicitação tem ao menos um item ao passar para `NOVA`. A FK local garante associação de cada item a uma solicitação, mas o mínimo de um exige validação transacional, não CHECK isolado.
 3. **Quantidades:** `quantidade_solicitada > 0`; `quantidade_liberada NULL` significa pendente; `=0` rejeitada; superior a 0 aprovação. Acima do solicitado **é permitido** e exige justificativa de acordo com v1.1, sem importar regras de medição de contratos do Painel O.S.
-4. **Aprovação:** somente concluir se TODOS os itens tiverem decisão explícita. Não alterar itens depois da aprovação por rota comum. `ANALISADA` só quando pelo menos um item tem quantidade liberada positiva.
+4. **Liberação:** somente concluir se TODOS os itens tiverem decisão explícita. Não alterar itens depois da liberação por rota comum. `ANALISADA` é o resultado da decisão de APROV, inclusive quando todos os itens recebem quantidade liberada igual a zero.
 5. **Despacho:** N2 e apenas se houver item liberado. O MVP documentado comporta despacho único integral dos itens aprovados; despacho fracionado/estoque pertence a escopo futuro ainda sem regra. Não inventar baixa de estoque ou vínculo com contratos.
-6. **Finalização:** N3 após `DESPACHADA`; a rejeição total pode finalizar automaticamente conforme regra de serviço. Não há coluna `finalizacao_modo` nesta versão.
+6. **Finalização:** N3 após `DESPACHADA`. A rejeição total não finaliza automaticamente nesta versão. Não há coluna `finalizacao_modo`.
 7. **Auditoria:** atribuir atores verificados e timestamps disponíveis nas colunas próprias. O histórico detalhado não é persistido nesta migration; definir mecanismo específico antes do uso operacional.
 8. **Sem delete em cascata** de itens do processo auditado. Correção excepcional, reabertura, cancelamento e envio parcial dependem de regras adicionais; não inventá-las.
 9. **Unidade de medida:** o legado só tem números e descrições; não há unidade em `Lista de Materiais Solicitações`. Verificar unidade no catálogo externo e arredondamento antes de permitir frações, sem recriar catálogo.

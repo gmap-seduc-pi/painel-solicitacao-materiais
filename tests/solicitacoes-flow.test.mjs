@@ -12,3 +12,9 @@ test('expõe despacho e finalização apenas aos papéis e estados correspondent
   assert.equal(getSolicitacaoAction({ perfil: 'N3', situacao: 'aprovado' }, { status: 'DESPACHADA' }), 'finalize');
   assert.equal(getSolicitacaoAction({ perfil: 'N3', situacao: 'pendente' }, { status: 'DESPACHADA' }), null);
 });
+
+test('expõe execução de triagem somente para N1 em TRIAGEM', () => {
+  assert.equal(getSolicitacaoAction({ perfil: 'N1', situacao: 'aprovado' }, { status: 'TRIAGEM' }), 'complete-triage');
+  assert.equal(getSolicitacaoAction({ perfil: 'N2', situacao: 'aprovado' }, { status: 'TRIAGEM' }), null);
+  assert.equal(getSolicitacaoAction({ perfil: 'N1', situacao: 'pendente' }, { status: 'TRIAGEM' }), null);
+});

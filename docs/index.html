@@ -46,9 +46,14 @@
           <h1 id="page-title">Solicitações de materiais</h1>
           <p class="lead">Acompanhe a demanda, a análise e a liberação de materiais por entidade.</p>
         </div>
-        <button class="button button-primary" type="button" data-new-solicitation-trigger disabled title="Disponível após o login, aprovação e carregamento dos catálogos">
+        <div class="page-heading-actions">
+          <button class="button button-secondary" type="button" data-new-triage-trigger hidden disabled title="Disponível para usuários APROV aprovados">
+            Nova triagem
+          </button>
+          <button class="button button-primary" type="button" data-new-solicitation-trigger hidden disabled title="Disponível após o login, aprovação e carregamento dos catálogos">
           Nova solicitação
-        </button>
+          </button>
+        </div>
       </section>
 
       <section class="notice" data-master-only hidden aria-labelledby="notice-title">
@@ -91,7 +96,7 @@
         <div class="kpi-grid">
           <article class="kpi-card" data-status-counter="TRIAGEM"><span>Triagem</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
           <article class="kpi-card" data-status-counter="NOVA"><span>Novas</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
-          <article class="kpi-card" data-status-counter="ANALISADA"><span>Em análise</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
+          <article class="kpi-card" data-status-counter="ANALISADA"><span>Analisadas</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
           <article class="kpi-card" data-status-counter="DESPACHADA"><span>Despachadas</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
           <article class="kpi-card" data-status-counter="FINALIZADA"><span>Finalizadas</span><strong data-status-counter-value>0</strong><small>solicitações</small></article>
         </div>
@@ -166,7 +171,8 @@
             <textarea data-detail-observation rows="2" placeholder="Opcional"></textarea>
           </label>
           <div class="form-actions">
-            <button class="button button-primary" type="button" data-detail-action="approve" hidden>Aprovar itens</button>
+            <button class="button button-primary" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
+            <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
             <button class="button button-primary" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
@@ -213,6 +219,75 @@
             <tbody data-solicitation-detail-items></tbody>
           </table>
         </div>
+      </dialog>
+
+      <dialog class="content-card request-form-card modal-dialog" data-new-triage-panel hidden aria-labelledby="new-triage-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Emissão</p>
+            <h2 id="new-triage-title">Nova triagem</h2>
+          </div>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-new-triage>Cancelar</button>
+            <button class="button button-primary" type="submit" form="new-triage-form" data-new-triage-submit>Abrir triagem</button>
+          </div>
+        </div>
+        <form id="new-triage-form" class="request-form triage-form" data-new-triage-form>
+          <section class="form-section form-wide" aria-labelledby="new-triage-header-title">
+            <div class="form-section-heading">
+              <div><p class="eyebrow">Cabeçalho</p><h3 id="new-triage-header-title">Dados da triagem</h3></div>
+            </div>
+            <div class="request-header-fields">
+              <label> Entidade
+                <input data-triage-entity-search autocomplete="off" list="entity-options" required placeholder="Digite para buscar uma entidade" />
+                <input type="hidden" name="entidade_ref" data-triage-entity-ref />
+              </label>
+            </div>
+          </section>
+          <section class="form-section form-wide" aria-labelledby="new-triage-items-title">
+            <div class="form-section-heading">
+              <div><p class="eyebrow">Materiais conhecidos</p><h3 id="new-triage-items-title">Lista de materiais</h3></div>
+            </div>
+            <div class="solicitation-items" data-triage-items></div>
+            <template data-triage-item-template>
+              <fieldset class="solicitation-item" data-triage-item>
+                <legend><span data-triage-item-title>Material</span><button class="button button-secondary item-remove" type="button" data-remove-triage-item>Remover</button></legend>
+                <label> Material
+                  <input data-triage-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />
+                  <input type="hidden" data-triage-material-ref />
+                </label>
+              </fieldset>
+            </template>
+            <button class="button button-secondary" type="button" data-add-triage-item>Adicionar material</button>
+          </section>
+          <p class="form-feedback form-wide" data-new-triage-feedback role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
+
+      <dialog class="content-card request-form-card modal-dialog" data-triage-completion-panel hidden aria-labelledby="triage-completion-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Execução</p>
+            <h2 id="triage-completion-title">Executar triagem</h2>
+          </div>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-triage-completion>Cancelar</button>
+            <button class="button button-primary" type="submit" form="triage-completion-form" data-triage-completion-submit>Enviar para análise</button>
+          </div>
+        </div>
+        <form id="triage-completion-form" class="request-form triage-completion-form" data-triage-completion-form>
+          <p class="muted form-wide" data-triage-completion-entity></p>
+          <div class="request-header-fields form-wide">
+            <label> Origem do localizador <span class="optional">(opcional)</span>
+              <select data-triage-completion-origin><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>OUTRA</option></select>
+            </label>
+          </div>
+          <div class="solicitation-items form-wide" data-triage-completion-items></div>
+          <label class="form-wide"> Observação da triagem <span class="optional">(opcional)</span>
+            <textarea data-triage-completion-observation rows="3"></textarea>
+          </label>
+          <p class="form-feedback form-wide" data-triage-completion-feedback role="status" aria-live="polite"></p>
+        </form>
       </dialog>
 
       <dialog class="content-card request-form-card modal-dialog" data-new-solicitation-panel hidden aria-labelledby="new-solicitation-title">

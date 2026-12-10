@@ -15,6 +15,7 @@ import { createSolicitacoesWriter } from './solicitacoes-writer.mjs';
 import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
 import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
 import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
+import { createSolicitacoesTriage } from './solicitacoes-triage.mjs';
 import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
 import { createSolicitacoesStorage } from './solicitacoes-storage.mjs';
 
@@ -85,6 +86,26 @@ const newSolicitationFeedback = document.querySelector('[data-new-solicitation-f
 const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
 const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
 const newSolicitationSubmit = document.querySelector('[data-new-solicitation-submit]');
+const newTriageTrigger = document.querySelector('[data-new-triage-trigger]');
+const newTriagePanel = document.querySelector('[data-new-triage-panel]');
+const newTriageForm = document.querySelector('[data-new-triage-form]');
+const cancelNewTriageButton = document.querySelector('[data-cancel-new-triage]');
+const newTriageSubmit = document.querySelector('[data-new-triage-submit]');
+const newTriageFeedback = document.querySelector('[data-new-triage-feedback]');
+const triageEntitySearch = document.querySelector('[data-triage-entity-search]');
+const triageEntityRef = document.querySelector('[data-triage-entity-ref]');
+const triageItems = document.querySelector('[data-triage-items]');
+const triageItemTemplate = document.querySelector('[data-triage-item-template]');
+const addTriageItemButton = document.querySelector('[data-add-triage-item]');
+const triageCompletionPanel = document.querySelector('[data-triage-completion-panel]');
+const triageCompletionForm = document.querySelector('[data-triage-completion-form]');
+const triageCompletionEntity = document.querySelector('[data-triage-completion-entity]');
+const triageCompletionOrigin = document.querySelector('[data-triage-completion-origin]');
+const triageCompletionItems = document.querySelector('[data-triage-completion-items]');
+const triageCompletionObservation = document.querySelector('[data-triage-completion-observation]');
+const triageCompletionFeedback = document.querySelector('[data-triage-completion-feedback]');
+const cancelTriageCompletionButton = document.querySelector('[data-cancel-triage-completion]');
+const triageCompletionSubmit = document.querySelector('[data-triage-completion-submit]');
 const entitySearch = document.querySelector('[data-entity-search]');
 const entityRef = document.querySelector('[data-entity-ref]');
 const entityOptions = document.querySelector('[data-entity-options]');
@@ -102,10 +123,12 @@ let perfisAdmin = null;
 let solicitacoesApproval = null;
 let solicitacoesDispatch = null;
 let solicitacoesFinalization = null;
+let solicitacoesTriage = null;
 let solicitacoesStorage = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
+let currentTriageCompletion = null;
 let currentProofGallery = [];
 let currentProofGalleryIndex = 0;
 const solicitationsPageSize = 10;
@@ -117,6 +140,7 @@ const catalogSelections = {
   materials: new Map(),
 };
 let nextSolicitationItemNumber = 0;
+let nextTriageItemNumber = 0;
 
 function setMasterOnlySectionsVisible(visible) {
   for (const section of masterOnlySections) section.hidden = !visible;
@@ -737,6 +761,121 @@ function renderSolicitationDetail(detail) {
   }
 }
 
+function resetTriageCompletion() {
+  closeModal(triageCompletionPanel);
+  currentTriageCompletion = null;
+  triageCompletionEntity.textContent = '';
+  triageCompletionOrigin.value = '';
+  triageCompletionItems.replaceChildren();
+  triageCompletionObservation.value = '';
+  triageCompletionFeedback.textContent = '';
+  triageCompletionFeedback.dataset.state = 'info';
+  triageCompletionSubmit.disabled = false;
+}
+
+function renderTriageCompletion(detail) {
+  currentTriageCompletion = detail;
+  const solicitation = detail?.solicitacao || {};
+  const items = Array.isArray(detail?.itens) ? detail.itens : [];
+  triageCompletionEntity.textContent = `Entidade: ${detail.entityDisplay || 'Cadastro não resolvido'}`;
+  triageCompletionOrigin.value = solicitation.localizador_origem || '';
+  triageCompletionItems.replaceChildren();
+
+  for (const [index, item] of items.entries()) {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'solicitation-item triage-completion-item';
+    fieldset.dataset.triageCompletionItem = item.id;
+    const legend = document.createElement('legend');
+    legend.textContent = `Item ${index + 1} · ${item.materialDisplay || item.material_ref}`;
+    fieldset.append(legend);
+
+    const fields = document.createElement('div');
+    fields.className = 'item-fields';
+    const material = document.createElement('input');
+    material.type = 'hidden';
+    material.dataset.triageCompletionMaterialRef = item.material_ref;
+    fields.append(material);
+
+    const quantityLabel = document.createElement('label');
+    quantityLabel.textContent = 'Quantidade solicitada';
+    const quantity = document.createElement('input');
+    quantity.type = 'number';
+    quantity.min = '0.001';
+    quantity.step = '0.001';
+    quantity.required = true;
+    quantity.value = item.quantidade_solicitada ?? '';
+    quantity.dataset.triageCompletionField = 'quantidade_solicitada';
+    quantityLabel.append(quantity);
+    fields.append(quantityLabel);
+
+    const priorityLabel = document.createElement('label');
+    priorityLabel.textContent = 'Prioridade';
+    const priority = document.createElement('select');
+    priority.dataset.triageCompletionField = 'prioridade';
+    populateItemSelect(priority, PRIORIDADES_SOLICITACAO, 'Sem prioridade');
+    priority.value = item.prioridade || '';
+    priorityLabel.append(priority);
+    fields.append(priorityLabel);
+
+    const reasonLabel = document.createElement('label');
+    reasonLabel.textContent = 'Motivo da solicitação';
+    const reason = document.createElement('select');
+    reason.required = true;
+    reason.dataset.triageCompletionField = 'motivo_solicitacao';
+    populateItemSelect(reason, MOTIVOS_SOLICITACAO, 'Selecione');
+    reason.value = item.motivo_solicitacao || '';
+    reasonLabel.append(reason);
+    fields.append(reasonLabel);
+
+    const environmentLabel = document.createElement('label');
+    environmentLabel.textContent = 'Ambiente';
+    const environment = document.createElement('select');
+    environment.required = true;
+    environment.dataset.triageCompletionField = 'ambiente';
+    populateItemSelect(environment, AMBIENTES_SOLICITACAO, 'Selecione');
+    environment.value = item.ambiente || '';
+    environmentLabel.append(environment);
+    fields.append(environmentLabel);
+
+    const locatorLabel = document.createElement('label');
+    locatorLabel.textContent = 'Valor do localizador';
+    const locator = document.createElement('input');
+    locator.dataset.triageCompletionField = 'localizador_valor';
+    locator.value = item.localizador_valor || '';
+    locatorLabel.append(locator);
+    fields.append(locatorLabel);
+
+    const proofLabel = document.createElement('label');
+    proofLabel.textContent = 'Prova visual (opcional)';
+    const proof = document.createElement('input');
+    proof.type = 'file';
+    proof.accept = 'image/*';
+    proof.multiple = true;
+    proof.dataset.triageCompletionProof = '';
+    proofLabel.append(proof);
+    fields.append(proofLabel);
+
+    const noteLabel = document.createElement('label');
+    noteLabel.className = 'form-wide';
+    noteLabel.textContent = 'Observação do material (opcional)';
+    const note = document.createElement('textarea');
+    note.rows = 3;
+    note.dataset.triageCompletionField = 'observacao_material';
+    note.value = item.observacao_material || '';
+    noteLabel.append(note);
+    fields.append(noteLabel);
+    fieldset.append(fields);
+    triageCompletionItems.append(fieldset);
+  }
+}
+
+function openTriageCompletion(detail) {
+  renderTriageCompletion(detail);
+  openModal(triageCompletionPanel);
+  triageCompletionFeedback.textContent = '';
+  triageCompletionSubmit.disabled = false;
+}
+
 async function openSolicitationDetail(solicitationId) {
   openModal(solicitationDetail);
   solicitationDetail.setAttribute('aria-busy', 'true');
@@ -875,6 +1014,7 @@ function resetNewSolicitationFields() {
 function resetNewSolicitation() {
   closeModal(newSolicitationPanel);
   setNewSolicitationLoading(false);
+  newSolicitationTrigger.hidden = true;
   newSolicitationTrigger.disabled = true;
   newSolicitationTrigger.title = 'Disponível após o login, aprovação e carregamento dos catálogos';
   resetNewSolicitationFields();
@@ -891,6 +1031,67 @@ function closeNewSolicitationForm() {
   resetNewSolicitationFields();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
+}
+
+function updateTriageItemControls() {
+  const items = [...triageItems.querySelectorAll('[data-triage-item]')];
+  for (const [index, item] of items.entries()) {
+    item.querySelector('[data-triage-item-title]').textContent = `Material ${index + 1}`;
+    const removeButton = item.querySelector('[data-remove-triage-item]');
+    removeButton.hidden = items.length === 1;
+    removeButton.disabled = items.length === 1;
+  }
+}
+
+function addTriageItem() {
+  const item = triageItemTemplate.content.firstElementChild.cloneNode(true);
+  item.dataset.itemNumber = String(++nextTriageItemNumber);
+  connectCatalogAutocomplete({
+    kind: 'materials',
+    input: item.querySelector('[data-triage-material-search]'),
+    hidden: item.querySelector('[data-triage-material-ref]'),
+    feedback: newTriageFeedback,
+  });
+  triageItems.append(item);
+  updateTriageItemControls();
+  return item;
+}
+
+function resetNewTriageFields() {
+  newTriageForm.reset();
+  triageEntityRef.value = '';
+  triageItems.replaceChildren();
+  nextTriageItemNumber = 0;
+  addTriageItem();
+}
+
+function resetNewTriage() {
+  closeModal(newTriagePanel);
+  newTriageTrigger.hidden = true;
+  newTriageTrigger.disabled = true;
+  resetNewTriageFields();
+  newTriageFeedback.textContent = '';
+  newTriageFeedback.dataset.state = 'info';
+}
+
+function closeNewTriageForm() {
+  closeModal(newTriagePanel);
+  newTriageTrigger.disabled = false;
+  resetNewTriageFields();
+  newTriageFeedback.textContent = '';
+  newTriageFeedback.dataset.state = 'info';
+}
+
+async function openNewTriageForm() {
+  if (newTriageTrigger.disabled) return;
+  openModal(newTriagePanel);
+  newTriageTrigger.disabled = true;
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(resolve, 180)));
+  });
+  if (!newTriagePanel.open) return;
+  newTriageTrigger.disabled = false;
+  triageEntitySearch.focus();
 }
 
 function getCatalogOption(kind, row) {
@@ -924,7 +1125,7 @@ async function loadCatalogOptions(kind, search = '') {
   renderCatalogOptions(kind, rows);
 }
 
-function connectCatalogAutocomplete({ kind, input, hidden }) {
+function connectCatalogAutocomplete({ kind, input, hidden, feedback = newSolicitationFeedback }) {
   let timer = null;
   input.addEventListener('input', () => {
     const selectedValue = catalogSelections[kind].get(input.value.trim()) || '';
@@ -933,8 +1134,8 @@ function connectCatalogAutocomplete({ kind, input, hidden }) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       void loadCatalogOptions(kind, input.value.trim()).catch((error) => {
-        newSolicitationFeedback.dataset.state = 'error';
-        newSolicitationFeedback.textContent = error.message || 'Não foi possível carregar o catálogo.';
+        feedback.dataset.state = 'error';
+        feedback.textContent = error.message || 'Não foi possível carregar o catálogo.';
       });
     }, 250);
   });
@@ -944,7 +1145,9 @@ function connectCatalogAutocomplete({ kind, input, hidden }) {
 }
 
 connectCatalogAutocomplete({ kind: 'entities', input: entitySearch, hidden: entityRef });
+connectCatalogAutocomplete({ kind: 'entities', input: triageEntitySearch, hidden: triageEntityRef, feedback: newTriageFeedback });
 addSolicitationItem();
+addTriageItem();
 
 solicitationItems.addEventListener('click', (event) => {
   const removeButton = event.target.closest('[data-remove-solicitation-item]');
@@ -955,6 +1158,17 @@ solicitationItems.addEventListener('click', (event) => {
 
 addSolicitationItemButton.addEventListener('click', () => {
   addSolicitationItem();
+});
+
+triageItems.addEventListener('click', (event) => {
+  const removeButton = event.target.closest('[data-remove-triage-item]');
+  if (!removeButton || removeButton.disabled) return;
+  removeButton.closest('[data-triage-item]').remove();
+  updateTriageItemControls();
+});
+
+addTriageItemButton.addEventListener('click', () => {
+  addTriageItem();
 });
 
 async function loadLocalProfile(session) {
@@ -1002,15 +1216,28 @@ async function loadLocalProfile(session) {
     }
   }
   const canCreate = profile?.situacao === 'aprovado'
-    && ['APROV', 'N1', 'N2'].includes(profile.perfil)
+    && ['N1', 'N2'].includes(profile.perfil)
     && solicitacoesCreation
+    && catalogsReady;
+  const canCreateTriage = profile?.situacao === 'aprovado'
+    && profile.perfil === 'APROV'
+    && solicitacoesTriage
     && catalogsReady;
   if (canCreate) {
     closeModal(newSolicitationPanel);
+    newSolicitationTrigger.hidden = false;
     newSolicitationTrigger.disabled = false;
     newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   } else {
     resetNewSolicitation();
+  }
+  if (canCreateTriage) {
+    closeModal(newTriagePanel);
+    newTriageTrigger.hidden = false;
+    newTriageTrigger.disabled = false;
+    newTriageTrigger.title = 'Ir para o formulário de nova triagem';
+  } else {
+    resetNewTriage();
   }
   if (profile?.perfil === 'MASTER' && profile.situacao === 'aprovado') {
     adminPanel.hidden = false;
@@ -1047,6 +1274,15 @@ cancelNewSolicitationButton.addEventListener('click', () => {
   newSolicitationTrigger.focus();
 });
 
+newTriageTrigger.addEventListener('click', () => {
+  void openNewTriageForm();
+});
+
+cancelNewTriageButton.addEventListener('click', () => {
+  closeNewTriageForm();
+  newTriageTrigger.focus();
+});
+
 async function renderSession(session) {
   if (!session) {
     currentSessionUserId = null;
@@ -1064,6 +1300,8 @@ async function renderSession(session) {
     resetSolicitations();
     resetSolicitationDetail();
     resetNewSolicitation();
+    resetNewTriage();
+    resetTriageCompletion();
     setMasterOnlySectionsVisible(false);
     return;
   }
@@ -1095,6 +1333,7 @@ async function bootAuth() {
     solicitacoesClient = createSolicitacoesClient(config);
     solicitacoesReader = createSolicitacoesReader(solicitacoesClient);
     solicitacoesStorage = createSolicitacoesStorage(solicitacoesClient);
+    solicitacoesTriage = createSolicitacoesTriage(solicitacoesClient);
     if (catalogGatewayConfigurado) {
       catalogGateway = createCatalogGateway(createCatalogGatewayTransport({
         url: config.catalogGatewayUrl,
@@ -1314,11 +1553,19 @@ async function executeSolicitationAction(action) {
 solicitationDetailActions.addEventListener('click', (event) => {
   const button = event.target.closest('[data-detail-action]');
   if (!button || button.hidden) return;
+  if (button.dataset.detailAction === 'complete-triage') {
+    openTriageCompletion(currentSolicitationDetail);
+    return;
+  }
   void executeSolicitationAction(button.dataset.detailAction);
 });
 
 closeSolicitationDetail.addEventListener('click', () => {
   resetSolicitationDetail();
+});
+
+cancelTriageCompletionButton.addEventListener('click', () => {
+  resetTriageCompletion();
 });
 
 solicitationDetail.addEventListener('close', () => {
@@ -1327,6 +1574,133 @@ solicitationDetail.addEventListener('close', () => {
 
 newSolicitationPanel.addEventListener('close', () => {
   if (!newSolicitationPanel.hidden) closeNewSolicitationForm();
+});
+
+newTriagePanel.addEventListener('close', () => {
+  if (!newTriagePanel.hidden) closeNewTriageForm();
+});
+
+triageCompletionPanel.addEventListener('close', () => {
+  if (!triageCompletionPanel.hidden) resetTriageCompletion();
+});
+
+triageCompletionForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const detail = currentTriageCompletion;
+  const solicitation = detail?.solicitacao;
+  if (!detail || !solicitation?.id || !solicitacoesTriage) return;
+
+  triageCompletionSubmit.disabled = true;
+  triageCompletionFeedback.dataset.state = 'info';
+  triageCompletionFeedback.textContent = 'Validando triagem…';
+  let uploadedPaths = [];
+  let persisted = false;
+  try {
+    const itemDrafts = [...triageCompletionItems.querySelectorAll('[data-triage-completion-item]')].map((item) => ({
+      item,
+      itemId: item.dataset.triageCompletionItem,
+      files: [...(item.querySelector('[data-triage-completion-proof]')?.files || [])],
+    }));
+    const itens = itemDrafts.map(({ item, itemId }) => ({
+      itemId,
+      materialRef: item.querySelector('[data-triage-completion-material-ref]').dataset.triageCompletionMaterialRef,
+      quantidadeSolicitada: item.querySelector('[data-triage-completion-field="quantidade_solicitada"]').value,
+      prioridade: item.querySelector('[data-triage-completion-field="prioridade"]').value,
+      motivoSolicitacao: item.querySelector('[data-triage-completion-field="motivo_solicitacao"]').value,
+      ambiente: item.querySelector('[data-triage-completion-field="ambiente"]').value,
+      localizadorValor: item.querySelector('[data-triage-completion-field="localizador_valor"]').value,
+      observacaoMaterial: item.querySelector('[data-triage-completion-field="observacao_material"]').value,
+      provasVisuais: [],
+    }));
+    const input = {
+      solicitacaoId: solicitation.id,
+      entidadeRef: solicitation.entidade_ref,
+      localizadorOrigem: triageCompletionOrigin.value,
+      itens,
+    };
+    const payload = validarSolicitacaoCompleta(input);
+    if (catalogGateway) {
+      const materials = await Promise.all(payload.itens.map((item) => catalogGateway.getMaterial(item.material_ref)));
+      if (materials.some((material) => !material)) {
+        throw new Error('Um ou mais Materiais não foram encontrados no cadastro canônico.');
+      }
+    }
+    if (itemDrafts.some(({ files }) => files.length)) {
+      if (!solicitacoesStorage) throw new Error('O Storage de provas visuais ainda não está configurado.');
+      const uploaded = await solicitacoesStorage.uploadProofs({
+        userId: currentSessionUserId,
+        solicitationId: solicitation.id,
+        items: itemDrafts.map(({ itemId, files }) => ({ itemId, files })),
+      });
+      uploadedPaths = uploaded.paths;
+      for (const item of payload.itens) item.provas_visuais = uploaded.proofsByItem[item.item_id] || [];
+    }
+    const result = await solicitacoesTriage.complete({
+      solicitationId: solicitation.id,
+      payload,
+      observation: triageCompletionObservation.value.trim() || null,
+    });
+    if (result?.error) throw result.error;
+    persisted = true;
+    await loadSolicitations({ page: 0 });
+    resetTriageCompletion();
+    resetSolicitationDetail();
+    await openSolicitationDetail(solicitation.id);
+  } catch (error) {
+    if (!persisted && uploadedPaths.length && solicitacoesStorage) {
+      try {
+        await solicitacoesStorage.remove(uploadedPaths);
+      } catch {
+        // Preserve the original error; an orphan cleanup can be retried by an administrator.
+      }
+    }
+    triageCompletionFeedback.dataset.state = 'error';
+    triageCompletionFeedback.textContent = error.message || 'Não foi possível executar a triagem.';
+  } finally {
+    triageCompletionSubmit.disabled = false;
+  }
+});
+
+newTriageForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!solicitacoesTriage || !catalogGateway) {
+    newTriageFeedback.dataset.state = 'error';
+    newTriageFeedback.textContent = 'O gateway de catálogos ainda não está disponível.';
+    return;
+  }
+  newTriageSubmit.disabled = true;
+  newTriageFeedback.dataset.state = 'info';
+  newTriageFeedback.textContent = 'Validando triagem…';
+  try {
+    const entidadeRef = triageEntityRef.value.trim();
+    if (!entidadeRef) throw new Error('Selecione uma Entidade válida do cadastro canônico.');
+    const itemRefs = [...triageItems.querySelectorAll('[data-triage-item]')].map((item) => (
+      item.querySelector('[data-triage-material-ref]').value.trim()
+    ));
+    if (!itemRefs.length || itemRefs.some((value) => !value)) {
+      throw new Error('Selecione um Material válido para cada item da triagem.');
+    }
+    if (!await catalogGateway.getEntity(entidadeRef)) {
+      throw new Error('A Entidade não foi encontrada no cadastro canônico.');
+    }
+    const materials = await Promise.all(itemRefs.map((value) => catalogGateway.getMaterial(value)));
+    if (materials.some((material) => !material)) {
+      throw new Error('Um ou mais Materiais não foram encontrados no cadastro canônico.');
+    }
+    const result = await solicitacoesTriage.create({
+      entidade_ref: entidadeRef,
+      itens: itemRefs.map((material_ref) => ({ material_ref })),
+    });
+    if (result?.error) throw result.error;
+    await loadSolicitations({ page: 0 });
+    closeNewTriageForm();
+    newTriageTrigger.focus();
+  } catch (error) {
+    newTriageFeedback.dataset.state = 'error';
+    newTriageFeedback.textContent = error.message || 'Não foi possível criar a triagem.';
+  } finally {
+    newTriageSubmit.disabled = false;
+  }
 });
 
 newSolicitationForm.addEventListener('submit', async (event) => {
