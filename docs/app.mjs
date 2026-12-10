@@ -122,6 +122,10 @@ function setMasterOnlySectionsVisible(visible) {
   for (const section of masterOnlySections) section.hidden = !visible;
 }
 
+function sessionUserId(session) {
+  return session?.user?.id || null;
+}
+
 setMasterOnlySectionsVisible(false);
 
 document.querySelector('[data-ano]').textContent = new Date().getFullYear();
@@ -1109,7 +1113,9 @@ async function bootAuth() {
     const { data, error } = await solicitacoesClient.auth.getSession();
     if (error) throw error;
     await renderSession(data.session);
-    solicitacoesClient.auth.onAuthStateChange((_event, session) => {
+    solicitacoesClient.auth.onAuthStateChange((event, session) => {
+      const nextUserId = sessionUserId(session);
+      if (event === 'TOKEN_REFRESHED' || nextUserId === currentSessionUserId) return;
       void renderSession(session);
     });
   } catch (error) {

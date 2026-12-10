@@ -388,3 +388,8 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - Removida a label técnica `Gateway canônico · gravação protegida`.
 - Os botões `Cancelar` e `Abrir solicitação` foram movidos para a direita do cabeçalho do pop-up; o formulário continua sendo submetido pelo botão externo associado ao formulário por `form`.
+
+## Diagnóstico: recarregamento visual repetido
+
+- A causa identificada foi o listener global `onAuthStateChange` chamando `renderSession()` também para renovações silenciosas de token e eventos repetidos do mesmo usuário.
+- O listener agora ignora `TOKEN_REFRESHED` e sessões cujo `user_id` já está renderizado, evitando reiniciar skeleton, listagem e catálogos sem uma mudança real de sessão.
