@@ -104,7 +104,7 @@ erDiagram
 | `codigo` | TEXT UNIQUE NULL | Identificador de apresentação do novo sistema (gerado por serviço, opcional no legado) |
 | `entidade_ref` | TEXT NOT NULL | **ID canônico de `cadastros-gmap`**, resolvido por mapeamento de `FKEntidadeSolicitante`, nunca o número legado automaticamente |
 | `status` | TEXT NOT NULL, `TRIAGEM`, `NOVA`, `ANALISADA`, `DESPACHADA`, `FINALIZADA` | `Status` normalizado |
-| `localizador_origem` | TEXT NULL; `REDMINE`, `SEI`, `GMAP`, `DELIBERACAO`, `OUTRA` | Origem comum dos localizadores dos itens |
+| `localizador_origem` | TEXT NULL; `REDMINE`, `SEI`, `GMAP`, `OUTRA` | Origem comum dos localizadores dos itens |
 | `observacao_n1` | TEXT NULL | `ObservacaoN1` |
 | `observacao_aprov` | TEXT NULL | `ObservacaoAprov` |
 | `observacao_n2` | TEXT NULL | `ObservacaoN2` |
@@ -196,7 +196,7 @@ Exibição: `SEI: 00011.042149/2026-84 - 0024404515` · `SEI: 00011.042149/2026-
 
 ### 5.2 Regras de normalização e pesquisa
 
-1. `origem` em `REDMINE`, `SEI`, `GMAP`, `DELIBERACAO` e `OUTRA` (as três primeiras aparecem no legado; demais são previstos funcionalmente).
+1. `origem` em `REDMINE`, `SEI`, `GMAP` e `OUTRA` (`DELIBERACAO` é tratado como `GMAP`).
 2. `valor` sempre TEXT não vazio; preservar zeros à esquerda, barras, pontos e hífens. **Nunca converter localizadores em números**.
 3. Para Redmine, persistir apenas os dígitos canônicos (`84219`) e adicionar `#` somente na apresentação. Aceitar pesquisa com `84219` ou `#84219`.
 4. SEI composto mantém um **único tag por processo/documento**, sem dividir no hífen do número do processo. Indexar por `origem+valor` e por `origem+processo` se fornecido.

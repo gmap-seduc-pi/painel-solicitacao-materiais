@@ -3,7 +3,7 @@ export const MOTIVOS_SOLICITACAO = Object.freeze([
   'Atender Denúncia',
   'Atender Necessidade',
   'Determinação Superior',
-  'Furto',
+  'Extravio/Furto',
   'Inauguração de Entidade',
   'Substituição Patrimonial',
 ]);
@@ -34,7 +34,7 @@ export const AMBIENTES_SOLICITACAO = Object.freeze([
 ]);
 
 export const PRIORIDADES_SOLICITACAO = Object.freeze(['CRITICA', 'ALTA', 'MEDIA', 'BAIXA']);
-export const ORIGENS_LOCALIZADOR = Object.freeze(['REDMINE', 'SEI', 'GMAP', 'DELIBERACAO', 'OUTRA']);
+export const ORIGENS_LOCALIZADOR = Object.freeze(['REDMINE', 'SEI', 'GMAP', 'OUTRA']);
 
 function requiredText(value, label) {
   const normalized = String(value ?? '').trim();

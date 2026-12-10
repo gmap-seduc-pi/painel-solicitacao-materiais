@@ -384,6 +384,13 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Sem provas visuais, o detalhe usa somente as colunas de cabeçalho e timeline; a coluna reservada à galeria deixa de existir no grid.
 - Durante o carregamento do detalhe, a galeria exibe skeleton próprio e ocupa temporariamente a terceira coluna; após a resposta, ela é exibida somente quando houver provas.
 
+## Ajuste: vocabulários do formulário de nova solicitação
+
+- A opção `Furto` foi substituída por `Extravio/Furto` no motivo por item.
+- A origem `DELIBERACAO` foi removida do cabeçalho; registros legados desse valor devem ser tratados como `GMAP`.
+- O validador, o domínio legado, a especificação v1.2 e os testes foram alinhados.
+- Foi preparada a migration `supabase/migrations/20261210100000_ps_ajuste_vocabularios_solicitacao.sql`, restrita ao Supabase próprio de Solicitações, para converter valores existentes e atualizar as constraints. Ela ainda depende de revisão e aplicação pelo responsável.
+
 ## Ajuste visual: ações no cabeçalho de Nova Solicitação
 
 - Removida a label técnica `Gateway canônico · gravação protegida`.

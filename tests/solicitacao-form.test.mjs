@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   AMBIENTES_SOLICITACAO,
   MOTIVOS_SOLICITACAO,
+  ORIGENS_LOCALIZADOR,
   validarSolicitacaoCompleta,
 } from '../docs/solicitacao-form.mjs';
 
@@ -37,6 +38,16 @@ test('valida e normaliza o payload de cabeçalho e itens sem persistir', () => {
   });
 });
 
+test('mantém os vocabulários atuais do formulário', () => {
+  assert.ok(MOTIVOS_SOLICITACAO.includes('Extravio/Furto'));
+  assert.equal(MOTIVOS_SOLICITACAO.includes('Furto'), false);
+  assert.deepEqual(ORIGENS_LOCALIZADOR, ['REDMINE', 'SEI', 'GMAP', 'OUTRA']);
+  assert.throws(() => validarSolicitacaoCompleta({
+    ...input,
+    localizadorOrigem: 'DELIBERACAO',
+  }), /Origem do localizador inválido/);
+});
+
 test('rejeita vocabulário inválido, item ausente e quantidade inválida', () => {
   assert.throws(() => validarSolicitacaoCompleta({
     ...input,
@@ -48,7 +59,7 @@ test('rejeita vocabulário inválido, item ausente e quantidade inválida', () =
     ...input,
     localizadorOrigem: null,
     itens: [{ ...input.itens[0], localizadorValor: '1234' }],
-  }), /exige origem/);
+  }), /Defina a origem do localizador/);
 });
 
 test('permite o mesmo localizador em itens diferentes da mesma solicitação', () => {

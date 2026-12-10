@@ -38,6 +38,7 @@ test('permite localizador repetido na mesma solicitação e rejeita origem invá
     { origem: 'REDMINE', valor: '84219' },
   ]);
   assert.throws(() => normalizarLocalizadores([{ origem: 'OUTRO', valor: '1' }]), /inválida/);
+  assert.throws(() => normalizarLocalizadores([{ origem: 'DELIBERACAO', valor: '1' }]), /inválida/);
 });
 
 test('exige item ao passar para NOVA, mas aceita triagem vazia', () => {

@@ -2,7 +2,6 @@ const ORIGENS_LOCALIZADOR = new Set([
   'REDMINE',
   'SEI',
   'GMAP',
-  'DELIBERACAO',
   'OUTRA',
 ]);
 
