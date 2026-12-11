@@ -630,26 +630,11 @@ function renderSolicitationTimelineDetails(detail) {
   const actualEntries = Array.isArray(detail?.timeline) && detail.timeline.length
     ? detail.timeline
     : buildFallbackTimelineDetails(solicitation);
-  const currentOrder = ['TRIAGEM', 'NOVA', 'ANALISADA', 'DESPACHADA', 'FINALIZADA'];
-  const currentIndex = currentOrder.indexOf(solicitation.status);
-  const knownStatuses = new Set(actualEntries.map((entry) => entry.status));
-  const entries = [...actualEntries];
-  for (const status of currentOrder) {
-    const statusIndex = currentOrder.indexOf(status);
-    if (statusIndex <= currentIndex || knownStatuses.has(status)) continue;
-    entries.push({
-      status,
-      action: 'Aguardando avanço',
-      timestamp: null,
-      user: null,
-      observation: null,
-      pending: true,
-    });
-  }
+  const entries = actualEntries.filter((entry) => entry?.status);
   timelineDetailList.replaceChildren();
   for (const entry of entries) {
     const article = document.createElement('article');
-    article.className = `timeline-detail-entry${entry.pending ? ' is-pending' : ''}`;
+    article.className = 'timeline-detail-entry';
     const title = document.createElement('h3');
     title.textContent = statusLabels[entry.status] || entry.status || 'Etapa';
     const details = document.createElement('dl');

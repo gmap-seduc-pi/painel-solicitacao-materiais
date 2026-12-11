@@ -122,7 +122,6 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .timeline-detail-trigger { font-size: 0.76rem; padding: 7px 10px; }
 .timeline-detail-list { display: grid; gap: 14px; margin-top: 24px; }
 .timeline-detail-entry { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-.timeline-detail-entry.is-pending { opacity: 0.72; }
 .timeline-detail-entry h3 { color: var(--brand); margin: 0; }
 .timeline-detail-entry dl { display: grid; gap: 10px 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; }
 .timeline-detail-entry dt { color: var(--muted); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; }

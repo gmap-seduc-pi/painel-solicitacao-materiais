@@ -10,6 +10,7 @@ Branch: `main`
 
 - A timeline resumida permanece no detalhe, com um botão `Detalhes`.
 - O botão abre um pop-up com cada avanço registrado, exibindo estágio, ação, usuário, data/hora e observação.
+- O pop-up detalhado exibe somente os estágios já percorridos; etapas futuras não aparecem como mensagens genéricas.
 - A leitura detalhada passou a retornar `timeline`, derivada dos registros de `ps_auditoria` e dos perfis locais; nenhuma tabela nova foi criada.
 - Foi preparada a migration `supabase/migrations/20261211140000_ps_timeline_detalhada_solicitacao.sql`, restrita ao Supabase próprio. Ela ainda depende de aplicação e revisão pelo responsável.
 
