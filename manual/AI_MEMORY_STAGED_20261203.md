@@ -6,6 +6,13 @@ Branch: `main`
 
 ## Contexto
 
+## Ajuste visual: formulário compacto de nova solicitação
+
+- Removida do pop-up a label técnica `1 ou mais registros em ps_itens_solicitacao`.
+- O bloco de cada item da nova solicitação foi compactado, com espaçamento e padding menores.
+- Material ganhou duas colunas; os campos operacionais foram distribuídos em quatro colunas; `Prova visual` e `Observação do material` passaram a compartilhar a mesma linha em telas amplas.
+- A observação foi reduzida para duas linhas iniciais e permanece redimensionável; os ajustes responsivos mantêm a leitura em duas ou uma coluna conforme a largura da tela.
+
 Retomada do trabalho em outra máquina, sem Docker disponível para executar o ai-memory. O objetivo desta etapa foi publicar e testar o frontend pelo GitHub Pages.
 
 ## Estado remoto verificado
