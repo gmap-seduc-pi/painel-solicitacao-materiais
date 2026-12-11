@@ -425,9 +425,25 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - N1 vê `Executar triagem` somente no detalhe de solicitações `TRIAGEM`; o formulário completa os itens e envia para `NOVA`, com provas visuais opcionais.
 - Foram adicionados os adapters `docs/solicitacoes-triage.mjs`, as RPCs `ps_criar_triagem`/`ps_completar_triagem` e a migration `supabase/migrations/20261210120000_ps_triagem_solicitacoes.sql`.
 
+## Correção: ações permaneciam desabilitadas após avanço
+
+- Após uma ação de APROV, N2 ou N3, o detalhe era renderizado novamente, mas os botões mantinham `disabled=true` porque somente o atributo `hidden` era recalculado.
+- O render do detalhe agora restaura `disabled=false` para a ação vigente; o botão volta a funcionar sem exigir atualização da página.
+
 ## Operação: higienização do ambiente de teste (2026-12-10)
 
 - Após confirmação do responsável, foram excluídos 8 registros de `public.ps_itens_solicitacao` e 6 registros de `public.ps_solicitacoes`, nessa ordem para respeitar a dependência entre itens e solicitações.
 - Foi excluído o arquivo de prova visual existente no bucket `ps-provas/solicitacoes`; a raiz do bucket foi verificada sem arquivos.
 - `ps_auditoria`, perfis, acessos, autenticação, schema e o Shared Kernel não foram alterados.
 - O responsável informou que as migrations locais não commitadas já haviam sido aplicadas antes da higienização remota.
+
+## Incremento: ID incremental e identificação legada
+
+- Como o ambiente de testes estava sem registros, `ps_solicitacoes.id` será convertido de UUID para `BIGINT` incremental por sequence; `ps_itens_solicitacao.solicitacao_id` acompanhará a alteração.
+- `ps_solicitacoes.legado_id` será convertido para `TEXT` e os valores legados serão gravados como `#<ID antigo>`.
+- O filtro de código consultará tanto `ps_solicitacoes.id` quanto `ps_solicitacoes.legado_id`.
+- A criação passa a receber o ID da sequence depois da inserção; provas visuais são carregadas em seguida e vinculadas pela nova RPC `ps_anexar_provas_solicitacao`.
+- Migration pendente de aplicação somente no Supabase próprio: `supabase/migrations/20261210130000_ps_id_incremental_legado.sql`.
+- Se a criação retornar UUID antes da aplicação da migration, o frontend interrompe o fluxo com mensagem orientando a aplicação da migration, evitando iniciar o upload com contrato incompatível.
+- A primeira execução da migration falhou ao tentar conceder `EXECUTE` para `ps_aprovar_solicitacao(bigint, jsonb, text)` antes de a função ter sido recriada. A conversão das RPCs foi corrigida para criar a nova assinatura via `regexp_replace` antes de remover a assinatura UUID.
+- A segunda execução confirmou que a filtragem por assinatura também era frágil; a migration agora identifica o primeiro argumento por `pg_proc.proargtypes[0]`, cria e verifica a assinatura `BIGINT` antes de remover a antiga.

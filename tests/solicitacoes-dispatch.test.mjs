@@ -17,11 +17,11 @@ test('adapter encaminha despacho para RPC local de N2', async () => {
   const client = fakeClient();
   const dispatch = createSolicitacoesDispatch(client);
 
-  await dispatch.dispatch({ solicitationId: 'request-1', observation: 'Enviado ao almoxarifado' });
+  await dispatch.dispatch({ solicitationId: 1, observation: 'Enviado ao almoxarifado' });
 
   assert.deepEqual(client.calls, [[
     'ps_despachar_solicitacao',
-    { p_solicitacao_id: 'request-1', p_observacao: 'Enviado ao almoxarifado' },
+    { p_solicitacao_id: 1, p_observacao: 'Enviado ao almoxarifado' },
   ]]);
 });
 

@@ -10,5 +10,14 @@ export function createSolicitacoesWriter(client) {
       }
       return client.rpc('ps_criar_solicitacao', { p_payload: payload });
     },
+
+    attachProofs({ solicitationId, items } = {}) {
+      if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
+      if (!Array.isArray(items)) throw new TypeError('items deve ser um array.');
+      return client.rpc('ps_anexar_provas_solicitacao', {
+        p_solicitacao_id: solicitationId,
+        p_itens: items,
+      });
+    },
   });
 }

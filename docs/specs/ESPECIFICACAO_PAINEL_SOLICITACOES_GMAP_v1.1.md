@@ -310,7 +310,7 @@ As propostas históricas de `ps_usuarios` e `ps_usuarios_papeis` são substituí
 
 **`ps_solicitacoes`**: o modelo vigente é o definido pela SPEC v1.2. A referência de entidade usa o ID canônico `cadastros-gmap.public.v_entidades.id` (`TEXT`), sem copiar o cadastro mestre. As demais colunas, estados e constraints seguem a SPEC v1.2.
 
-**`ps_itens`**: `id UUID PK`, `solicitacao_id UUID FK`, `material_id <TIPO REAL DO CADASTRO MESTRE> FK`, `material_snapshot JSONB`, `quantidade_solicitada NUMERIC(14,3)`, `quantidade_liberada NUMERIC(14,3) NULL`, `motivo TEXT`, `prioridade TEXT`, `ambiente TEXT`, `observacao TEXT`, `decidido_por UUID`, `decidido_em TIMESTAMPTZ`.
+**`ps_solicitacoes`** usa `id BIGINT` incremental e `legado_id TEXT` no formato `#<ID antigo>`. **`ps_itens`** mantém `id UUID PK`, mas `solicitacao_id BIGINT FK`, `material_id <TIPO REAL DO CADASTRO MESTRE> FK`, `material_snapshot JSONB`, `quantidade_solicitada NUMERIC(14,3)`, `quantidade_liberada NUMERIC(14,3) NULL`, `motivo TEXT`, `prioridade TEXT`, `ambiente TEXT`, `observacao TEXT`, `decidido_por UUID`, `decidido_em TIMESTAMPTZ`.
 
 **`ps_referencias`**: `id UUID PK`, `solicitacao_id UUID FK`, `tipo TEXT CHECK (tipo IN ('SEI','REDMINE','DELIBERACAO'))`, `valor TEXT`, `descricao TEXT NULL`, `criado_por`, `criado_em`. Permitir várias referências por tipo e impedir duplicidade exata na mesma solicitação conforme validação.
 
@@ -369,12 +369,12 @@ erDiagram
 Todas as operações que alteram estados ou múltiplas linhas devem ser **RPC SQL/PLpgSQL atômicas**, não sequências de `insert/update` no JavaScript. Nomes propostos:
 
 - `ps_criar_solicitacao(payload JSONB, operation_key TEXT)`;
-- `ps_completar_triagem(id UUID, payload JSONB, versao INT)`;
-- `ps_editar_solicitacao(id UUID, payload JSONB, versao INT)`;
-- `ps_aprovar(id UUID, decisoes JSONB, versao INT)`;
+- `ps_completar_triagem(id BIGINT, payload JSONB, versao INT)`;
+- `ps_editar_solicitacao(id BIGINT, payload JSONB, versao INT)`;
+- `ps_aprovar(id BIGINT, decisoes JSONB, versao INT)`;
 - `ps_aprovar_lote(lote JSONB, operation_key TEXT)` (resultado individual por solicitação; não transação global gigante);
-- `ps_despachar(id UUID, payload JSONB, versao INT)`;
-- `ps_finalizar(id UUID, observacao TEXT, versao INT)`;
+- `ps_despachar(id BIGINT, payload JSONB, versao INT)`;
+- `ps_finalizar(id BIGINT, observacao TEXT, versao INT)`;
 - `ps_conceder_papel(user_id UUID, papel TEXT)` / `ps_revogar_papel(...)`;
 - `ps_listar_entidades(filtro, limite, cursor)` em caso de RLS existente incompatível;
 - `ps_listar_materiais(...)` somente após descobrir catálogo e RLS.

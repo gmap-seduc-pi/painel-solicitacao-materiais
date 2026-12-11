@@ -92,10 +92,10 @@ test('reader local consulta detalhe e itens por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);
 
-  reader.getSolicitationDetail('request-1');
+  reader.getSolicitationDetail(1);
 
   assert.deepEqual(client.calls, [
-    ['rpc', 'ps_detalhe_solicitacao', { p_solicitacao_id: 'request-1' }],
+    ['rpc', 'ps_detalhe_solicitacao', { p_solicitacao_id: 1 }],
   ]);
   assert.throws(() => reader.getSolicitationDetail(), /solicitationId é obrigatório/);
 });

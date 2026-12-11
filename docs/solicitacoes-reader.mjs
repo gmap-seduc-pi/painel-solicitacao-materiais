@@ -6,6 +6,12 @@ export const SOLICITACOES_LOCAL_CONTRACT = Object.freeze({
 const PROFILE_COLUMNS = 'user_id,email,nome,perfil,situacao';
 const PROFILE_ADMIN_COLUMNS = `${PROFILE_COLUMNS},criado_em,decidido_em,atualizado_em`;
 
+function requireSolicitationId(value) {
+  const normalized = String(value ?? '').trim();
+  if (!/^[1-9]\d*$/.test(normalized)) throw new TypeError('solicitationId deve ser um inteiro positivo.');
+  return Number(normalized);
+}
+
 export function createSolicitacoesReader(client) {
   if (!client || typeof client.from !== 'function') {
     throw new TypeError('Um cliente Supabase válido é necessário para ler o perfil local.');
@@ -58,7 +64,7 @@ export function createSolicitacoesReader(client) {
     getSolicitationDetail(solicitationId) {
       if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
       return client.rpc('ps_detalhe_solicitacao', {
-        p_solicitacao_id: solicitationId,
+        p_solicitacao_id: requireSolicitationId(solicitationId),
       });
     },
   });

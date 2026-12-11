@@ -304,7 +304,7 @@ function renderMySolicitations(solicitations) {
   for (const solicitation of solicitations) {
     const row = document.createElement('tr');
     for (const value of [
-      solicitation.codigo || solicitation.id,
+      solicitation.id,
       solicitation.entityDisplay || 'Cadastro não resolvido',
       solicitation.status,
       solicitation.localizador_origem || '—',
@@ -696,7 +696,7 @@ function renderSolicitationDetail(detail) {
   const solicitation = detail?.solicitacao || {};
   const items = Array.isArray(detail?.itens) ? detail.itens : [];
   solicitationDetailFields.replaceChildren();
-  addDetailField('Código', solicitation.codigo || solicitation.id);
+  addDetailField('Código', solicitation.id);
   addDetailField('Nome / INEP da entidade', detail.entityDisplay || 'Cadastro não resolvido');
   addDetailField('Status', solicitation.status);
   addDetailField('Origem do localizador', solicitation.localizador_origem);
@@ -758,6 +758,7 @@ function renderSolicitationDetail(detail) {
   solicitationDetailObservation.value = '';
   for (const button of solicitationDetailActions.querySelectorAll('[data-detail-action]')) {
     button.hidden = button.dataset.detailAction !== action;
+    button.disabled = false;
   }
 }
 
@@ -1595,6 +1596,7 @@ triageCompletionForm.addEventListener('submit', async (event) => {
   triageCompletionFeedback.textContent = 'Validando triagem…';
   let uploadedPaths = [];
   let persisted = false;
+  let proofsAttached = false;
   try {
     const itemDrafts = [...triageCompletionItems.querySelectorAll('[data-triage-completion-item]')].map((item) => ({
       item,
@@ -1721,7 +1723,6 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     if (typeof globalThis.crypto?.randomUUID !== 'function') {
       throw new Error('O navegador não oferece UUID seguro para o upload.');
     }
-    const solicitacaoId = globalThis.crypto.randomUUID();
     const itemDrafts = [...solicitationItems.querySelectorAll('[data-solicitation-item]')].map((item) => ({
       item,
       itemId: globalThis.crypto.randomUUID(),
@@ -1738,18 +1739,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
       observacaoMaterial: item.querySelector('[data-item-field="observacao_material"]').value,
       provasVisuais: [],
     }));
-    if (itemDrafts.some(({ files }) => files.length)) {
-      if (!solicitacoesStorage) throw new Error('O Storage de provas visuais ainda não está configurado.');
-      const uploaded = await solicitacoesStorage.uploadProofs({
-        userId: currentSessionUserId,
-        solicitationId: solicitacaoId,
-        items: itemDrafts.map(({ itemId, files }) => ({ itemId, files })),
-      });
-      uploadedPaths = uploaded.paths;
-      for (const item of itens) item.provasVisuais = uploaded.proofsByItem[item.itemId] || [];
-    }
     const input = {
-      solicitacaoId,
       entidadeRef: formData.get('entidade_ref'),
       localizadorOrigem,
       itens,
@@ -1757,9 +1747,32 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     const payload = validarSolicitacaoCompleta(input);
     const result = await solicitacoesCreation.create(input);
     if (result?.error) throw result.error;
-    persisted = true;
-    newSolicitationFeedback.dataset.state = 'info';
     const resultSolicitationId = result?.data?.solicitacao?.id;
+    if (!/^[1-9]\d*$/.test(String(resultSolicitationId ?? '').trim())) {
+      throw new Error('O banco ainda não está usando o ID incremental. Aplique a migration 20261210130000_ps_id_incremental_legado.sql e tente novamente.');
+    }
+    persisted = true;
+    if (itemDrafts.some(({ files }) => files.length)) {
+      if (!solicitacoesStorage || !solicitacoesWriter) {
+        throw new Error('O Storage de provas visuais ainda não está configurado.');
+      }
+      const uploaded = await solicitacoesStorage.uploadProofs({
+        userId: currentSessionUserId,
+        solicitationId: resultSolicitationId,
+        items: itemDrafts.map(({ itemId, files }) => ({ itemId, files })),
+      });
+      uploadedPaths = uploaded.paths;
+      const attachResult = await solicitacoesWriter.attachProofs({
+        solicitationId: resultSolicitationId,
+        items: Object.entries(uploaded.proofsByItem).map(([itemId, proofs]) => ({
+          item_id: itemId,
+          provas_visuais: proofs,
+        })),
+      });
+      if (attachResult?.error) throw attachResult.error;
+      proofsAttached = true;
+    }
+    newSolicitationFeedback.dataset.state = 'info';
     newSolicitationFeedback.textContent = resultSolicitationId
       ? `Solicitação ${resultSolicitationId} criada com sucesso.`
       : `Solicitação criada com sucesso (${payload.itens.length} item(ns)).`;
@@ -1767,7 +1780,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     closeNewSolicitationForm();
     newSolicitationTrigger.focus();
   } catch (error) {
-    if (!persisted && uploadedPaths.length && solicitacoesStorage) {
+    if (uploadedPaths.length && !proofsAttached && solicitacoesStorage) {
       try {
         await solicitacoesStorage.remove(uploadedPaths);
       } catch {

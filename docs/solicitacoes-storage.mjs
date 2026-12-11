@@ -19,6 +19,14 @@ function requireUuid(value, label) {
   return normalized;
 }
 
+function requireSolicitationId(value, label) {
+  const normalized = String(value ?? '').trim();
+  if (!/^[1-9]\d*$/.test(normalized)) {
+    throw new TypeError(`${label} deve ser um inteiro positivo.`);
+  }
+  return normalized;
+}
+
 function createUuid() {
   if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
   throw new Error('O navegador não oferece UUID seguro para o upload.');
@@ -62,7 +70,7 @@ export function createSolicitacoesStorage(client, { uuidFactory = createUuid } =
   return Object.freeze({
     async uploadProofs({ userId, solicitationId, items = [] } = {}) {
       const ownerId = requireUuid(userId, 'userId');
-      const requestId = requireUuid(solicitationId, 'solicitationId');
+      const requestId = requireSolicitationId(solicitationId, 'solicitationId');
       const uploadedPaths = [];
       const proofsByItem = {};
 

@@ -18,11 +18,11 @@ test('adapter encaminha aprovação granular à RPC local', async () => {
   const approval = createSolicitacoesApproval(client);
   const decisions = [{ item_id: 'item-1', quantidade_liberada: 2 }];
 
-  await approval.approve({ solicitationId: 'request-1', decisions, observation: 'Validado' });
+  await approval.approve({ solicitationId: 1, decisions, observation: 'Validado' });
 
   assert.deepEqual(client.calls, [[
     'ps_aprovar_solicitacao',
-    { p_solicitacao_id: 'request-1', p_decisoes: decisions, p_observacao: 'Validado' },
+    { p_solicitacao_id: 1, p_decisoes: decisions, p_observacao: 'Validado' },
   ]]);
 });
 

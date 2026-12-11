@@ -266,7 +266,7 @@ O guia `manual/GITHUB_PAGES.md` documenta a configuração, o escopo testável e
 
 ## Exibição de solicitações e detalhe
 
-- A listagem apresenta `codigo`, Nome/INEP da entidade, `status`, `localizador_origem` e `criado_em`.
+- A listagem apresenta o `id` incremental, Nome/INEP da entidade, `status`, `localizador_origem` e `criado_em`.
 - A tela de detalhe resolve `entidade_ref` e `material_ref` pelo `catalog-gateway`, exclusivamente em leitura, para mostrar o Nome/INEP e a descrição do material.
 - A timeline é derivada dos campos de fluxo já retornados pela leitura local: `status`, `criado_em`, `aprovado_em`, `executado_em` e `finalizado_em`.
 - Nenhuma migration ou alteração no Shared Kernel é necessária para este incremento.

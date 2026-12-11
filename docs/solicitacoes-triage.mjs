@@ -4,10 +4,10 @@ function requireClient(client) {
   }
 }
 
-function requireUuid(value, label) {
-  const normalized = String(value || '').trim();
-  if (!normalized) throw new TypeError(`${label} é obrigatório.`);
-  return normalized;
+function requireSolicitationId(value, label) {
+  const normalized = String(value ?? '').trim();
+  if (!/^[1-9]\d*$/.test(normalized)) throw new TypeError(`${label} deve ser um inteiro positivo.`);
+  return Number(normalized);
 }
 
 export function createSolicitacoesTriage(client) {
@@ -23,7 +23,7 @@ export function createSolicitacoesTriage(client) {
 
     complete({ solicitationId, payload, observation = null } = {}) {
       return client.rpc('ps_completar_triagem', {
-        p_solicitacao_id: requireUuid(solicitationId, 'solicitationId'),
+        p_solicitacao_id: requireSolicitationId(solicitationId, 'solicitationId'),
         p_payload: payload,
         p_observacao: observation,
       });

@@ -4,7 +4,7 @@ import { createSolicitacoesStorage, PS_STORAGE_CONTRACT } from '../docs/solicita
 
 const ids = {
   user: '11111111-1111-4111-8111-111111111111',
-  request: '22222222-2222-4222-8222-222222222222',
+  request: 42,
   item: '33333333-3333-4333-8333-333333333333',
 };
 

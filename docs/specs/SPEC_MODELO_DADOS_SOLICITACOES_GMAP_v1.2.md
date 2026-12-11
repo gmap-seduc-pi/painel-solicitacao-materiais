@@ -67,8 +67,8 @@ erDiagram
     PS_SOLICITACOES ||--|{ PS_ITENS_SOLICITACAO : "solicitacao_id (FK REAL)"
     MATERIAIS_EXTERNOS ||--o{ PS_ITENS_SOLICITACAO : "material_ref (referência lógica)"
     PS_SOLICITACOES {
-      uuid id PK
-      bigint legado_id UK
+      bigint id PK
+      text legado_id UK
       text entidade_ref
       text localizador_origem
       text status
@@ -81,7 +81,7 @@ erDiagram
     }
     PS_ITENS_SOLICITACAO {
       uuid id PK
-      uuid solicitacao_id FK
+      bigint solicitacao_id FK
       text material_ref
       numeric quantidade_solicitada
       numeric quantidade_liberada
@@ -93,15 +93,14 @@ erDiagram
     }
 ```
 
-**Entidades externas não são tabelas a criar.** A FK física `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id` é obrigatória. Os atores usam FK local para `ps_perfis.user_id`; Entidades e Materiais são referências lógicas ao Shared Kernel e exigem gateway/adapter de leitura.
+**Entidades externas não são tabelas a criar.** A FK física `ps_itens_solicitacao.solicitacao_id → ps_solicitacoes.id` é obrigatória. O `id` da solicitação é um contador incremental `BIGINT`; os IDs dos itens continuam UUID. Os atores usam FK local para `ps_perfis.user_id`; Entidades e Materiais são referências lógicas ao Shared Kernel e exigem gateway/adapter de leitura.
 
 ## 3. Dicionário de dados — `public.ps_solicitacoes`
 
 | Coluna proposta | Tipo / restrição | Fonte legada / interpretação |
 |---|---|---|
-| `id` | UUID, PK, default `gen_random_uuid()` | Novo identificador local, nunca reutilizar legado como PK |
-| `legado_id` | BIGINT UNIQUE NULL | `ID`; mantém rastreabilidade e idempotência de importação |
-| `codigo` | TEXT UNIQUE NULL | Identificador de apresentação do novo sistema (gerado por serviço, opcional no legado) |
+| `id` | BIGINT, PK, sequence incremental | Identificador exibido e pesquisável do novo sistema |
+| `legado_id` | TEXT UNIQUE NULL | ID antigo serializado como `#<ID antigo>`; mantém rastreabilidade e idempotência |
 | `entidade_ref` | TEXT NOT NULL | **ID canônico de `cadastros-gmap`**, resolvido por mapeamento de `FKEntidadeSolicitante`, nunca o número legado automaticamente |
 | `status` | TEXT NOT NULL, `TRIAGEM`, `NOVA`, `ANALISADA`, `DESPACHADA`, `FINALIZADA` | `Status` normalizado |
 | `localizador_origem` | TEXT NULL; `REDMINE`, `SEI`, `GMAP`, `OUTRA` | Origem comum dos localizadores dos itens |
@@ -127,7 +126,7 @@ erDiagram
 | Coluna proposta | Tipo / restrição | Fonte legada / interpretação |
 |---|---|---|
 | `id` | UUID, PK, default `gen_random_uuid()` | Novo identificador local |
-| `solicitacao_id` | UUID NOT NULL REFERENCES `ps_solicitacoes(id)` ON DELETE RESTRICT | `FKAprovacaoRef` **após** resolver o `legado_id` do pai |
+| `solicitacao_id` | BIGINT NOT NULL REFERENCES `ps_solicitacoes(id)` ON DELETE RESTRICT | `FKAprovacaoRef` **após** resolver o `legado_id` do pai |
 | `material_ref` | TEXT NOT NULL | Código canônico de `cadastros-gmap`, após resolução de `FKMaterial` legado |
 | `material_descricao_snapshot` | TEXT NULL | `FKMaterial: DescricaoMaterial`, histórico de exibição |
 | `prioridade` | TEXT NULL; `CRITICA`, `ALTA`, `MEDIA`, `BAIXA` | `Prioridade`; `"26"` ⇒ NULL |
@@ -269,7 +268,7 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 9. **Unidade de medida:** o legado só tem números e descrições; não há unidade em `Lista de Materiais Solicitações`. Verificar unidade no catálogo externo e arredondamento antes de permitir frações, sem recriar catálogo.
 10. **Entidades:** continuar distinguindo `escola`/`outra` conforme o Painel O.S.; preservar `tipologia` e demais detalhes no mestre externo, sem replicar cadastro.
 11. **Permissões:** perfil-base `tecnico` ↔ possíveis ilhas N1/N2/N3; `gmap` ↔ APROV; MASTER separado; não tocar `diretoria`/`empresa`. A atribuição individual a uma ilha ainda precisa de fonte autorizativa confiável. Não concluir controle de acesso apenas ocultando interface.
-12. **Idempotência:** para importações de solicitações, `legado_id` único; para operações nativas, `codigo` único quando presente. Itens não possuem `legado_id`; o vínculo de importação deve ser resolvido no processo de carga antes da persistência.
+12. **Identificação:** `id` é um contador incremental para novas solicitações; `legado_id` é único e usa o formato `#<ID antigo>`. A pesquisa por código compara ambos. Itens não possuem `legado_id`; o vínculo de importação deve ser resolvido no processo de carga antes da persistência.
 
 ## 8. Dicionário completo de mapeamento da planilha
 
@@ -277,7 +276,7 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 
 | Coluna Excel | Destino/ação | Política |
 |---|---|---|
-| `ID` | `ps_solicitacoes.legado_id` | Inteiro do legado; não PK |
+| `ID` | `ps_solicitacoes.legado_id` | Persistir como texto no formato `#<ID legado>`; não é a PK |
 | `Status` | `status` | Normalizar letras maiúsculas de estado |
 | `FKEntidadeSolicitante` | resolver `entidade_ref` | Não cast para ID do Shared Kernel sem validação |
 | `FKEntidadeSolicitante: NomeEntidadeMaisMunicipio` | não persistir | `entidade_ref` já identifica o cadastro canônico |
@@ -327,7 +326,7 @@ As tabelas de domínio não possuem coluna `historico`. O serviço de domínio d
 6. Normalizar localizadores com parser conservador. Preservar campos brutos e anotar tags ambíguas (inclusive origem misturada). Não unir solicitações distintas só porque compartilham processo SEI/Redmine.
 7. Normalizar sentinela textual `"26"` somente em colunas nas quais se trata de placeholder. Não tratar automaticamente qualquer ID numérico legítimo 26 como ausente — a base mostra valores inteiros reais nos campos; o problema é a string sentinel `"26"`.
 8. Data/hora: Excel expõe números seriais (aproximadamente 25/05/2026 a 09/11/2026 em `DataHoraInsercao`). Converter usando epoch Excel 1899-12-30, interpretar fuso institucional `America/Fortaleza` somente após validação, persistir `TIMESTAMPTZ` UTC. Não inferir datas para campos ausentes.
-9. Importar solicitações primeiro, itens depois, com **transações por solicitação** quando viável; idempotência por `legado_id` e vínculo por UUID do pai.
+9. Importar solicitações primeiro, itens depois, com **transações por solicitação** quando viável; idempotência por `legado_id` e vínculo pelo `BIGINT` do pai.
 10. Registrar relatório com contagens antes/depois, IDs importados, órfãos, mapeamentos não resolvidos, localizadores ambíguos, fotos pendentes e inconsistências. Nenhum campo do Painel O.S. ou tabelas mestres deve ser alterado.
 11. Se a migração não for solicitada neste slice, **não importar os dados**: apenas produzir código, scripts de verificação e esquema. A planilha foi fornecida como **modelo**.
 

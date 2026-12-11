@@ -12,10 +12,11 @@
 
 BEGIN;
 
+CREATE SEQUENCE public.ps_solicitacoes_id_seq;
+
 CREATE TABLE public.ps_solicitacoes (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    legado_id bigint UNIQUE,
-    codigo text UNIQUE,
+    id bigint PRIMARY KEY DEFAULT nextval('public.ps_solicitacoes_id_seq'),
+    legado_id text UNIQUE,
 
     entidade_ref text NOT NULL CHECK (btrim(entidade_ref) <> ''),
     entidade_nome_snapshot text,
@@ -61,7 +62,7 @@ CREATE TABLE public.ps_solicitacoes (
 CREATE TABLE public.ps_itens_solicitacao (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     legado_id bigint UNIQUE,
-    solicitacao_id uuid NOT NULL
+    solicitacao_id bigint NOT NULL
       REFERENCES public.ps_solicitacoes(id) ON DELETE RESTRICT,
 
     material_ref text NOT NULL CHECK (btrim(material_ref) <> ''),

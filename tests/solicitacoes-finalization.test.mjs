@@ -18,13 +18,13 @@ test('adapter encaminha finalização para RPC local de N3', async () => {
   const finalization = createSolicitacoesFinalization(client);
 
   await finalization.finalize({
-    solicitationId: 'request-1',
+    solicitationId: 1,
     observation: 'Execução confirmada',
   });
 
   assert.deepEqual(client.calls, [[
     'ps_finalizar_solicitacao',
-    { p_solicitacao_id: 'request-1', p_observacao: 'Execução confirmada' },
+    { p_solicitacao_id: 1, p_observacao: 'Execução confirmada' },
   ]]);
 });
 
