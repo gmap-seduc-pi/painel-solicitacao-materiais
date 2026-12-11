@@ -162,7 +162,10 @@
             <p class="eyebrow">Detalhe protegido</p>
             <h2 id="solicitation-detail-title">Solicitação</h2>
           </div>
-          <button class="button button-secondary" type="button" data-close-solicitation-detail>Fechar detalhe</button>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
+            <button class="button button-secondary" type="button" data-close-solicitation-detail>Fechar detalhe</button>
+          </div>
         </div>
         <p class="form-feedback" data-detail-feedback></p>
         <div class="detail-overview" data-detail-overview>
@@ -214,7 +217,6 @@
           </label>
           <div class="form-actions">
             <button class="button button-primary" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
-            <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
             <button class="button button-primary" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
@@ -271,8 +273,8 @@
             <h2 id="triage-completion-title">Executar triagem</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-triage-completion>Cancelar</button>
             <button class="button button-primary" type="submit" form="triage-completion-form" data-triage-completion-submit>Enviar para análise</button>
+            <button class="button button-secondary" type="button" data-cancel-triage-completion>Cancelar</button>
           </div>
         </div>
         <form id="triage-completion-form" class="request-form triage-completion-form" data-triage-completion-form>

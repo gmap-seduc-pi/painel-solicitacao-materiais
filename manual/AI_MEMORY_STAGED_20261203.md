@@ -6,6 +6,18 @@ Branch: `main`
 
 ## Contexto
 
+## Ajuste visual: ordem dos botões da execução de triagem
+
+- No pop-up `Executar triagem`, `Enviar para análise` agora aparece antes de `Cancelar`.
+- Nenhuma regra de validação, submissão ou cancelamento foi alterada.
+
+## Ajuste visual: execução de triagem no cabeçalho do detalhe
+
+- O botão `Executar triagem` foi movido para o cabeçalho do pop-up de detalhe, ao lado de `Fechar detalhe`.
+- O bloco inferior de ações não exibe mais o campo de observação para a triagem.
+- A observação permanece somente no pop-up de execução/complementação da triagem, evitando duplicidade de campos.
+- A ação continua visível apenas quando o usuário N1 pode executar uma solicitação em status `TRIAGEM`.
+
 ## Ajuste visual: ação de liberação após os itens
 
 - O componente de ações do detalhe foi movido para depois da tabela de itens.

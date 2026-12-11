@@ -77,6 +77,7 @@ const solicitationProofGalleryThumbnails = document.querySelector('[data-proof-g
 const solicitationProofGalleryPrevious = document.querySelector('[data-proof-gallery-previous]');
 const solicitationProofGalleryNext = document.querySelector('[data-proof-gallery-next]');
 const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
+const solicitationDetailTriageAction = document.querySelector('[data-detail-action="complete-triage"]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
@@ -754,7 +755,9 @@ function renderSolicitationDetail(detail) {
     solicitationDetailItems.append(row);
   }
 
-  solicitationDetailActions.hidden = !action;
+  solicitationDetailTriageAction.hidden = action !== 'complete-triage';
+  solicitationDetailTriageAction.disabled = false;
+  solicitationDetailActions.hidden = !action || action === 'complete-triage';
   solicitationDetailObservation.value = '';
   for (const button of solicitationDetailActions.querySelectorAll('[data-detail-action]')) {
     button.hidden = button.dataset.detailAction !== action;
@@ -960,6 +963,8 @@ function resetSolicitationDetail() {
   solicitationTimeline.replaceChildren();
   solicitationDetailItems.replaceChildren();
   solicitationDetailActions.hidden = true;
+  solicitationDetailTriageAction.hidden = true;
+  solicitationDetailTriageAction.disabled = false;
   solicitationDetailObservation.value = '';
   currentSolicitationDetail = null;
 }
@@ -1559,6 +1564,11 @@ solicitationDetailActions.addEventListener('click', (event) => {
     return;
   }
   void executeSolicitationAction(button.dataset.detailAction);
+});
+
+solicitationDetailTriageAction.addEventListener('click', () => {
+  if (solicitationDetailTriageAction.hidden) return;
+  openTriageCompletion(currentSolicitationDetail);
 });
 
 closeSolicitationDetail.addEventListener('click', () => {
