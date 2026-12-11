@@ -292,12 +292,12 @@
         <form id="triage-completion-form" class="request-form triage-completion-form" data-triage-completion-form>
           <p class="muted form-wide" data-triage-completion-entity></p>
           <div class="request-header-fields form-wide">
-            <label> Origem do localizador <span class="optional">(opcional)</span>
+            <label><span class="field-label">Origem do localizador <span class="optional">(opcional)</span></span>
               <select data-triage-completion-origin><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>OUTRA</option></select>
             </label>
           </div>
           <div class="solicitation-items form-wide" data-triage-completion-items></div>
-          <label class="form-wide"> Observação da triagem <span class="optional">(opcional)</span>
+          <label class="form-wide"><span class="field-label">Observação da triagem <span class="optional">(opcional)</span></span>
             <textarea data-triage-completion-observation rows="3"></textarea>
           </label>
           <p class="form-feedback form-wide" data-triage-completion-feedback role="status" aria-live="polite"></p>
@@ -335,7 +335,10 @@
                 <input type="hidden" name="entidade_ref" data-entity-ref />
                 <datalist id="entity-options" data-entity-options></datalist>
               </label>
-              <label> Origem do localizador <span class="optional">(opcional)</span>
+              <label class="request-header-observation"><span class="field-label">Observação do N1 <span class="optional">(opcional)</span></span>
+                <textarea name="observacao_n1" rows="2" maxlength="2000" placeholder="Informações gerais da solicitação"></textarea>
+              </label>
+              <label><span class="field-label">Origem do localizador <span class="optional">(opcional)</span></span>
                 <select name="localizador_origem"><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>OUTRA</option></select>
               </label>
             </div>
@@ -366,13 +369,13 @@
                   <label> Ambiente
                     <select data-item-field="ambiente" required><option value="">Selecione</option></select>
                   </label>
-                  <label> Valor do localizador <span class="optional">(opcional)</span>
+                  <label><span class="field-label">Valor do localizador <span class="optional">(opcional)</span></span>
                     <input data-item-field="localizador_valor" placeholder="preserva o valor textual" />
                   </label>
-                  <label class="item-proof-field"> Prova visual <span class="optional">(opcional)</span>
+                  <label class="item-proof-field"><span class="field-label">Prova visual <span class="optional">(opcional)</span></span>
                     <input data-item-visual-proof type="file" accept="image/*" multiple />
                   </label>
-                  <label class="item-observation-field"> Observacao do material <span class="optional">(opcional)</span>
+                  <label class="item-observation-field"><span class="field-label">Observacao do material <span class="optional">(opcional)</span></span>
                     <textarea data-item-field="observacao_material" rows="2"></textarea>
                   </label>
                 </div>

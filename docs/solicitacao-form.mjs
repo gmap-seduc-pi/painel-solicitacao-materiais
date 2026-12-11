@@ -122,6 +122,7 @@ export function validarSolicitacaoCompleta(input = {}) {
     status: 'NOVA',
     entidade_ref: requiredText(input.entidadeRef, 'Entidade'),
     localizador_origem: localizadorOrigem,
+    observacao_n1: String(input.observacaoN1 ?? '').trim() || null,
     itens,
   };
   if (solicitacaoId) payload.solicitacao_id = solicitacaoId;

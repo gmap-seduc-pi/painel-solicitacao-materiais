@@ -1868,6 +1868,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     const input = {
       entidadeRef: formData.get('entidade_ref'),
       localizadorOrigem,
+      observacaoN1: formData.get('observacao_n1'),
       itens,
     };
     const payload = validarSolicitacaoCompleta(input);

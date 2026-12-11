@@ -10,6 +10,7 @@ import {
 const input = {
   entidadeRef: 'entidade-canonica-1',
   localizadorOrigem: 'REDMINE',
+  observacaoN1: 'Conferir a necessidade com a entidade.',
   itens: [{
     materialRef: 'MAT-001',
     quantidadeSolicitada: '2.5',
@@ -25,6 +26,7 @@ test('valida e normaliza o payload de cabeçalho e itens sem persistir', () => {
     status: 'NOVA',
     entidade_ref: 'entidade-canonica-1',
     localizador_origem: 'REDMINE',
+    observacao_n1: 'Conferir a necessidade com a entidade.',
     itens: [{
       material_ref: 'MAT-001',
       quantidade_solicitada: 2.5,

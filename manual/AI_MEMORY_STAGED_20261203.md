@@ -6,6 +6,15 @@ Branch: `main`
 
 ## Contexto
 
+## Ajuste visual: labels opcionais inline
+
+- Os marcadores `(opcional)` dos formulários foram agrupados com o título do campo e passaram a ocupar a mesma linha, evitando altura extra nos componentes.
+
+## Incremento: observação do N1 na nova solicitação
+
+- O cabeçalho do pop-up de nova solicitação passou a exibir uma textarea compacta para `observacao_n1`, posicionada abaixo de Entidade.
+- O valor é normalizado no formulário e enviado à RPC `ps_criar_solicitacao` junto do cabeçalho; não houve alteração de schema.
+
 ## Incremento: timeline detalhada da solicitação
 
 - A timeline resumida permanece no detalhe, com um botão `Detalhes`.

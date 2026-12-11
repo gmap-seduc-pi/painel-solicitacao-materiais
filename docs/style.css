@@ -160,6 +160,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .form-section-heading { align-items: flex-end; display: flex; gap: 20px; justify-content: space-between; margin-bottom: 18px; }
 .form-section-heading h3 { margin: 0; }
 .request-header-fields { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; }
+.request-header-observation { grid-column: 1; }
+.request-header-observation textarea { min-height: 42px; resize: vertical; }
 .solicitation-items { display: grid; gap: 16px; }
 .solicitation-item { border: 1px solid var(--line); border-radius: 10px; min-width: 0; padding: 12px 14px; }
 .solicitation-item legend { align-items: center; color: var(--brand); display: flex; font-weight: 800; gap: 12px; padding: 0 6px; width: 100%; }
@@ -171,6 +173,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .new-solicitation-item .item-observation-field textarea { min-height: 42px; resize: vertical; }
 .item-note { font-size: 0.78rem; margin: 8px 0 0; }
 .request-form label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
+.field-label { display: block; }
+.field-label .optional { display: inline; margin-left: 4px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
 .solicitation-filters { align-items: end; display: grid; gap: 14px; grid-template-columns: 1fr 1.4fr 1.4fr 1.4fr 1fr auto; margin: 20px 0; }
 .solicitation-filters label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
@@ -245,6 +249,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .timeline-detail-entry dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .new-solicitation-item .item-proof-field { grid-column: span 2; grid-row: auto; }
   .new-solicitation-item .item-observation-field { grid-column: span 2; grid-row: auto; }
+  .request-header-observation { grid-column: auto; }
   .solicitation-filters .form-actions { grid-column: 1 / -1; }
   .list-footer { align-items: flex-start; flex-direction: column; gap: 0; }
   .pagination-controls { justify-content: flex-start; }
