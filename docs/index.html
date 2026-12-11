@@ -199,6 +199,7 @@
                 <img data-proof-gallery-image alt="" hidden />
                 <div class="proof-gallery-unavailable" data-proof-gallery-unavailable hidden>Imagem indisponível</div>
                 <figcaption data-proof-gallery-caption></figcaption>
+                <button class="button button-secondary proof-gallery-zoom" type="button" data-open-proof-zoom hidden>Zoom</button>
               </figure>
               <button class="button button-secondary proof-gallery-control" type="button" data-proof-gallery-next aria-label="Próxima prova">›</button>
             </div>
@@ -222,6 +223,25 @@
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
         </div>
+      </dialog>
+
+      <dialog class="content-card proof-zoom-card modal-dialog" data-proof-zoom hidden aria-labelledby="proof-zoom-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Análise da prova visual</p>
+            <h2 id="proof-zoom-title">Prova visual em destaque</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-proof-zoom>Fechar</button>
+        </div>
+        <figure class="proof-zoom-figure">
+          <img class="proof-zoom-image" data-proof-zoom-image alt="" hidden />
+          <div class="proof-zoom-unavailable" data-proof-zoom-unavailable hidden>Imagem indisponível</div>
+        </figure>
+        <dl class="proof-zoom-meta">
+          <div><dt>Localizador</dt><dd data-proof-zoom-localizer>—</dd></div>
+          <div><dt>Material</dt><dd data-proof-zoom-material>—</dd></div>
+          <div class="proof-zoom-observation"><dt>Observação do material</dt><dd data-proof-zoom-observation>—</dd></div>
+        </dl>
       </dialog>
 
       <dialog class="content-card timeline-detail-card modal-dialog" data-timeline-detail hidden aria-labelledby="timeline-detail-title">

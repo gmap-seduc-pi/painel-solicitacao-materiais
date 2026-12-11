@@ -141,6 +141,16 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .proof-gallery-featured img { display: block; height: 210px; max-width: 100%; object-fit: contain; width: 100%; }
 .proof-gallery-unavailable { color: var(--muted); font-size: 0.82rem; min-height: 210px; padding-top: 92px; text-align: center; }
 .proof-gallery-featured figcaption { color: var(--muted); font-size: 0.76rem; line-height: 1.35; margin-top: 8px; text-align: center; }
+.proof-gallery-zoom { font-size: 0.76rem; margin-top: 10px; padding: 7px 12px; }
+.proof-zoom-card { width: min(980px, calc(100vw - 32px)); }
+.proof-zoom-figure { align-items: center; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; display: flex; justify-content: center; margin: 24px 0 0; min-height: 280px; overflow: hidden; padding: 16px; }
+.proof-zoom-image { display: block; max-height: min(70vh, 720px); max-width: 100%; object-fit: contain; width: 100%; }
+.proof-zoom-unavailable { color: var(--muted); font-size: 0.9rem; padding: 120px 20px; text-align: center; }
+.proof-zoom-meta { display: grid; gap: 14px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 0; }
+.proof-zoom-meta > div { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.proof-zoom-meta dt { color: var(--muted); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; }
+.proof-zoom-meta dd { font-size: 0.92rem; margin: 5px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.proof-zoom-observation { grid-column: 1 / -1; }
 .proof-gallery-thumbnails { display: flex; gap: 8px; margin-top: 12px; max-width: 100%; overflow-x: auto; padding: 2px; }
 .proof-gallery-thumbnail { background: var(--soft); border: 2px solid transparent; border-radius: 7px; cursor: pointer; flex: 0 0 58px; height: 58px; overflow: hidden; padding: 0; }
 .proof-gallery-thumbnail.is-active { border-color: var(--brand); }
@@ -247,6 +257,8 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
   .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: repeat(2, 1fr); }
   .timeline-detail-entry dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof-zoom-meta { grid-template-columns: 1fr; }
+  .proof-zoom-observation { grid-column: auto; }
   .new-solicitation-item .item-proof-field { grid-column: span 2; grid-row: auto; }
   .new-solicitation-item .item-observation-field { grid-column: span 2; grid-row: auto; }
   .request-header-observation { grid-column: auto; }

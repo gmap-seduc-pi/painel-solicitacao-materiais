@@ -80,6 +80,14 @@ const solicitationProofGalleryCaption = document.querySelector('[data-proof-gall
 const solicitationProofGalleryThumbnails = document.querySelector('[data-proof-gallery-thumbnails]');
 const solicitationProofGalleryPrevious = document.querySelector('[data-proof-gallery-previous]');
 const solicitationProofGalleryNext = document.querySelector('[data-proof-gallery-next]');
+const openProofZoomButton = document.querySelector('[data-open-proof-zoom]');
+const proofZoom = document.querySelector('[data-proof-zoom]');
+const closeProofZoomButton = document.querySelector('[data-close-proof-zoom]');
+const proofZoomImage = document.querySelector('[data-proof-zoom-image]');
+const proofZoomUnavailable = document.querySelector('[data-proof-zoom-unavailable]');
+const proofZoomLocalizer = document.querySelector('[data-proof-zoom-localizer]');
+const proofZoomMaterial = document.querySelector('[data-proof-zoom-material]');
+const proofZoomObservation = document.querySelector('[data-proof-zoom-observation]');
 const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
 const solicitationDetailTriageAction = document.querySelector('[data-detail-action="complete-triage"]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
@@ -456,6 +464,7 @@ function renderSolicitationDetailSkeleton() {
   solicitationProofGalleryUnavailable.hidden = true;
   solicitationProofGalleryCaption.textContent = '';
   solicitationProofGalleryCount.textContent = '';
+  openProofZoomButton.hidden = true;
 
   solicitationDetailFields.replaceChildren();
   for (let index = 0; index < 5; index += 1) {
@@ -671,6 +680,26 @@ function proofCaption(proof) {
   return `Localizador ${proof.localizador || 'Sem localizador'} * Material ${proof.material || 'Material não resolvido'}`;
 }
 
+function renderProofZoom(proof) {
+  if (!proof) return;
+
+  proofZoomLocalizer.textContent = proof.localizador || 'Sem localizador';
+  proofZoomMaterial.textContent = proof.material || 'Material não resolvido';
+  proofZoomObservation.textContent = proof.observacaoMaterial || 'Nenhuma observação registrada.';
+  proofZoomImage.alt = proofCaption(proof);
+
+  if (proof.signedUrl) {
+    proofZoomImage.src = proof.signedUrl;
+    proofZoomImage.hidden = false;
+    proofZoomUnavailable.hidden = true;
+  } else {
+    proofZoomImage.removeAttribute('src');
+    proofZoomImage.alt = '';
+    proofZoomImage.hidden = true;
+    proofZoomUnavailable.hidden = false;
+  }
+}
+
 function renderProofGalleryFrame() {
   const proof = currentProofGallery[currentProofGalleryIndex];
   if (!proof) return;
@@ -680,6 +709,7 @@ function renderProofGalleryFrame() {
   solicitationProofGalleryCount.textContent = `${currentProofGalleryIndex + 1} de ${currentProofGallery.length}`;
   solicitationProofGalleryPrevious.disabled = currentProofGallery.length < 2;
   solicitationProofGalleryNext.disabled = currentProofGallery.length < 2;
+  openProofZoomButton.hidden = !proof.signedUrl;
 
   if (proof.signedUrl) {
     solicitationProofGalleryImage.src = proof.signedUrl;
@@ -706,6 +736,7 @@ function renderProofGallery(items) {
         ...proof,
         localizador: item.localizador_valor,
         material: item.materialDisplay,
+        observacaoMaterial: item.observacao_material,
       }))
       : []
   ));
@@ -724,6 +755,7 @@ function renderProofGallery(items) {
     solicitationProofGalleryImage.removeAttribute('src');
     solicitationProofGalleryImage.hidden = true;
     solicitationProofGalleryUnavailable.hidden = true;
+    openProofZoomButton.hidden = true;
     return;
   }
 
@@ -1063,6 +1095,14 @@ function resetSolicitationDetail() {
   solicitationProofGalleryUnavailable.hidden = true;
   solicitationProofGalleryCaption.textContent = '';
   solicitationProofGalleryCount.textContent = '';
+  openProofZoomButton.hidden = true;
+  closeModal(proofZoom);
+  proofZoomImage.removeAttribute('src');
+  proofZoomImage.hidden = true;
+  proofZoomUnavailable.hidden = true;
+  proofZoomLocalizer.textContent = '—';
+  proofZoomMaterial.textContent = '—';
+  proofZoomObservation.textContent = '—';
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
   solicitationTimeline.replaceChildren();
@@ -1548,6 +1588,17 @@ solicitationProofGalleryThumbnails.addEventListener('click', (event) => {
   if (!button) return;
   currentProofGalleryIndex = Number(button.dataset.proofGalleryIndex);
   renderProofGalleryFrame();
+});
+
+openProofZoomButton.addEventListener('click', () => {
+  const proof = currentProofGallery[currentProofGalleryIndex];
+  if (!proof?.signedUrl) return;
+  renderProofZoom(proof);
+  openModal(proofZoom);
+});
+
+closeProofZoomButton.addEventListener('click', () => {
+  closeModal(proofZoom);
 });
 
 solicitationsFiltersForm.addEventListener('submit', async (event) => {

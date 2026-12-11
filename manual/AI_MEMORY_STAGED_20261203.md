@@ -6,6 +6,12 @@ Branch: `main`
 
 ## Contexto
 
+## Incremento: zoom da prova visual em destaque
+
+- A galeria existente foi preservada, incluindo a legenda atual com Localizador e Material.
+- A prova em destaque agora possui um botão `Zoom`; o botão só aparece quando há imagem disponível.
+- O novo pop-up amplia a imagem e mostra Localizador, Material e Observação do Material, sem alterar o layout das miniaturas.
+
 ## Ajuste visual: labels opcionais inline
 
 - Os marcadores `(opcional)` dos formulários foram agrupados com o título do campo e passaram a ocupar a mesma linha, evitando altura extra nos componentes.
