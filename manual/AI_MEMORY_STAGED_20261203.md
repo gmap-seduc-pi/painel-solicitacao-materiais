@@ -6,6 +6,12 @@ Branch: `main`
 
 ## Contexto
 
+## Ajuste visual: ação de liberação após os itens
+
+- O componente de ações do detalhe foi movido para depois da tabela de itens.
+- Para APROV liberando uma solicitação `NOVA`, os campos de quantidade liberada, justificativas, observação e o botão `Realizar liberação` aparecem após a listagem dos materiais.
+- A mudança é apenas de ordem visual; as regras de permissão, os seletores `data-*` e a execução da RPC permanecem inalterados.
+
 ## Ajuste visual: formulário compacto de nova solicitação
 
 - Removida do pop-up a label técnica `1 ou mais registros em ps_itens_solicitacao`.

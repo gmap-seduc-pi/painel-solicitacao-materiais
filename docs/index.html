@@ -165,18 +165,6 @@
           <button class="button button-secondary" type="button" data-close-solicitation-detail>Fechar detalhe</button>
         </div>
         <p class="form-feedback" data-detail-feedback></p>
-        <div class="detail-actions" data-solicitation-detail-actions hidden>
-          <label>
-            Observação da transição
-            <textarea data-detail-observation rows="2" placeholder="Opcional"></textarea>
-          </label>
-          <div class="form-actions">
-            <button class="button button-primary" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
-            <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
-            <button class="button button-primary" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
-            <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
-          </div>
-        </div>
         <div class="detail-overview" data-detail-overview>
           <dl class="detail-grid" data-solicitation-detail-fields></dl>
           <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
@@ -218,6 +206,18 @@
             <thead><tr><th>Descrição do material</th><th>Prioridade</th><th>Motivo</th><th>Ambiente</th><th>Localizador</th><th>Quantidade solicitada</th><th>Quantidade liberada</th></tr></thead>
             <tbody data-solicitation-detail-items></tbody>
           </table>
+        </div>
+        <div class="detail-actions" data-solicitation-detail-actions hidden>
+          <label>
+            Observação da transição
+            <textarea data-detail-observation rows="2" placeholder="Opcional"></textarea>
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
+            <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
+            <button class="button button-primary" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
+            <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
+          </div>
         </div>
       </dialog>
 
