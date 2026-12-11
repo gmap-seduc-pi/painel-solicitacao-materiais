@@ -183,7 +183,7 @@ Manter nomes de funções, policies, tabelas e arquivos de migração sob prefix
 | Nova | Solicitação completa, pronta para decisão da APROV |
 | Aprovação/Análise | Ato de APROV decidir quantidade liberada item a item |
 | Liberação | Resultado por item da aprovação, distinto de expedição física |
-| Despacho | Expedição física dos itens aprovados registrada por N2 |
+| Despacho | Registro do despacho da solicitação por N2, com ou sem itens fisicamente liberados |
 | Finalização | Encerramento da demanda por N3 após despacho |
 | Referência SEI | Referência a processo/documento administrativo; pode haver várias |
 | Referência Redmine | Identificador de ticket; pode haver várias |
@@ -235,7 +235,7 @@ A origem usa as denominações de **fases** TRIAGEM → NOVA → APROVAÇÃO →
 | — | Criar solicitação completa | NOVA | N1/N2 | Dados obrigatórios completos |
 | TRIAGEM | Completar triagem | NOVA | N1 | Validações completas |
 | NOVA | Registrar decisão de todos os itens | ANALISADA | APROV | Liberação positiva ou rejeição total; todos os itens têm decisão explícita |
-| ANALISADA | Despachar itens aprovados | DESPACHADA | N2 | Existe aprovação e despacho válido |
+| ANALISADA | Registrar despacho da solicitação | DESPACHADA | N2 | A solicitação foi analisada; pode haver itens liberados ou rejeição total |
 | DESPACHADA | Finalizar demanda | FINALIZADA | N3 | Registro de encerramento |
 
 **[DECISÃO CONFIRMADA — conflito 3]** O bloqueio de edição é regra exclusiva do ciclo do **Painel de Solicitações**: **não permitir** voltar da etapa de aprovação para edição direta de itens, nem de DESPACHADA para estados anteriores por controles comuns. Isso **não altera** as regras de edição, revisão ou cancelamento do Painel O.S., pertencentes a outro domínio. A origem documental não define reabertura, cancelamento nem envio parcial em Solicitações; tratar como **fora do MVP / pendente de regra aprovada**. Correções excepcionais podem seguir mecanismo de retificação com motivo e trilha de auditoria, sem sobrescrever registros anteriores.
@@ -255,12 +255,12 @@ A origem usa as denominações de **fases** TRIAGEM → NOVA → APROVAÇÃO →
 
 ### 7.4 Despacho [DOC + DECISÃO]
 
-Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos parciais. **MVP proposto:** um despacho por solicitação, contendo todos os itens com `quantidade_liberada > 0`, na quantidade liberada. Guardar data/hora, N2 responsável, referências e observação; não criar baixa de estoque automaticamente. Se houver despacho parcial real, é necessário um fluxo novo de expedições fracionadas e saldo de expedição antes do lançamento de produção.
+Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos parciais. **MVP proposto:** um despacho por solicitação, contendo os itens com `quantidade_liberada > 0`, na quantidade liberada, ou registrando o despacho sem itens físicos quando todos foram rejeitados. Guardar data/hora, N2 responsável, referências e observação; não criar baixa de estoque automaticamente. Se houver despacho parcial real, é necessário um fluxo novo de expedições fracionadas e saldo de expedição antes do lançamento de produção.
 
 ### 7.5 Finalização [DOC]
 
-- Com itens liberados: ocorre após DESPACHADA, por N3.
-- Todos os itens rejeitados: a decisão de APROV ainda produz `ANALISADA`; não há finalização automática nesta regra.
+- Com ou sem itens liberados: ocorre após DESPACHADA, por N3.
+- Todos os itens rejeitados: a decisão de APROV produz `ANALISADA`, N2 registra o despacho e N3 pode finalizar; não há finalização automática na etapa de APROV.
 - Guardar motivo/observações e autor da finalização manual por N3.
 
 ## 8. Requisitos funcionais (RF)
@@ -279,7 +279,7 @@ Apenas N2 registra a expedição. A fonte não esclarece múltiplos despachos pa
 | RF-10 | Aprovar/rejeitar cada item por quantidade liberada, inclusive parcial/excedente | P0 | [DOC] |
 | RF-11 | Aprovar solicitações em lote com resultados por solicitação | P0 | [DOC] |
 | RF-12 | Criar triagens e solicitações em lote | P0 | [DOC] |
-| RF-13 | Manter a decisão de rejeição total em ANALISADA, sem finalização automática | P0 | [DECISÃO CONFIRMADA] |
+| RF-13 | Manter a decisão de rejeição total em ANALISADA e permitir despacho/finalização sequenciais | P0 | [DECISÃO CONFIRMADA] |
 | RF-14 | Executar despacho exclusivamente por N2 | P0 | [DOC] |
 | RF-15 | Registrar finalização exclusivamente por N3 | P0 | [DOC] |
 | RF-16 | Auditar ações, campos afetados, usuário, hora, fase e motivo | P0 | [DOC] + [OS] |
@@ -357,7 +357,7 @@ erDiagram
 - `quantidade_solicitada > 0`; `quantidade_liberada IS NULL OR quantidade_liberada >= 0`.
 - Unidades fracionáveis ou não fracionáveis determinadas pelo cadastro mestre; **[VALIDAR]** não bloquear décimais em todos os itens indiscriminadamente.
 - Após analisada, todos os itens devem ter `quantidade_liberada NOT NULL`.
-- Despacho só com aprovação positiva e quantidades compatíveis.
+- Despacho para toda solicitação `ANALISADA`, inclusive rejeição total; quando houver itens liberados, registrar as quantidades compatíveis.
 - Nenhuma gravação operacional pode contornar validação de papel/status no servidor.
 - Nunca excluir por cascata uma solicitação auditada para resolver edição/cancelamento.
 - IDs históricos permanecem íntegros após inativação de entidade/material; snapshots permanecem estáveis.
@@ -407,7 +407,7 @@ Todas as operações que alteram estados ou múltiplas linhas devem ser **RPC SQ
 3. **Nova Solicitação:** formulário de entidade e itens, referência, fotos; criação individual e em lote para N1/N2.
 4. **Triagens:** fila para N1 completar, criação individual/em lote por APROV.
 5. **Aprovações:** fila de NOVA para APROV; grade dos itens `solicitado → liberado`; comentário por ajuste; decisão individual e em massa.
-6. **Despachos:** fila ANALISADA com aprovação positiva, ação N2 de expedição.
+6. **Despachos:** fila ANALISADA, ação N2 de registro do despacho, inclusive quando a aprovação rejeitou todos os itens.
 7. **Finalizações:** fila DESPACHADA, ação N3 para encerrar.
 8. **Feed/Auditoria:** linha do tempo, filtros por ação, período, papel e solicitação.
 9. **Administração:** usuários, papéis, configurações específicas e monitor de integrações (MASTER).
@@ -543,7 +543,7 @@ Plano futuro:
 | CT-09 | Aprovar 10 com 10 liberados | Item integralmente aprovado |
 | CT-10 | Aprovar 10 com 15 liberados | Item acima do solicitado, justificativa armazenada conforme decisão |
 | CT-11 | Rejeitar todos os itens com zero | NOVA → ANALISADA, sem finalização automática e com auditoria |
-| CT-12 | Aprovar pelo menos um item positivo | NOVA → ANALISADA e disponibilizar despacho N2 |
+| CT-12 | N2 despacha uma solicitação com todos os itens rejeitados | ANALISADA → DESPACHADA, sem quantidade física liberada |
 | CT-13 | N1 tenta aprovar, N3 tenta despachar ou APROV tenta finalizar | Banco nega as ações, mesmo chamando RPC diretamente |
 | CT-14 | N2 despacha, N3 finaliza | ANALISADA → DESPACHADA → FINALIZADA com responsável e timestamp |
 | CT-15 | Alterar quantidade após análise/despacho | Banco nega mutação normal, mantendo auditoria |

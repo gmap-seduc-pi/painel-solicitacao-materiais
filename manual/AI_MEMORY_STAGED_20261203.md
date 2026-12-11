@@ -6,6 +6,13 @@ Branch: `main`
 
 ## Contexto
 
+## Correção de regra: despacho após rejeição total
+
+- Foi identificado que a RPC `ps_despachar_solicitacao` ainda exigia pelo menos um item com `quantidade_liberada > 0`.
+- A regra correta é: toda decisão de APROV, positiva, parcial ou totalmente rejeitada (`quantidade_liberada = 0`), permanece `ANALISADA` e deve seguir `ANALISADA → DESPACHADA → FINALIZADA`.
+- Foi criada a migration `supabase/migrations/20261211120000_ps_despacho_rejeicao_total.sql`, restrita ao Supabase próprio do Painel, removendo somente essa exigência da RPC e mantendo N2, auditoria e timestamps.
+- A migration ainda precisa ser aplicada pelo responsável no projeto `yalowuzaeppcthxdvjgv`; nenhum banco remoto ou Shared Kernel foi alterado por esta etapa.
+
 ## Ajuste visual: ordem dos botões da execução de triagem
 
 - No pop-up `Executar triagem`, `Enviar para análise` agora aparece antes de `Cancelar`.
@@ -430,7 +437,7 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - Criar Solicitação completa: na auditoria inicial, a RPC atendia N1/N2, mas o frontend ainda incluía APROV na habilitação do botão de Nova Solicitação; a implementação subsequente separou Nova Solicitação de Nova Triagem.
 - Aprovar/Rejeitar: APROV e `NOVA` estão protegidos no frontend e na RPC. A implementação inicial finalizava rejeição total; a migration posterior corrigiu o fluxo para `NOVA → ANALISADA` em qualquer decisão.
-- Despachar: N2 e status `ANALISADA` estão protegidos no frontend/RPC; a transição implementada é `ANALISADA → DESPACHADA` e exige ao menos um item liberado.
+- Despachar: N2 e status `ANALISADA` estão protegidos no frontend/RPC; a transição implementada é `ANALISADA → DESPACHADA` e aceita inclusive rejeição total, sem item com quantidade liberada positiva.
 - Finalizar: N3 e status `DESPACHADA` estão protegidos no frontend/RPC; a transição implementada é `DESPACHADA → FINALIZADA`.
 - Buscar/consultar: a leitura global e o detalhe estão liberados para usuários aprovados, sem restringir a autoria da solicitação.
 - Criar Triagem/Completar Triagem: na auditoria inicial ainda não existiam componente próprio, adapter ou RPC de complementação; a implementação posterior adicionou o fluxo `TRIAGEM → NOVA` por N1.
