@@ -6,6 +6,13 @@ Branch: `main`
 
 ## Contexto
 
+## Incremento: edição protegida de triagens e solicitações
+
+- Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.
+- O mesmo formulário de solicitação é reutilizado em modo edição: triagens aceitam campos ainda incompletos, enquanto solicitações `NOVA` exigem quantidade, motivo e ambiente.
+- Antes de salvar, a interface relê o detalhe para confirmar o status atual; a RPC `ps_editar_solicitacao(bigint, jsonb, text)` bloqueia a linha e valida novamente o status, recusando edição se uma aprovação concorrente já tiver levado a solicitação para `ANALISADA`.
+- A edição resolve novamente Entidade e Materiais pelo gateway somente leitura, mantém a auditoria local e não altera o Shared Kernel. Migration preparada: `supabase/migrations/20261211160000_ps_edicao_solicitacoes.sql`.
+
 ## Incremento: zoom da prova visual em destaque
 
 - A galeria existente foi preservada, incluindo a legenda atual com Localizador e Material.

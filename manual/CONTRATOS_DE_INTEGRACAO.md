@@ -4,6 +4,13 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 ## Estado do diagnóstico
 
+## Edição protegida de TRIAGEM e NOVA
+
+- O detalhe oferece edição a qualquer usuário aprovado, independentemente da Role, quando o status ainda é `TRIAGEM` ou `NOVA`.
+- A interface relê o detalhe antes do envio e a RPC local `ps_editar_solicitacao(bigint, jsonb, text)` usa bloqueio de linha e status esperado para impedir edição após aprovação concorrente.
+- A edição permanece no domínio próprio de Solicitações, resolve Entidades e Materiais pelo gateway somente leitura e registra a alteração em `ps_auditoria`; não há mudança no Shared Kernel.
+- A migration correspondente é `supabase/migrations/20261211160000_ps_edicao_solicitacoes.sql` e ainda depende de aplicação no Supabase autorizado.
+
 ## Timeline detalhada no detalhe da solicitação
 
 - O detalhe resumido mantém a timeline vertical com os estágios do fluxo.

@@ -5,6 +5,7 @@ import {
   MOTIVOS_SOLICITACAO,
   ORIGENS_LOCALIZADOR,
   validarSolicitacaoCompleta,
+  validarSolicitacaoEdicao,
 } from '../docs/solicitacao-form.mjs';
 
 const input = {
@@ -74,4 +75,25 @@ test('permite o mesmo localizador em itens diferentes da mesma solicitação', (
   });
 
   assert.deepEqual(payload.itens.map((item) => item.localizador_valor), ['1234', '1234']);
+});
+
+test('permite editar uma triagem ainda incompleta', () => {
+  const payload = validarSolicitacaoEdicao({
+    status: 'TRIAGEM',
+    solicitacaoId: 12,
+    entidadeRef: 'entidade-canonica-1',
+    itens: [{ itemId: '11111111-1111-4111-8111-111111111111', materialRef: 'MAT-001' }],
+  });
+
+  assert.equal(payload.status, 'TRIAGEM');
+  assert.equal(payload.solicitacao_id, 12);
+  assert.equal(payload.itens[0].quantidade_solicitada, null);
+});
+
+test('bloqueia edição de solicitação já analisada', () => {
+  assert.throws(() => validarSolicitacaoEdicao({
+    status: 'ANALISADA',
+    entidadeRef: 'entidade-canonica-1',
+    itens: [],
+  }), /TRIAGEM ou NOVA/);
 });

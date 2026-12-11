@@ -8,3 +8,12 @@ export function getSolicitacaoAction(profile, solicitation) {
 
   return null;
 }
+
+export function canEditSolicitacao(profile, solicitation) {
+  return Boolean(
+    profile
+    && profile.situacao === 'aprovado'
+    && solicitation
+    && ['TRIAGEM', 'NOVA'].includes(solicitation.status),
+  );
+}

@@ -7,16 +7,18 @@ import {
   MOTIVOS_SOLICITACAO,
   PRIORIDADES_SOLICITACAO,
   validarSolicitacaoCompleta,
+  validarSolicitacaoEdicao,
 } from './solicitacao-form.mjs';
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 import { createSolicitacoesCreation } from './solicitacoes-creation.mjs';
+import { createSolicitacoesEdition } from './solicitacoes-edit.mjs';
 import { createSolicitacoesWriter } from './solicitacoes-writer.mjs';
 import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
 import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
 import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
 import { createSolicitacoesTriage } from './solicitacoes-triage.mjs';
-import { getSolicitacaoAction } from './solicitacoes-flow.mjs';
+import { canEditSolicitacao, getSolicitacaoAction } from './solicitacoes-flow.mjs';
 import { createSolicitacoesStorage } from './solicitacoes-storage.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
@@ -90,6 +92,7 @@ const proofZoomMaterial = document.querySelector('[data-proof-zoom-material]');
 const proofZoomObservation = document.querySelector('[data-proof-zoom-observation]');
 const solicitationDetailActions = document.querySelector('[data-solicitation-detail-actions]');
 const solicitationDetailTriageAction = document.querySelector('[data-detail-action="complete-triage"]');
+const solicitationDetailEditAction = document.querySelector('[data-detail-edit]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
@@ -99,6 +102,7 @@ const newSolicitationFeedback = document.querySelector('[data-new-solicitation-f
 const newSolicitationTrigger = document.querySelector('[data-new-solicitation-trigger]');
 const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
 const newSolicitationSubmit = document.querySelector('[data-new-solicitation-submit]');
+const newSolicitationTitle = document.querySelector('[data-new-solicitation-title]');
 const newTriageTrigger = document.querySelector('[data-new-triage-trigger]');
 const newTriagePanel = document.querySelector('[data-new-triage-panel]');
 const newTriageForm = document.querySelector('[data-new-triage-form]');
@@ -131,6 +135,7 @@ let solicitacoesClient = null;
 let solicitacoesReader = null;
 let catalogGateway = null;
 let solicitacoesCreation = null;
+let solicitacoesEdition = null;
 let solicitacoesWriter = null;
 let perfisAdmin = null;
 let solicitacoesApproval = null;
@@ -141,6 +146,8 @@ let solicitacoesStorage = null;
 let currentSessionUserId = null;
 let currentProfile = null;
 let currentSolicitationDetail = null;
+let editingSolicitation = null;
+let editingExistingProofs = new Map();
 let currentTriageCompletion = null;
 let currentProofGallery = [];
 let currentProofGalleryIndex = 0;
@@ -452,6 +459,7 @@ function addDetailField(label, value) {
 function renderSolicitationDetailSkeleton() {
   currentProofGallery = [];
   currentProofGalleryIndex = 0;
+  solicitationDetailEditAction.hidden = true;
   solicitationDetailOverview.classList.add('has-proof-gallery');
   solicitationProofGallery.hidden = false;
   solicitationProofGallerySkeleton.hidden = false;
@@ -893,6 +901,8 @@ function renderSolicitationDetail(detail) {
 
   solicitationDetailTriageAction.hidden = action !== 'complete-triage';
   solicitationDetailTriageAction.disabled = false;
+  solicitationDetailEditAction.hidden = !canEditSolicitacao(currentProfile, solicitation) || !solicitacoesEdition;
+  solicitationDetailEditAction.disabled = false;
   solicitationDetailActions.hidden = !action || action === 'complete-triage';
   solicitationDetailObservation.value = '';
   for (const button of solicitationDetailActions.querySelectorAll('[data-detail-action]')) {
@@ -1111,6 +1121,8 @@ function resetSolicitationDetail() {
   solicitationDetailActions.hidden = true;
   solicitationDetailTriageAction.hidden = true;
   solicitationDetailTriageAction.disabled = false;
+  solicitationDetailEditAction.hidden = true;
+  solicitationDetailEditAction.disabled = false;
   solicitationDetailObservation.value = '';
   currentSolicitationDetail = null;
 }
@@ -1155,16 +1167,34 @@ function addSolicitationItem() {
   return item;
 }
 
+function setSolicitationFormMode(editing) {
+  newSolicitationTitle.textContent = editing ? 'Editar solicitação' : 'Nova solicitação';
+  newSolicitationSubmit.textContent = editing ? 'Salvar alterações' : 'Abrir solicitação';
+}
+
+function setSolicitationFormRequired(status) {
+  const complete = status === 'NOVA';
+  for (const item of solicitationItems.querySelectorAll('[data-solicitation-item]')) {
+    item.querySelector('[data-item-field="quantidade_solicitada"]').required = complete;
+    item.querySelector('[data-item-field="motivo_solicitacao"]').required = complete;
+    item.querySelector('[data-item-field="ambiente"]').required = complete;
+  }
+}
+
 function resetNewSolicitationFields() {
   newSolicitationForm.reset();
   entityRef.value = '';
   solicitationItems.replaceChildren();
   nextSolicitationItemNumber = 0;
   addSolicitationItem();
+  setSolicitationFormRequired('NOVA');
 }
 
 function resetNewSolicitation() {
   closeModal(newSolicitationPanel);
+  editingSolicitation = null;
+  editingExistingProofs = new Map();
+  setSolicitationFormMode(false);
   setNewSolicitationLoading(false);
   newSolicitationTrigger.hidden = true;
   newSolicitationTrigger.disabled = true;
@@ -1177,12 +1207,68 @@ function resetNewSolicitation() {
 
 function closeNewSolicitationForm() {
   closeModal(newSolicitationPanel);
+  editingSolicitation = null;
+  editingExistingProofs = new Map();
+  setSolicitationFormMode(false);
   newSolicitationTrigger.disabled = false;
   newSolicitationTrigger.title = 'Ir para o formulário de nova solicitação';
   setNewSolicitationLoading(false);
   resetNewSolicitationFields();
   newSolicitationFeedback.textContent = '';
   newSolicitationFeedback.dataset.state = 'info';
+}
+
+function storedProofs(proofs) {
+  return (Array.isArray(proofs) ? proofs : []).map((proof) => {
+    if (!proof || typeof proof !== 'object') return proof;
+    const { signedUrl, ...stored } = proof;
+    return stored;
+  });
+}
+
+async function openEditSolicitation(detail) {
+  const solicitation = detail?.solicitacao;
+  if (!solicitacoesEdition || !canEditSolicitacao(currentProfile, solicitation)) return;
+
+  editingSolicitation = {
+    id: solicitation.id,
+    status: solicitation.status,
+    atualizadoEm: solicitation.atualizado_em,
+  };
+  editingExistingProofs = new Map();
+  setSolicitationFormMode(true);
+  resetNewSolicitationFields();
+  setSolicitationFormRequired(solicitation.status);
+  entitySearch.value = detail.entityDisplay || '';
+  entityRef.value = solicitation.entidade_ref || '';
+  newSolicitationForm.querySelector('[name="localizador_origem"]').value = solicitation.localizador_origem || '';
+  newSolicitationForm.querySelector('[name="observacao_n1"]').value = solicitation.observacao_n1 || '';
+
+  for (const sourceItem of (Array.isArray(detail.itens) ? detail.itens : [])) {
+    const item = solicitationItems.querySelector('[data-solicitation-item]')
+      && solicitationItems.children.length === 1
+      && !solicitationItems.querySelector('[data-solicitation-item]').dataset.itemId
+      && !solicitationItems.querySelector('[data-solicitation-item] [data-item-material-ref]').value
+      ? solicitationItems.querySelector('[data-solicitation-item]')
+      : addSolicitationItem();
+    item.dataset.itemId = String(sourceItem.id);
+    item.querySelector('[data-item-material-search]').value = `${sourceItem.material_ref} — ${sourceItem.materialDisplay || 'Material'}`;
+    item.querySelector('[data-item-material-ref]').value = sourceItem.material_ref || '';
+    item.querySelector('[data-item-field="quantidade_solicitada"]').value = sourceItem.quantidade_solicitada ?? '';
+    item.querySelector('[data-item-field="prioridade"]').value = sourceItem.prioridade || '';
+    item.querySelector('[data-item-field="motivo_solicitacao"]').value = sourceItem.motivo_solicitacao || '';
+    item.querySelector('[data-item-field="ambiente"]').value = sourceItem.ambiente || '';
+    item.querySelector('[data-item-field="localizador_valor"]').value = sourceItem.localizador_valor || '';
+    item.querySelector('[data-item-field="observacao_material"]').value = sourceItem.observacao_material || '';
+    editingExistingProofs.set(String(sourceItem.id), storedProofs(sourceItem.provas_visuais));
+  }
+  setSolicitationFormRequired(solicitation.status);
+  updateSolicitationItemControls();
+  openModal(newSolicitationPanel);
+  newSolicitationTrigger.disabled = true;
+  newSolicitationFeedback.textContent = '';
+  newSolicitationFeedback.dataset.state = 'info';
+  entitySearch.focus();
 }
 
 function updateTriageItemControls() {
@@ -1405,6 +1491,10 @@ async function loadLocalProfile(session) {
 
 async function openNewSolicitationForm() {
   if (newSolicitationTrigger.disabled) return;
+  editingSolicitation = null;
+  editingExistingProofs = new Map();
+  setSolicitationFormMode(false);
+  resetNewSolicitationFields();
   openModal(newSolicitationPanel);
   newSolicitationTrigger.disabled = true;
   setNewSolicitationLoading(true);
@@ -1422,8 +1512,10 @@ newSolicitationTrigger.addEventListener('click', () => {
 });
 
 cancelNewSolicitationButton.addEventListener('click', () => {
+  const wasEditing = Boolean(editingSolicitation);
   closeNewSolicitationForm();
-  newSolicitationTrigger.focus();
+  if (wasEditing) solicitationDetailEditAction.focus();
+  else newSolicitationTrigger.focus();
 });
 
 newTriageTrigger.addEventListener('click', () => {
@@ -1493,6 +1585,10 @@ async function bootAuth() {
       }));
       solicitacoesWriter = createSolicitacoesWriter(solicitacoesClient);
       solicitacoesCreation = createSolicitacoesCreation({
+        gateway: catalogGateway,
+        writer: solicitacoesWriter,
+      });
+      solicitacoesEdition = createSolicitacoesEdition({
         gateway: catalogGateway,
         writer: solicitacoesWriter,
       });
@@ -1728,6 +1824,10 @@ solicitationDetailTriageAction.addEventListener('click', () => {
   openTriageCompletion(currentSolicitationDetail);
 });
 
+solicitationDetailEditAction.addEventListener('click', () => {
+  void openEditSolicitation(currentSolicitationDetail);
+});
+
 closeSolicitationDetail.addEventListener('click', () => {
   resetSolicitationDetail();
 });
@@ -1884,7 +1984,8 @@ newTriageForm.addEventListener('submit', async (event) => {
 
 newSolicitationForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!solicitacoesCreation) {
+  const isEditing = Boolean(editingSolicitation);
+  if ((!isEditing && !solicitacoesCreation) || (isEditing && !solicitacoesEdition)) {
     newSolicitationFeedback.dataset.state = 'error';
     newSolicitationFeedback.textContent = 'O gateway de catálogos ainda não está disponível.';
     return;
@@ -1893,8 +1994,10 @@ newSolicitationForm.addEventListener('submit', async (event) => {
   submitButton.disabled = true;
   const formData = new FormData(newSolicitationForm);
   const localizadorOrigem = String(formData.get('localizador_origem') || '').trim();
+  const solicitationBeingEdited = editingSolicitation;
   let uploadedPaths = [];
   let persisted = false;
+  let proofsAttached = false;
   try {
     setNewSolicitationLoading(true);
     if (typeof globalThis.crypto?.randomUUID !== 'function') {
@@ -1902,7 +2005,7 @@ newSolicitationForm.addEventListener('submit', async (event) => {
     }
     const itemDrafts = [...solicitationItems.querySelectorAll('[data-solicitation-item]')].map((item) => ({
       item,
-      itemId: globalThis.crypto.randomUUID(),
+      itemId: isEditing && item.dataset.itemId ? item.dataset.itemId : globalThis.crypto.randomUUID(),
       files: [...(item.querySelector('[data-item-visual-proof]')?.files || [])],
     }));
     const itens = itemDrafts.map(({ item, itemId }) => ({
@@ -1914,14 +2017,55 @@ newSolicitationForm.addEventListener('submit', async (event) => {
       ambiente: item.querySelector('[data-item-field="ambiente"]').value,
       localizadorValor: item.querySelector('[data-item-field="localizador_valor"]').value,
       observacaoMaterial: item.querySelector('[data-item-field="observacao_material"]').value,
-      provasVisuais: [],
+      provasVisuais: isEditing ? (editingExistingProofs.get(itemId) || []) : [],
     }));
     const input = {
+      status: solicitationBeingEdited?.status || 'NOVA',
+      solicitacaoId: solicitationBeingEdited?.id,
       entidadeRef: formData.get('entidade_ref'),
       localizadorOrigem,
       observacaoN1: formData.get('observacao_n1'),
       itens,
     };
+    if (isEditing) {
+      const fresh = await solicitacoesReader.getSolicitationDetail(solicitationBeingEdited.id);
+      if (fresh?.error) throw fresh.error;
+      const freshStatus = fresh?.data?.solicitacao?.status;
+      if (freshStatus !== solicitationBeingEdited.status) {
+        throw new Error('A solicitação foi aprovada ou avançou de status por outro usuário. Recarregue o detalhe antes de editar.');
+      }
+      if (itemDrafts.some(({ files }) => files.length)) {
+        if (!solicitacoesStorage) throw new Error('O Storage de provas visuais ainda não está configurado.');
+        const uploaded = await solicitacoesStorage.uploadProofs({
+          userId: currentSessionUserId,
+          solicitationId: solicitationBeingEdited.id,
+          items: itemDrafts.map(({ itemId, files }) => ({ itemId, files })),
+        });
+        uploadedPaths = uploaded.paths;
+        for (const item of itens) {
+          item.provasVisuais = [
+            ...item.provasVisuais,
+            ...(uploaded.proofsByItem[item.itemId] || []),
+          ];
+        }
+      }
+      const payload = validarSolicitacaoEdicao(input);
+      const result = await solicitacoesEdition.update({
+        solicitationId: solicitationBeingEdited.id,
+        payload: input,
+        expectedStatus: solicitationBeingEdited.status,
+      });
+      if (result?.error) throw result.error;
+      persisted = true;
+      newSolicitationFeedback.dataset.state = 'info';
+      newSolicitationFeedback.textContent = `Solicitação ${solicitationBeingEdited.id} atualizada com sucesso.`;
+      await loadSolicitations();
+      closeNewSolicitationForm();
+      resetSolicitationDetail();
+      await openSolicitationDetail(solicitationBeingEdited.id);
+      return;
+    }
+
     const payload = validarSolicitacaoCompleta(input);
     const result = await solicitacoesCreation.create(input);
     if (result?.error) throw result.error;

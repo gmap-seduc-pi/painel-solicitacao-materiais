@@ -11,6 +11,18 @@ export function createSolicitacoesWriter(client) {
       return client.rpc('ps_criar_solicitacao', { p_payload: payload });
     },
 
+    update({ solicitationId, payload, expectedStatus } = {}) {
+      if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new TypeError('O payload da edição deve ser um objeto.');
+      }
+      return client.rpc('ps_editar_solicitacao', {
+        p_solicitacao_id: solicitationId,
+        p_payload: payload,
+        p_status_esperado: expectedStatus,
+      });
+    },
+
     attachProofs({ solicitationId, items } = {}) {
       if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
       if (!Array.isArray(items)) throw new TypeError('items deve ser um array.');
