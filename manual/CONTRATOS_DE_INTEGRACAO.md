@@ -4,6 +4,13 @@ Este documento registra o diagnóstico do contrato entre o Painel de Solicitaç�
 
 ## Estado do diagnóstico
 
+## Timeline detalhada no detalhe da solicitação
+
+- O detalhe resumido mantém a timeline vertical com os estágios do fluxo.
+- O botão `Detalhes` abre um pop-up separado com cada evento registrado, incluindo ação, usuário resolvido pelo perfil local, data/hora e observação do avanço.
+- A RPC `ps_detalhe_solicitacao(bigint)` passa a retornar `timeline`, derivada de `ps_auditoria`; não foi criada tabela nova nem alterado o Shared Kernel.
+- A migration responsável é `supabase/migrations/20261211140000_ps_timeline_detalhada_solicitacao.sql` e deve ser aplicada somente no Supabase próprio do Painel.
+
 | Área | Estado | Evidência atual |
 |---|---|---|
 | Shared Kernel | Confirmado | Repositório [`cadastros-gmap`](https://github.com/gmap-seduc-pi/cadastros-gmap), Supabase `lqcociwpsuzgfebhkyzf` (`https://lqcociwpsuzgfebhkyzf.supabase.co`). |
@@ -268,5 +275,5 @@ O guia `manual/GITHUB_PAGES.md` documenta a configuração, o escopo testável e
 
 - A listagem apresenta o `id` incremental, Nome/INEP da entidade, `status`, `localizador_origem` e `criado_em`.
 - A tela de detalhe resolve `entidade_ref` e `material_ref` pelo `catalog-gateway`, exclusivamente em leitura, para mostrar o Nome/INEP e a descrição do material.
-- A timeline é derivada dos campos de fluxo já retornados pela leitura local: `status`, `criado_em`, `aprovado_em`, `executado_em` e `finalizado_em`.
+- A timeline resumida continua usando os campos de fluxo já retornados pela leitura local; o pop-up detalhado usa os eventos de `ps_auditoria` para mostrar ator, data/hora e observação de cada avanço.
 - Nenhuma migration ou alteração no Shared Kernel é necessária para este incremento.

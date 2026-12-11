@@ -119,6 +119,18 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .timeline-content { display: grid; gap: 4px; padding: 0 8px 18px 0; }
 .timeline-content strong { color: var(--ink); }
 .timeline-content span { color: var(--muted); font-size: 0.82rem; }
+.timeline-detail-trigger { font-size: 0.76rem; padding: 7px 10px; }
+.timeline-detail-list { display: grid; gap: 14px; margin-top: 24px; }
+.timeline-detail-entry { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.timeline-detail-entry.is-pending { opacity: 0.72; }
+.timeline-detail-entry h3 { color: var(--brand); margin: 0; }
+.timeline-detail-entry dl { display: grid; gap: 10px 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 0; }
+.timeline-detail-entry dt { color: var(--muted); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; }
+.timeline-detail-entry dd { font-size: 0.88rem; margin: 3px 0 0; overflow-wrap: anywhere; }
+.timeline-detail-observation { border-top: 1px solid var(--line); margin: 14px 0 0; padding-top: 12px; }
+.timeline-detail-observation strong { color: var(--muted); display: block; font-size: 0.74rem; text-transform: uppercase; }
+.timeline-detail-observation p { margin: 5px 0 0; white-space: pre-wrap; }
+.timeline-detail-card { width: min(760px, calc(100vw - 32px)); }
 .proof-gallery-viewer { align-items: center; display: grid; gap: 8px; grid-template-columns: auto minmax(0, 1fr) auto; }
 .proof-gallery-skeleton { display: grid; gap: 12px; }
 .proof-gallery-skeleton-image { min-height: 250px; }
@@ -231,6 +243,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-form { grid-template-columns: 1fr 1fr; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
   .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: repeat(2, 1fr); }
+  .timeline-detail-entry dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .new-solicitation-item .item-proof-field { grid-column: span 2; grid-row: auto; }
   .new-solicitation-item .item-observation-field { grid-column: span 2; grid-row: auto; }
   .solicitation-filters .form-actions { grid-column: 1 / -1; }
@@ -244,6 +257,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .page-shell { padding-top: 36px; }
   .auth-form { grid-template-columns: 1fr; }
   .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters { grid-template-columns: 1fr; }
+  .timeline-detail-entry dl { grid-template-columns: 1fr; }
   .new-solicitation-item .item-material-field,
   .new-solicitation-item .item-proof-field,
   .new-solicitation-item .item-observation-field { grid-column: auto; grid-row: auto; }

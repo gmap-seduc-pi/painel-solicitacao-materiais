@@ -66,6 +66,10 @@ const solicitationDetailFeedback = document.querySelector('[data-detail-feedback
 const solicitationDetailFields = document.querySelector('[data-solicitation-detail-fields]');
 const solicitationDetailItems = document.querySelector('[data-solicitation-detail-items]');
 const solicitationTimeline = document.querySelector('[data-solicitation-timeline]');
+const openTimelineDetailButton = document.querySelector('[data-open-timeline-detail]');
+const timelineDetail = document.querySelector('[data-timeline-detail]');
+const closeTimelineDetailButton = document.querySelector('[data-close-timeline-detail]');
+const timelineDetailList = document.querySelector('[data-timeline-detail-list]');
 const solicitationProofGallery = document.querySelector('[data-proof-gallery]');
 const solicitationProofGallerySkeleton = document.querySelector('[data-proof-gallery-skeleton]');
 const solicitationProofGalleryViewer = document.querySelector('[data-proof-gallery-viewer]');
@@ -564,6 +568,120 @@ function renderSolicitationTimeline(solicitation) {
   }
 }
 
+function buildFallbackTimelineDetails(solicitation) {
+  const createdStatus = solicitation.status === 'TRIAGEM' ? 'TRIAGEM' : 'NOVA';
+  const entries = [{
+    status: createdStatus,
+    action: createdStatus === 'TRIAGEM' ? 'Triagem criada' : 'Solicitação criada',
+    timestamp: solicitation.criado_em,
+    user: solicitation.criado_por,
+    observation: createdStatus === 'TRIAGEM' ? null : solicitation.observacao_n1,
+  }];
+  const statusOrder = ['TRIAGEM', 'NOVA', 'ANALISADA', 'DESPACHADA', 'FINALIZADA'];
+  const currentIndex = statusOrder.indexOf(solicitation.status);
+  if (createdStatus === 'TRIAGEM' && currentIndex >= statusOrder.indexOf('NOVA')) {
+    entries.push({
+      status: 'NOVA',
+      action: 'Triagem executada',
+      timestamp: solicitation.atualizado_em,
+      user: solicitation.responsavel_por,
+      observation: solicitation.observacao_n1,
+    });
+  }
+  if (currentIndex >= statusOrder.indexOf('ANALISADA')) {
+    entries.push({
+      status: 'ANALISADA',
+      action: 'Liberação registrada',
+      timestamp: solicitation.aprovado_em,
+      user: solicitation.aprovado_por,
+      observation: solicitation.observacao_aprov,
+    });
+  }
+  if (currentIndex >= statusOrder.indexOf('DESPACHADA')) {
+    entries.push({
+      status: 'DESPACHADA',
+      action: 'Despacho registrado',
+      timestamp: solicitation.executado_em,
+      user: solicitation.executado_por,
+      observation: solicitation.observacao_n2,
+    });
+  }
+  if (currentIndex >= statusOrder.indexOf('FINALIZADA')) {
+    entries.push({
+      status: 'FINALIZADA',
+      action: 'Finalização registrada',
+      timestamp: solicitation.finalizado_em,
+      user: solicitation.finalizada_por,
+      observation: solicitation.observacao_n3,
+    });
+  }
+  return entries;
+}
+
+function renderSolicitationTimelineDetails(detail) {
+  const solicitation = detail?.solicitacao || {};
+  const statusLabels = {
+    TRIAGEM: 'Triagem',
+    NOVA: 'Nova',
+    ANALISADA: 'Em análise',
+    DESPACHADA: 'Despachada',
+    FINALIZADA: 'Finalizada',
+  };
+  const actualEntries = Array.isArray(detail?.timeline) && detail.timeline.length
+    ? detail.timeline
+    : buildFallbackTimelineDetails(solicitation);
+  const currentOrder = ['TRIAGEM', 'NOVA', 'ANALISADA', 'DESPACHADA', 'FINALIZADA'];
+  const currentIndex = currentOrder.indexOf(solicitation.status);
+  const knownStatuses = new Set(actualEntries.map((entry) => entry.status));
+  const entries = [...actualEntries];
+  for (const status of currentOrder) {
+    const statusIndex = currentOrder.indexOf(status);
+    if (statusIndex <= currentIndex || knownStatuses.has(status)) continue;
+    entries.push({
+      status,
+      action: 'Aguardando avanço',
+      timestamp: null,
+      user: null,
+      observation: null,
+      pending: true,
+    });
+  }
+  timelineDetailList.replaceChildren();
+  for (const entry of entries) {
+    const article = document.createElement('article');
+    article.className = `timeline-detail-entry${entry.pending ? ' is-pending' : ''}`;
+    const title = document.createElement('h3');
+    title.textContent = statusLabels[entry.status] || entry.status || 'Etapa';
+    const details = document.createElement('dl');
+    const user = entry.usuario || entry.usuario_nome || entry.user || entry.usuario_email || entry.usuario_id;
+    const fields = [
+      ['Ação', entry.action || '—'],
+      ['Usuário', user || 'Não informado'],
+      ['Quando', entry.ocorrido_em || entry.timestamp
+        ? new Date(entry.ocorrido_em || entry.timestamp).toLocaleString('pt-BR')
+        : 'Aguardando avanço'],
+    ];
+    for (const [label, value] of fields) {
+      const wrapper = document.createElement('div');
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const description = document.createElement('dd');
+      description.textContent = value;
+      wrapper.append(term, description);
+      details.append(wrapper);
+    }
+    const observation = document.createElement('div');
+    observation.className = 'timeline-detail-observation';
+    const observationLabel = document.createElement('strong');
+    observationLabel.textContent = 'Observação';
+    const observationText = document.createElement('p');
+    observationText.textContent = entry.observacao || entry.observation || 'Nenhuma observação registrada.';
+    observation.append(observationLabel, observationText);
+    article.append(title, details, observation);
+    timelineDetailList.append(article);
+  }
+}
+
 function proofCaption(proof) {
   return `Localizador ${proof.localizador || 'Sem localizador'} * Material ${proof.material || 'Material não resolvido'}`;
 }
@@ -705,6 +823,7 @@ function renderSolicitationDetail(detail) {
     ? new Date(solicitation.criado_em).toLocaleString('pt-BR')
     : '—');
   renderSolicitationTimeline(solicitation);
+  renderSolicitationTimelineDetails(detail);
   renderProofGallery(items);
 
   solicitationDetailItems.replaceChildren();
@@ -942,6 +1061,7 @@ function resetSolicitations() {
 
 function resetSolicitationDetail() {
   closeModal(solicitationDetail);
+  closeModal(timelineDetail);
   solicitationDetail.setAttribute('aria-busy', 'false');
   closeSolicitationDetail.disabled = false;
   currentProofGallery = [];
@@ -961,6 +1081,7 @@ function resetSolicitationDetail() {
   solicitationDetailFeedback.textContent = '';
   solicitationDetailFields.replaceChildren();
   solicitationTimeline.replaceChildren();
+  timelineDetailList.replaceChildren();
   solicitationDetailItems.replaceChildren();
   solicitationDetailActions.hidden = true;
   solicitationDetailTriageAction.hidden = true;
@@ -1573,6 +1694,16 @@ solicitationDetailTriageAction.addEventListener('click', () => {
 
 closeSolicitationDetail.addEventListener('click', () => {
   resetSolicitationDetail();
+});
+
+openTimelineDetailButton.addEventListener('click', () => {
+  if (!currentSolicitationDetail) return;
+  renderSolicitationTimelineDetails(currentSolicitationDetail);
+  openModal(timelineDetail);
+});
+
+closeTimelineDetailButton.addEventListener('click', () => {
+  closeModal(timelineDetail);
 });
 
 cancelTriageCompletionButton.addEventListener('click', () => {

@@ -173,6 +173,7 @@
           <section class="timeline-section" aria-labelledby="solicitation-timeline-title">
             <div class="form-section-heading">
               <h3 id="solicitation-timeline-title">Linha do tempo</h3>
+              <button class="button button-secondary timeline-detail-trigger" type="button" data-open-timeline-detail>Detalhes</button>
             </div>
             <div class="timeline-scroll">
               <ol class="solicitation-timeline" data-solicitation-timeline></ol>
@@ -221,6 +222,17 @@
             <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
         </div>
+      </dialog>
+
+      <dialog class="content-card timeline-detail-card modal-dialog" data-timeline-detail hidden aria-labelledby="timeline-detail-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Histórico</p>
+            <h2 id="timeline-detail-title">Detalhes da timeline</h2>
+          </div>
+          <button class="button button-secondary" type="button" data-close-timeline-detail>Fechar</button>
+        </div>
+        <div class="timeline-detail-list" data-timeline-detail-list></div>
       </dialog>
 
       <dialog class="content-card request-form-card modal-dialog" data-new-triage-panel hidden aria-labelledby="new-triage-title">
