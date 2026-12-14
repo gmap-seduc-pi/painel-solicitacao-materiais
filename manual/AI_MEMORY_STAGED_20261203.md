@@ -54,6 +54,14 @@ Branch: `main`
 - O item `Delegações em lote` ainda carregava `disabled` e a classe visual do placeholder de próximo incremento, embora a lógica de Role já o habilitasse para N2.
 - O HTML foi corrigido para deixar o estado controlado exclusivamente por `setNewActionMenu`.
 
+## Incremento: BI protegido e relatórios PDF
+
+- A seção `Indicadores de solicitações` aparece somente para usuários APROV aprovados e MASTER.
+- O BI possui filtros por período de criação, status, tipologia, município e GRE. Os atributos de Entidade continuam vindo do catálogo canônico somente leitura; a RPC local recebe apenas os `entity_refs` filtrados.
+- A RPC `ps_bi_resumo_solicitacoes(date, date, text[], text[])` retorna KPIs, distribuição de status, rankings de materiais/entidades, idade por status e tempos médios do fluxo. Delegações não entram nos cálculos.
+- Foi preparada exportação de dois relatórios distintos em formato imprimível para `Salvar como PDF`: resumo BI filtrado e detalhe completo da solicitação, incluindo itens, timeline e provas visuais disponíveis.
+- Migration preparada e ainda não aplicada: `supabase/migrations/20261214180000_ps_bi_solicitacoes.sql`.
+
 ## Incremento: edição protegida de triagens e solicitações
 
 - Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.
@@ -563,3 +571,15 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - A conta `n22@gmap.com` foi criada pelo responsável no Auth do Supabase próprio de Solicitações.
 - Foi inserido o perfil correspondente em `public.ps_perfis`, com `nome = Usuário de teste N2`, `perfil = N2` e `situacao = aprovado`.
 - O registro foi associado ao UUID de Auth `c5e6af00-f2db-46d4-b484-5847c766fd61`; nenhum projeto compartilhado foi alterado.
+
+## Correcao: exportacao do BI em PDF (2026-12-14)
+
+- A exportacao do BI abre um relatorio pronto para impressao e salvamento como PDF pelo navegador.
+- A janela era aberta com `noopener,noreferrer`, o que impedia o frontend de escrever o HTML do relatorio e deixava a nova aba em branco.
+- A abertura foi ajustada para manter a referencia da nova janela, permitindo renderizar o relatorio e acionar a impressao.
+
+## Ajuste visual: controles do BI (2026-12-14)
+
+- `Aplicar filtros` e `Limpar` foram movidos para o cabeçalho da seção, antes de `Exportar BI em PDF`.
+- O formulário de filtros permanece funcional por associação explícita ao botão de submissão.
+- Foi adicionado espaçamento inferior entre o cartão de BI e a seção `Visão geral`.

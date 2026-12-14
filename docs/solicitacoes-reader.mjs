@@ -61,6 +61,15 @@ export function createSolicitacoesReader(client) {
       return client.rpc('ps_listar_delegados_n2');
     },
 
+    getBiSummary({ dataInicio = null, dataFim = null, statuses = null, entidadeRefs = null } = {}) {
+      return client.rpc('ps_bi_resumo_solicitacoes', {
+        p_data_inicio: dataInicio || null,
+        p_data_fim: dataFim || null,
+        p_statuses: statuses,
+        p_entidade_refs: entidadeRefs,
+      });
+    },
+
     listWorkQueue({ limit = 50, offset = 0 } = {}) {
       return client.rpc('ps_fila_solicitacoes', {
         p_limit: limit,

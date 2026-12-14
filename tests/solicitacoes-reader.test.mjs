@@ -88,6 +88,27 @@ test('reader local consulta a fila de trabalho por RPC protegida', () => {
   ]);
 });
 
+test('reader local consulta o resumo BI com filtros', () => {
+  const client = fakeClient();
+  const reader = createSolicitacoesReader(client);
+
+  reader.getBiSummary({
+    dataInicio: '2026-01-01',
+    dataFim: '2026-01-31',
+    statuses: ['NOVA', 'ANALISADA'],
+    entidadeRefs: ['ENT-001'],
+  });
+
+  assert.deepEqual(client.calls, [[
+    'rpc', 'ps_bi_resumo_solicitacoes', {
+      p_data_inicio: '2026-01-01',
+      p_data_fim: '2026-01-31',
+      p_statuses: ['NOVA', 'ANALISADA'],
+      p_entidade_refs: ['ENT-001'],
+    },
+  ]]);
+});
+
 test('reader local consulta detalhe e itens por RPC protegida', () => {
   const client = fakeClient();
   const reader = createSolicitacoesReader(client);

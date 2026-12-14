@@ -22,6 +22,7 @@ import { createSolicitacoesTriage } from './solicitacoes-triage.mjs';
 import { createSolicitacoesDelegation } from './solicitacoes-delegation.mjs';
 import { canEditSolicitacao, getSolicitacaoAction } from './solicitacoes-flow.mjs';
 import { createSolicitacoesStorage } from './solicitacoes-storage.mjs';
+import { escapeReportText, openPrintReport } from './bi-reports.mjs';
 
 const config = window.PAINEL_CONFIG ?? {};
 const solicitacoesConfiguradas = isSolicitacoesConfigured(config);
@@ -98,6 +99,25 @@ const solicitationDetailTriageAction = document.querySelector('[data-detail-acti
 const solicitationDetailEditAction = document.querySelector('[data-detail-edit]');
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
+const exportSolicitationPdfButton = document.querySelector('[data-export-solicitation-pdf]');
+const biSection = document.querySelector('[data-bi-section]');
+const biFiltersForm = document.querySelector('[data-bi-filters]');
+const biDateStart = document.querySelector('[data-bi-date-start]');
+const biDateEnd = document.querySelector('[data-bi-date-end]');
+const biStatus = document.querySelector('[data-bi-status]');
+const biTipologia = document.querySelector('[data-bi-tipologia]');
+const biMunicipio = document.querySelector('[data-bi-municipio]');
+const biGre = document.querySelector('[data-bi-gre]');
+const biReset = document.querySelector('[data-bi-reset]');
+const biExportPdf = document.querySelector('[data-bi-export-pdf]');
+const biFeedback = document.querySelector('[data-bi-feedback]');
+const biKpis = document.querySelector('[data-bi-kpis]');
+const biStatusChart = document.querySelector('[data-bi-status-chart]');
+const biRequestedChart = document.querySelector('[data-bi-requested-chart]');
+const biReleasedChart = document.querySelector('[data-bi-released-chart]');
+const biEntitiesChart = document.querySelector('[data-bi-entities-chart]');
+const biAging = document.querySelector('[data-bi-aging]');
+const biTiming = document.querySelector('[data-bi-timing]');
 const newSolicitationPanel = document.querySelector('[data-new-solicitation-panel]');
 const newSolicitationForm = document.querySelector('[data-new-solicitation-form]');
 const newSolicitationLoading = document.querySelector('[data-new-solicitation-loading]');
@@ -200,6 +220,8 @@ let solicitationsPage = 0;
 let solicitationsTotal = 0;
 let solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '', delegadoPara: '' };
 let delegationTargets = [];
+let biSummary = null;
+let biVisible = false;
 const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
@@ -227,6 +249,244 @@ let nextTriageItemNumber = 0;
 
 function setMasterOnlySectionsVisible(visible) {
   for (const section of masterOnlySections) section.hidden = !visible;
+}
+
+function setBiVisible(visible) {
+  biVisible = Boolean(visible);
+  biSection.hidden = !biVisible;
+}
+
+function renderBiEntityFilters() {
+  const options = {
+    tipologia: new Set(),
+    municipio: new Set(),
+    gre_rotulo: new Set(),
+  };
+  for (const entity of bulkCatalogRows.entities) {
+    for (const key of Object.keys(options)) {
+      const value = String(entity[key] || '').trim();
+      if (value) options[key].add(value);
+    }
+  }
+  const targets = { tipologia: biTipologia, municipio: biMunicipio, gre_rotulo: biGre };
+  for (const [key, target] of Object.entries(targets)) {
+    target.replaceChildren();
+    for (const value of [...options[key]].sort((a, b) => a.localeCompare(b, 'pt-BR'))) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value;
+      target.append(option);
+    }
+  }
+}
+
+function formatBiNumber(value, digits = 0) {
+  const number = Number(value || 0);
+  return number.toLocaleString('pt-BR', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+}
+
+function renderBiKpis(kpis = {}) {
+  const values = [
+    ['Solicitações', kpis.solicitacoes, 0],
+    ['Itens', kpis.itens, 0],
+    ['Qtd. solicitada', kpis.quantidade_solicitada, 2],
+    ['Qtd. liberada', kpis.quantidade_liberada, 2],
+    ['Finalizadas', kpis.finalizadas, 0],
+    ['Sem liberação', kpis.sem_liberacao, 0],
+  ];
+  biKpis.replaceChildren();
+  for (const [label, value, digits] of values) {
+    const card = document.createElement('div');
+    card.className = 'bi-kpi';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const total = document.createElement('strong');
+    total.textContent = formatBiNumber(value, digits);
+    card.append(name, total);
+    biKpis.append(card);
+  }
+}
+
+function renderBiBars(target, rows, labelResolver, valueFormatter = (value) => formatBiNumber(value, 2)) {
+  target.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Sem dados para os filtros selecionados.';
+    target.append(empty);
+    return;
+  }
+  const max = Math.max(...rows.map((row) => Number(row.quantidade || row.total || 0)), 1);
+  for (const row of rows) {
+    const value = Number(row.quantidade ?? row.total ?? 0);
+    const line = document.createElement('div');
+    line.className = 'bi-bar-row';
+    const label = document.createElement('span');
+    label.className = 'bi-bar-label';
+    label.title = labelResolver(row);
+    label.textContent = labelResolver(row);
+    const track = document.createElement('span');
+    track.className = 'bi-bar-track';
+    const fill = document.createElement('span');
+    fill.className = 'bi-bar-fill';
+    fill.style.width = `${Math.max((value / max) * 100, value > 0 ? 2 : 0)}%`;
+    track.append(fill);
+    const total = document.createElement('span');
+    total.className = 'bi-bar-value';
+    total.textContent = valueFormatter(value);
+    line.append(label, track, total);
+    target.append(line);
+  }
+}
+
+function renderBiStatus(rows) {
+  const colors = ['#8c1d40', '#bd5b74', '#d89b3c', '#5e7894', '#4d8b78'];
+  biStatusChart.replaceChildren();
+  const total = rows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+  if (!total) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Sem dados para os filtros selecionados.';
+    biStatusChart.append(empty);
+    return;
+  }
+  let cursor = 0;
+  const stops = [];
+  const legend = document.createElement('div');
+  legend.className = 'bi-legend';
+  rows.forEach((row, index) => {
+    const share = (Number(row.total || 0) / total) * 100;
+    stops.push(`${colors[index % colors.length]} ${cursor}% ${cursor + share}%`);
+    cursor += share;
+    const line = document.createElement('div');
+    line.className = 'bi-legend-row';
+    const label = document.createElement('span');
+    const mark = document.createElement('i');
+    mark.className = 'bi-legend-mark';
+    mark.style.background = colors[index % colors.length];
+    label.append(mark, document.createTextNode(row.status));
+    const value = document.createElement('strong');
+    value.textContent = `${row.total} (${share.toFixed(1)}%)`;
+    line.append(label, value);
+    legend.append(line);
+  });
+  const donut = document.createElement('div');
+  donut.className = 'bi-donut';
+  donut.style.background = `conic-gradient(${stops.join(', ')})`;
+  biStatusChart.append(donut, legend);
+}
+
+function renderBiTable(target, headers, rows) {
+  target.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Sem dados para os filtros selecionados.';
+    target.append(empty);
+    return;
+  }
+  const table = document.createElement('table');
+  const head = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  headers.forEach((header) => { const cell = document.createElement('th'); cell.textContent = header; headRow.append(cell); });
+  head.append(headRow);
+  const body = document.createElement('tbody');
+  rows.forEach((values) => { const row = document.createElement('tr'); values.forEach((value) => { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); }); body.append(row); });
+  table.append(head, body);
+  target.append(table);
+}
+
+function renderBiSummary(summary = {}) {
+  biSummary = summary;
+  const entities = new Map(bulkCatalogRows.entities.map((row) => [String(row.id), formatEntityNameInep(row) || String(row.id)]));
+  const materials = new Map(bulkCatalogRows.materials.map((row) => [String(row.codigo), `${row.codigo} — ${row.descricao || 'Material'}`]));
+  renderBiKpis(summary.kpis || {});
+  renderBiStatus(summary.status || []);
+  renderBiBars(biRequestedChart, summary.materiais_solicitados || [], (row) => materials.get(String(row.material_ref)) || row.material_ref);
+  renderBiBars(biReleasedChart, summary.materiais_liberados || [], (row) => materials.get(String(row.material_ref)) || row.material_ref);
+  renderBiBars(biEntitiesChart, summary.entidades || [], (row) => entities.get(String(row.entidade_ref)) || row.entidade_ref, (value) => formatBiNumber(value, 0));
+  renderBiTable(biAging, ['Status', 'Dias médios'], (summary.idade_por_status || []).map((row) => [row.status, formatBiNumber(row.dias, 2)]));
+  const tempos = summary.tempos || {};
+  renderBiTable(biTiming, ['Indicador', 'Dias médios'], [
+    ['Até finalização', formatBiNumber(tempos.ate_finalizacao_dias, 2)],
+    ['Até análise', formatBiNumber(tempos.ate_analise_dias, 2)],
+    ['Análise até despacho', formatBiNumber(tempos.analise_ate_despacho_dias, 2)],
+    ['Despacho até finalização', formatBiNumber(tempos.despacho_ate_finalizacao_dias, 2)],
+    ['Idade do backlog', formatBiNumber(tempos.idade_backlog_dias, 2)],
+  ]);
+}
+
+function getBiEntityRefs() {
+  const selected = {
+    tipologia: [...biTipologia.selectedOptions].map((option) => option.value),
+    municipio: [...biMunicipio.selectedOptions].map((option) => option.value),
+    gre_rotulo: [...biGre.selectedOptions].map((option) => option.value),
+  };
+  return bulkCatalogRows.entities
+    .filter((row) => Object.entries(selected).every(([key, values]) => !values.length || values.includes(String(row[key] || ''))))
+    .map((row) => row.id)
+    .filter(Boolean);
+}
+
+function biHasEntityFilters() {
+  return [biTipologia, biMunicipio, biGre]
+    .some((select) => select.selectedOptions.length > 0);
+}
+
+async function loadBiSummary() {
+  if (!biVisible || !solicitacoesReader) return;
+  biFeedback.dataset.state = 'info';
+  biFeedback.textContent = 'Carregando indicadores…';
+  const statuses = [...biStatus.selectedOptions].map((option) => option.value);
+  const entityRefs = getBiEntityRefs();
+  const filteredEntityRefs = entityRefs.length
+    ? entityRefs
+    : biHasEntityFilters()
+      ? ['__BI_NO_MATCH__']
+      : null;
+  try {
+    const result = await solicitacoesReader.getBiSummary({
+      dataInicio: biDateStart.value || null,
+      dataFim: biDateEnd.value || null,
+      statuses: statuses.length ? statuses : null,
+      entidadeRefs: filteredEntityRefs,
+    });
+    if (result?.error) throw result.error;
+    renderBiSummary(result?.data || {});
+    biFeedback.textContent = 'Indicadores atualizados.';
+  } catch (error) {
+    biFeedback.dataset.state = 'error';
+    biFeedback.textContent = error.message || 'Não foi possível carregar os indicadores.';
+  }
+}
+
+function biReportBody(summary) {
+  const kpis = summary?.kpis || {};
+  const status = summary?.status || [];
+  const rows = (summary?.materiais_solicitados || []).map((row) => `<tr><td>${escapeReportText(row.material_ref)}</td><td>${escapeReportText(formatBiNumber(row.quantidade, 2))}</td></tr>`).join('');
+  const released = (summary?.materiais_liberados || []).map((row) => `<tr><td>${escapeReportText(row.material_ref)}</td><td>${escapeReportText(formatBiNumber(row.quantidade, 2))}</td></tr>`).join('');
+  const statusRows = status.map((row) => `<tr><td>${escapeReportText(row.status)}</td><td>${escapeReportText(row.total)}</td></tr>`).join('');
+  return `<section class="kpis"><div class="kpi">Solicitações<strong>${escapeReportText(kpis.solicitacoes)}</strong></div><div class="kpi">Itens<strong>${escapeReportText(kpis.itens)}</strong></div><div class="kpi">Qtd. solicitada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_solicitada, 2))}</strong></div><div class="kpi">Qtd. liberada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_liberada, 2))}</strong></div></section><h2>Status</h2><table><thead><tr><th>Status</th><th>Total</th></tr></thead><tbody>${statusRows}</tbody></table><h2>Materiais solicitados</h2><table><thead><tr><th>Material</th><th>Quantidade</th></tr></thead><tbody>${rows}</tbody></table><h2>Materiais liberados</h2><table><thead><tr><th>Material</th><th>Quantidade</th></tr></thead><tbody>${released}</tbody></table>`;
+}
+
+function exportBiReport() {
+  if (!biSummary) return;
+  const subtitle = `Filtros: ${biDateStart.value || 'início aberto'} a ${biDateEnd.value || 'fim aberto'}`;
+  if (!openPrintReport({ title: 'Relatório BI de solicitações', subtitle, body: biReportBody(biSummary) })) {
+    biFeedback.dataset.state = 'error';
+    biFeedback.textContent = 'Permita pop-ups para gerar o relatório PDF.';
+  }
+}
+
+function exportSolicitationReport() {
+  const detail = currentSolicitationDetail;
+  if (!detail?.solicitacao) return;
+  const solicitation = detail.solicitacao;
+  const itemRows = (detail.itens || []).map((item) => `<tr><td>${escapeReportText(item.materialDisplay || item.material_ref)}</td><td>${escapeReportText(item.quantidade_solicitada)}</td><td>${escapeReportText(item.quantidade_liberada ?? '—')}</td><td>${escapeReportText(item.prioridade || '—')}</td><td>${escapeReportText(item.ambiente || '—')}</td></tr>`).join('');
+  const timeline = (detail.timeline || []).map((entry) => `<tr><td>${escapeReportText(entry.status || '—')}</td><td>${escapeReportText(entry.em || '—')}</td><td>${escapeReportText(entry.usuario_nome || '—')}</td><td>${escapeReportText(entry.observacao || '—')}</td></tr>`).join('');
+  const proofs = (detail.itens || []).flatMap((item) => (item.provas_visuais || []).filter((proof) => proof.signedUrl).map((proof) => `<figure class="proof"><img src="${escapeReportText(proof.signedUrl)}" alt="Prova visual"><small>${escapeReportText(item.materialDisplay || item.material_ref)} · ${escapeReportText(item.observacao_material || '')}</small></figure>`)).join('');
+  const body = `<h2>Solicitação</h2><table><tbody><tr><th>Código</th><td>${escapeReportText(solicitation.id)}</td></tr><tr><th>Entidade</th><td>${escapeReportText(detail.entityDisplay)}</td></tr><tr><th>Status</th><td>${escapeReportText(solicitation.status)}</td></tr><tr><th>Origem</th><td>${escapeReportText(solicitation.localizador_origem || '—')}</td></tr></tbody></table><h2>Itens</h2><table><thead><tr><th>Material</th><th>Solicitada</th><th>Liberada</th><th>Prioridade</th><th>Ambiente</th></tr></thead><tbody>${itemRows}</tbody></table><h2>Timeline</h2><table><thead><tr><th>Status</th><th>Quando</th><th>Usuário</th><th>Observação</th></tr></thead><tbody>${timeline}</tbody></table>${proofs ? `<h2>Provas visuais</h2><div>${proofs}</div>` : ''}`;
+  openPrintReport({ title: `Relatório da solicitação ${solicitation.id}`, subtitle: detail.entityDisplay || '', body });
 }
 
 function setNewActionMenu(profile, catalogsReady) {
@@ -281,6 +541,8 @@ for (const status of STATUS_SOLICITACAO) {
   option.value = status;
   option.textContent = status;
   solicitationFilterStatus.append(option);
+  const biOption = option.cloneNode(true);
+  biStatus.append(biOption);
 }
 
 function setAuthFeedback(message, isError = false) {
@@ -2016,6 +2278,7 @@ async function loadLocalProfile(session) {
 
   currentProfile = profile;
   setMasterOnlySectionsVisible(profile?.perfil === 'MASTER' && profile.situacao === 'aprovado');
+  setBiVisible(profile?.situacao === 'aprovado' && ['APROV', 'MASTER'].includes(profile.perfil));
   profileName.textContent = profile?.nome || profile?.email || 'Usuário autenticado';
   profileRole.textContent = profile?.perfil ? `${profile.perfil} · ${profile.situacao}` : 'perfil não encontrado';
   if (catalogGateway) {
@@ -2055,6 +2318,10 @@ async function loadLocalProfile(session) {
         loadAllCatalogOptions('entities'),
         loadAllCatalogOptions('materials'),
       ]);
+      if (biVisible) {
+        renderBiEntityFilters();
+        await loadBiSummary();
+      }
     } catch (error) {
       catalogsReady = false;
       catalogStatus.textContent = error.message || 'Falha ao carregar o gateway de catálogos';
@@ -2277,6 +2544,8 @@ async function renderSession(session) {
     resetBulkSolicitation();
     resetBulkApproval();
     resetBulkDelegation();
+    setBiVisible(false);
+    biSummary = null;
     resetTriageCompletion();
     setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
@@ -2434,6 +2703,19 @@ openProofZoomButton.addEventListener('click', () => {
 closeProofZoomButton.addEventListener('click', () => {
   closeModal(proofZoom);
 });
+
+biFiltersForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadBiSummary();
+});
+
+biReset.addEventListener('click', async () => {
+  biFiltersForm.reset();
+  await loadBiSummary();
+});
+
+biExportPdf.addEventListener('click', exportBiReport);
+exportSolicitationPdfButton.addEventListener('click', exportSolicitationReport);
 
 solicitationsFiltersForm.addEventListener('submit', async (event) => {
   event.preventDefault();

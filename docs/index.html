@@ -67,6 +67,38 @@
         </div>
       </section>
 
+      <section class="content-card bi-section" data-bi-section hidden aria-labelledby="bi-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Inteligência operacional</p>
+            <h2 id="bi-title">Indicadores de solicitações</h2>
+          </div>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit" form="bi-filters">Aplicar filtros</button>
+            <button class="button button-secondary" type="button" data-bi-reset>Limpar</button>
+            <button class="button button-secondary" type="button" data-bi-export-pdf>Exportar BI em PDF</button>
+          </div>
+        </div>
+        <form id="bi-filters" class="bi-filters" data-bi-filters>
+          <label>Data inicial<input type="date" data-bi-date-start /></label>
+          <label>Data final<input type="date" data-bi-date-end /></label>
+          <label>Status<select data-bi-status multiple size="4"></select></label>
+          <label>Tipologia<select data-bi-tipologia multiple size="4"></select></label>
+          <label>Município<select data-bi-municipio multiple size="4"></select></label>
+          <label>GRE<select data-bi-gre multiple size="4"></select></label>
+        </form>
+        <p class="form-feedback" data-bi-feedback role="status" aria-live="polite"></p>
+        <div class="bi-kpis" data-bi-kpis></div>
+        <div class="bi-grid">
+          <section class="bi-panel"><h3>Distribuição por status</h3><div class="bi-status-chart" data-bi-status-chart></div></section>
+          <section class="bi-panel"><h3>Top 10 materiais solicitados</h3><div class="bi-bars" data-bi-requested-chart></div></section>
+          <section class="bi-panel"><h3>Top 10 materiais liberados</h3><div class="bi-bars" data-bi-released-chart></div></section>
+          <section class="bi-panel"><h3>Top 10 entidades solicitantes</h3><div class="bi-bars" data-bi-entities-chart></div></section>
+          <section class="bi-panel"><h3>Idade média por status</h3><div class="bi-table" data-bi-aging></div></section>
+          <section class="bi-panel"><h3>Tempos médios do fluxo</h3><div class="bi-table" data-bi-timing></div></section>
+        </div>
+      </section>
+
       <section class="notice" data-master-only hidden aria-labelledby="notice-title">
         <div class="notice-icon" aria-hidden="true">i</div>
         <div>
@@ -181,6 +213,7 @@
           </div>
           <div class="form-actions dialog-header-actions">
             <button class="button button-secondary" type="button" data-detail-edit hidden>Editar solicitação</button>
+            <button class="button button-secondary" type="button" data-export-solicitation-pdf>Exportar PDF</button>
             <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
             <button class="button button-secondary" type="button" data-close-solicitation-detail>Fechar detalhe</button>
           </div>
