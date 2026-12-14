@@ -62,12 +62,20 @@ export function createCatalogGatewayTransport({ url, client, fetchImpl = globalT
   return Object.freeze({
     listEntities(filters = {}) {
       if (filters.ids != null) return request('entities', { ids: filters.ids });
-      return request('entities', { search: filters.search || '', limit: filters.limit || 50 });
+      return request('entities', {
+        search: filters.search || '',
+        limit: filters.limit || 50,
+        offset: filters.offset || 0,
+      });
     },
 
     listMaterials(filters = {}) {
       if (filters.codes != null) return request('materials', { codes: filters.codes });
-      return request('materials', { search: filters.search || '', limit: filters.limit || 50 });
+      return request('materials', {
+        search: filters.search || '',
+        limit: filters.limit || 50,
+        offset: filters.offset || 0,
+      });
     },
   });
 }

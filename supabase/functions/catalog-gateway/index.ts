@@ -148,6 +148,12 @@ function parseLimit(searchParams) {
   return Math.min(requested, MAX_LIST_ITEMS);
 }
 
+function parseOffset(searchParams) {
+  const requested = Number.parseInt(searchParams.get('offset') || '', 10);
+  if (!Number.isFinite(requested) || requested < 0) return 0;
+  return requested;
+}
+
 function normalizeSearch(value) {
   return String(value || '')
     .trim()
@@ -156,7 +162,7 @@ function normalizeSearch(value) {
     .slice(0, 80);
 }
 
-async function queryCanonicalList({ view, select, orderColumn, search, searchColumns = [orderColumn], limit }) {
+async function queryCanonicalList({ view, select, orderColumn, search, searchColumns = [orderColumn], limit, offset }) {
   const catalogKey = CATALOG_READ_KEY;
   if (!catalogKey) throw new Error('O secret do gateway canônico não está configurado.');
 
@@ -165,6 +171,7 @@ async function queryCanonicalList({ view, select, orderColumn, search, searchCol
   url.searchParams.set('ativo', 'eq.true');
   url.searchParams.set('order', `${orderColumn}.asc`);
   url.searchParams.set('limit', String(limit));
+  url.searchParams.set('offset', String(offset));
   const normalizedSearch = normalizeSearch(search);
   if (normalizedSearch) {
     const searchFilters = searchColumns
@@ -215,6 +222,7 @@ async function handleCatalogRequest(request, pathname) {
       searchColumns: ['nome', 'inep'],
       search: url.searchParams.get('search'),
       limit: parseLimit(url.searchParams),
+      offset: parseOffset(url.searchParams),
     });
     return jsonResponse(request, data);
   }
@@ -237,6 +245,7 @@ async function handleCatalogRequest(request, pathname) {
       searchColumns: ['descricao', 'codigo'],
       search: url.searchParams.get('search'),
       limit: parseLimit(url.searchParams),
+      offset: parseOffset(url.searchParams),
     });
     return jsonResponse(request, data);
   }

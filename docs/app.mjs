@@ -103,6 +103,9 @@ const newSolicitationTrigger = document.querySelector('[data-new-solicitation-tr
 const cancelNewSolicitationButton = document.querySelector('[data-cancel-new-solicitation]');
 const newSolicitationSubmit = document.querySelector('[data-new-solicitation-submit]');
 const newSolicitationTitle = document.querySelector('[data-new-solicitation-title]');
+const newActionTrigger = document.querySelector('[data-new-action-trigger]');
+const newActionMenu = document.querySelector('[data-new-action-menu]');
+const newActionChoices = [...document.querySelectorAll('[data-new-action]')];
 const newTriageTrigger = document.querySelector('[data-new-triage-trigger]');
 const newTriagePanel = document.querySelector('[data-new-triage-panel]');
 const newTriageForm = document.querySelector('[data-new-triage-form]');
@@ -114,6 +117,15 @@ const triageEntityRef = document.querySelector('[data-triage-entity-ref]');
 const triageItems = document.querySelector('[data-triage-items]');
 const triageItemTemplate = document.querySelector('[data-triage-item-template]');
 const addTriageItemButton = document.querySelector('[data-add-triage-item]');
+const bulkTriagePanel = document.querySelector('[data-bulk-triage-panel]');
+const bulkTriageForm = document.querySelector('[data-bulk-triage-form]');
+const bulkTriageEntities = document.querySelector('[data-bulk-triage-entities]');
+const bulkTriageMaterials = document.querySelector('[data-bulk-triage-materials]');
+const bulkTriageEntitySearch = document.querySelector('[data-bulk-triage-entity-search]');
+const bulkTriageMaterialSearch = document.querySelector('[data-bulk-triage-material-search]');
+const bulkTriageSubmit = document.querySelector('[data-bulk-triage-submit]');
+const cancelBulkTriageButton = document.querySelector('[data-cancel-bulk-triage]');
+const bulkTriageFeedback = document.querySelector('[data-bulk-triage-feedback]');
 const triageCompletionPanel = document.querySelector('[data-triage-completion-panel]');
 const triageCompletionForm = document.querySelector('[data-triage-completion-form]');
 const triageCompletionEntity = document.querySelector('[data-triage-completion-entity]');
@@ -159,11 +171,48 @@ const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
 };
+const catalogRows = {
+  entities: [],
+  materials: [],
+};
+const bulkCatalogRows = {
+  entities: [],
+  materials: [],
+};
+const bulkTriageSelections = {
+  entities: new Set(),
+  materials: new Set(),
+};
 let nextSolicitationItemNumber = 0;
 let nextTriageItemNumber = 0;
 
 function setMasterOnlySectionsVisible(visible) {
   for (const section of masterOnlySections) section.hidden = !visible;
+}
+
+function setNewActionMenu(profile, catalogsReady) {
+  const approved = profile?.situacao === 'aprovado';
+  const canCreateTriage = approved && profile.perfil === 'APROV' && catalogsReady && solicitacoesTriage;
+  const canCreateSolicitation = approved && ['N1', 'N2'].includes(profile.perfil) && catalogsReady && solicitacoesCreation;
+  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation);
+
+  newActionTrigger.hidden = !canUseMenu;
+  newActionTrigger.disabled = !canUseMenu;
+  newActionTrigger.setAttribute('aria-expanded', 'false');
+  newActionMenu.hidden = true;
+  for (const choice of newActionChoices) {
+    const action = choice.dataset.newAction;
+    const enabled = action === 'new-triage'
+      ? Boolean(canCreateTriage)
+      : action === 'bulk-triage'
+        ? Boolean(canCreateTriage)
+        : action === 'new-solicitation'
+          ? Boolean(canCreateSolicitation)
+          : approved && (action === 'bulk-approval' && profile.perfil === 'APROV'
+            || action === 'bulk-solicitation' && ['N1', 'N2'].includes(profile.perfil)
+            || action === 'bulk-delegation' && profile.perfil === 'N2');
+    choice.hidden = !enabled;
+  }
 }
 
 function sessionUserId(session) {
@@ -1320,6 +1369,25 @@ function closeNewTriageForm() {
   newTriageFeedback.dataset.state = 'info';
 }
 
+function resetBulkTriage() {
+  closeModal(bulkTriagePanel);
+  bulkTriageForm.reset();
+  bulkTriageSelections.entities.clear();
+  bulkTriageSelections.materials.clear();
+  bulkTriageFeedback.textContent = '';
+  bulkTriageFeedback.dataset.state = 'info';
+  bulkTriageSubmit.disabled = false;
+}
+
+function openBulkTriage() {
+  if (!solicitacoesTriage) return;
+  renderBulkTriageCatalogOptions();
+  openModal(bulkTriagePanel);
+  bulkTriageFeedback.textContent = '';
+  bulkTriageFeedback.dataset.state = 'info';
+  bulkTriageSubmit.disabled = false;
+}
+
 async function openNewTriageForm() {
   if (newTriageTrigger.disabled) return;
   openModal(newTriagePanel);
@@ -1341,9 +1409,11 @@ function getCatalogOption(kind, row) {
   return { key: `${code} — ${row.descricao || 'Material'}`, value: code };
 }
 
-function renderCatalogOptions(kind, rows) {
+function renderCatalogOptions(kind, rows, { updateBulk = false } = {}) {
   const map = catalogSelections[kind];
   const target = kind === 'entities' ? entityOptions : materialOptions;
+  catalogRows[kind] = Array.isArray(rows) ? rows : [];
+  if (updateBulk) bulkCatalogRows[kind] = [...catalogRows[kind]];
   map.clear();
   target.replaceChildren();
   for (const row of rows || []) {
@@ -1353,6 +1423,36 @@ function renderCatalogOptions(kind, rows) {
     element.value = option.key;
     target.append(element);
   }
+  renderBulkTriageCatalogOptions();
+}
+
+function renderBulkTriageCatalogOptions() {
+  if (!bulkTriageEntities || !bulkTriageMaterials) return;
+  renderBulkTriageCatalogSelect('entities', bulkTriageEntities, bulkTriageEntitySearch?.value || '');
+  renderBulkTriageCatalogSelect('materials', bulkTriageMaterials, bulkTriageMaterialSearch?.value || '');
+}
+
+function rememberBulkTriageSelections(kind, select) {
+  const selected = bulkTriageSelections[kind];
+  for (const option of select.options) selected.delete(option.value);
+  for (const option of select.selectedOptions) bulkTriageSelections[kind].add(option.value);
+}
+
+function renderBulkTriageCatalogSelect(kind, select, search) {
+  rememberBulkTriageSelections(kind, select);
+  const normalizedSearch = String(search || '').trim().toLocaleLowerCase();
+  const selected = bulkTriageSelections[kind];
+  select.replaceChildren();
+  for (const row of bulkCatalogRows[kind]) {
+    const option = getCatalogOption(kind, row);
+    const searchable = `${option.key} ${option.value}`.toLocaleLowerCase();
+    if (normalizedSearch && !searchable.includes(normalizedSearch) && !selected.has(option.value)) continue;
+    const element = document.createElement('option');
+    element.value = option.value;
+    element.textContent = option.key;
+    element.selected = selected.has(option.value);
+    select.append(element);
+  }
 }
 
 async function loadCatalogOptions(kind, search = '') {
@@ -1361,6 +1461,20 @@ async function loadCatalogOptions(kind, search = '') {
     ? await catalogGateway.listEntities({ search, limit: 100 })
     : await catalogGateway.listMaterials({ search, limit: 100 });
   renderCatalogOptions(kind, rows);
+}
+
+async function loadAllCatalogOptions(kind) {
+  if (!catalogGateway) return;
+  const pageSize = 100;
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const page = kind === 'entities'
+      ? await catalogGateway.listEntities({ limit: pageSize, offset })
+      : await catalogGateway.listMaterials({ limit: pageSize, offset });
+    rows.push(...(Array.isArray(page) ? page : []));
+    if (!Array.isArray(page) || page.length < pageSize) break;
+  }
+  renderCatalogOptions(kind, rows, { updateBulk: true });
 }
 
 function connectCatalogAutocomplete({ kind, input, hidden, feedback = newSolicitationFeedback }) {
@@ -1445,8 +1559,8 @@ async function loadLocalProfile(session) {
   if (catalogsReady) {
     try {
       await Promise.all([
-        loadCatalogOptions('entities'),
-        loadCatalogOptions('materials'),
+        loadAllCatalogOptions('entities'),
+        loadAllCatalogOptions('materials'),
       ]);
     } catch (error) {
       catalogsReady = false;
@@ -1461,6 +1575,7 @@ async function loadLocalProfile(session) {
     && profile.perfil === 'APROV'
     && solicitacoesTriage
     && catalogsReady;
+  setNewActionMenu(profile, catalogsReady);
   if (canCreate) {
     closeModal(newSolicitationPanel);
     newSolicitationTrigger.hidden = false;
@@ -1511,6 +1626,30 @@ newSolicitationTrigger.addEventListener('click', () => {
   void openNewSolicitationForm();
 });
 
+function closeNewActionMenu() {
+  newActionMenu.hidden = true;
+  newActionTrigger.setAttribute('aria-expanded', 'false');
+}
+
+newActionTrigger.addEventListener('click', () => {
+  const expanded = newActionTrigger.getAttribute('aria-expanded') === 'true';
+  newActionTrigger.setAttribute('aria-expanded', String(!expanded));
+  newActionMenu.hidden = expanded;
+});
+
+for (const choice of newActionChoices) {
+  choice.addEventListener('click', () => {
+    closeNewActionMenu();
+    if (choice.dataset.newAction === 'new-triage') void openNewTriageForm();
+    if (choice.dataset.newAction === 'bulk-triage') openBulkTriage();
+    if (choice.dataset.newAction === 'new-solicitation') void openNewSolicitationForm();
+  });
+}
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('[data-new-action-trigger], [data-new-action-menu]')) closeNewActionMenu();
+});
+
 cancelNewSolicitationButton.addEventListener('click', () => {
   const wasEditing = Boolean(editingSolicitation);
   closeNewSolicitationForm();
@@ -1525,6 +1664,31 @@ newTriageTrigger.addEventListener('click', () => {
 cancelNewTriageButton.addEventListener('click', () => {
   closeNewTriageForm();
   newTriageTrigger.focus();
+});
+
+cancelBulkTriageButton.addEventListener('click', () => {
+  resetBulkTriage();
+  newActionTrigger.focus();
+});
+
+bulkTriagePanel.addEventListener('close', () => {
+  if (!bulkTriagePanel.hidden) resetBulkTriage();
+});
+
+bulkTriageEntitySearch.addEventListener('input', () => {
+  renderBulkTriageCatalogOptions();
+});
+
+bulkTriageMaterialSearch.addEventListener('input', () => {
+  renderBulkTriageCatalogOptions();
+});
+
+bulkTriageEntities.addEventListener('change', () => {
+  rememberBulkTriageSelections('entities', bulkTriageEntities);
+});
+
+bulkTriageMaterials.addEventListener('change', () => {
+  rememberBulkTriageSelections('materials', bulkTriageMaterials);
 });
 
 async function renderSession(session) {
@@ -1545,7 +1709,9 @@ async function renderSession(session) {
     resetSolicitationDetail();
     resetNewSolicitation();
     resetNewTriage();
+    resetBulkTriage();
     resetTriageCompletion();
+    setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
     return;
   }
@@ -1937,6 +2103,29 @@ triageCompletionForm.addEventListener('submit', async (event) => {
     triageCompletionFeedback.textContent = error.message || 'Não foi possível executar a triagem.';
   } finally {
     triageCompletionSubmit.disabled = false;
+  }
+});
+
+bulkTriageForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!solicitacoesTriage) return;
+  const entityRefs = [...bulkTriageEntities.selectedOptions].map((option) => option.value);
+  const materialRefs = [...bulkTriageMaterials.selectedOptions].map((option) => option.value);
+  bulkTriageSubmit.disabled = true;
+  bulkTriageFeedback.dataset.state = 'info';
+  bulkTriageFeedback.textContent = 'Abrindo triagens…';
+  try {
+    const result = await solicitacoesTriage.createBulk({ entityRefs, materialRefs });
+    if (result?.error) throw result.error;
+    const total = result?.data?.total || entityRefs.length;
+    bulkTriageFeedback.textContent = `${total} triagem(ns) aberta(s) com sucesso.`;
+    await loadSolicitations({ page: 0 });
+    resetBulkTriage();
+    newActionTrigger.focus();
+  } catch (error) {
+    bulkTriageSubmit.disabled = false;
+    bulkTriageFeedback.dataset.state = 'error';
+    bulkTriageFeedback.textContent = error.message || 'Não foi possível abrir as triagens em lote.';
   }
 });
 

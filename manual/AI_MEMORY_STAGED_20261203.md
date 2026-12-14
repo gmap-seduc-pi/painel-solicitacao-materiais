@@ -6,6 +6,16 @@ Branch: `main`
 
 ## Contexto
 
+## Incremento: Nova Acao e triagens em lote
+
+- A acao unica `Nova Acao` substitui os botoes visiveis separados de nova triagem e nova solicitacao; as opcoes sao renderizadas conforme a Role e a situacao aprovada do usuario.
+- Para APROV, a opcao `Triagens em lote` permite selecionar multiplas Entidades e Materiais. Cada Entidade selecionada gera uma solicitacao independente em `TRIAGEM`, contendo todos os Materiais selecionados.
+- O pop-up de triagens em lote possui busca independente por Nome/INEP de Entidade e por codigo/descricao de Material. A filtragem preserva as selecoes ja realizadas.
+- O carregamento inicial do catalogo agora percorre paginas de 100 registros via `offset` do gateway, mantendo uma colecao completa separada para o pop-up; a busca autocomplete comum nao reduz mais a lista disponivel para triagens em lote.
+- A gravacao e transacional na RPC local `ps_criar_triagens_lote(jsonb)`, restrita a usuarios APROV aprovados, com uma entrada de `ps_auditoria` por triagem criada. Nenhum cadastro compartilhado e alterado.
+- O menu ja reserva as proximas acoes (`Solicitacoes em lote`, `Liberacao em lote` e `Delegacoes em lote`) como incrementos futuros, sem habilitar fluxos ainda nao implementados.
+- Migration preparada e ainda nao aplicada: `supabase/migrations/20261214100000_ps_criar_triagens_lote.sql`. Ela deve ser aplicada somente no projeto de Solicitacoes `yalowuzaeppcthxdvjgv`, apos revisao e commit do responsavel.
+
 ## Incremento: edição protegida de triagens e solicitações
 
 - Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.

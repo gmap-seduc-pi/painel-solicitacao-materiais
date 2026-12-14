@@ -21,6 +21,27 @@ export function createSolicitacoesTriage(client) {
       return client.rpc('ps_criar_triagem', { p_payload: payload });
     },
 
+    createBulk({ entityRefs, materialRefs } = {}) {
+      const normalizedEntityRefs = Array.isArray(entityRefs)
+        ? [...new Set(entityRefs.map((value) => String(value).trim()).filter(Boolean))]
+        : [];
+      const normalizedMaterialRefs = Array.isArray(materialRefs)
+        ? [...new Set(materialRefs.map((value) => String(value).trim()).filter(Boolean))]
+        : [];
+      if (normalizedEntityRefs.length === 0) {
+        throw new TypeError('entityRefs deve ser um array não vazio.');
+      }
+      if (normalizedMaterialRefs.length === 0) {
+        throw new TypeError('materialRefs deve ser um array não vazio.');
+      }
+      return client.rpc('ps_criar_triagens_lote', {
+        p_payload: {
+          entidade_refs: normalizedEntityRefs,
+          material_refs: normalizedMaterialRefs,
+        },
+      });
+    },
+
     complete({ solicitationId, payload, observation = null } = {}) {
       return client.rpc('ps_completar_triagem', {
         p_solicitacao_id: requireSolicitationId(solicitationId, 'solicitationId'),

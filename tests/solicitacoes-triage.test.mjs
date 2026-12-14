@@ -31,9 +31,27 @@ test('adapter cria triagem e completa triagem por RPC local', async () => {
   ]);
 });
 
+test('adapter cria triagens em lote com referências normalizadas', async () => {
+  const { client, calls } = fakeClient();
+  const triage = createSolicitacoesTriage(client);
+  await triage.createBulk({
+    entityRefs: [' ENT-1 ', 'ENT-1', 'ENT-2'],
+    materialRefs: [' MAT-1 ', 'MAT-1', 'MAT-2'],
+  });
+
+  assert.deepEqual(calls, [
+    ['ps_criar_triagens_lote', {
+      p_payload: {
+        entidade_refs: ['ENT-1', 'ENT-2'],
+        material_refs: ['MAT-1', 'MAT-2'],
+      },
+    }],
+  ]);
+});
+
 test('adapter rejeita conclusão sem solicitação', () => {
   assert.throws(
     () => createSolicitacoesTriage(fakeClient().client).complete({ payload: {} }),
-    /solicitationId é obrigatório/,
+    /solicitationId deve ser um inteiro positivo/,
   );
 });
