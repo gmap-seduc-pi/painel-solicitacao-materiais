@@ -19,6 +19,7 @@ import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
 import { createSolicitacoesDispatch } from './solicitacoes-dispatch.mjs';
 import { createSolicitacoesFinalization } from './solicitacoes-finalization.mjs';
 import { createSolicitacoesTriage } from './solicitacoes-triage.mjs';
+import { createSolicitacoesDelegation } from './solicitacoes-delegation.mjs';
 import { canEditSolicitacao, getSolicitacaoAction } from './solicitacoes-flow.mjs';
 import { createSolicitacoesStorage } from './solicitacoes-storage.mjs';
 
@@ -53,6 +54,7 @@ const solicitationFilterNameInep = document.querySelector('[data-solicitations-f
 const solicitationFilterMaterial = document.querySelector('[data-solicitations-filter-material]');
 const solicitationFilterLocalizador = document.querySelector('[data-solicitations-filter-localizador]');
 const solicitationFilterStatus = document.querySelector('[data-solicitations-filter-status]');
+const solicitationFilterDelegatedTo = document.querySelector('[data-solicitations-filter-delegated-to]');
 const solicitationFilterClear = document.querySelector('[data-solicitations-filter-clear]');
 const solicitationsPrevious = document.querySelector('[data-solicitations-previous]');
 const solicitationsNext = document.querySelector('[data-solicitations-next]');
@@ -147,6 +149,13 @@ const bulkApprovalObservation = document.querySelector('[data-bulk-approval-obse
 const bulkApprovalSubmit = document.querySelector('[data-bulk-approval-submit]');
 const cancelBulkApprovalButton = document.querySelector('[data-cancel-bulk-approval]');
 const bulkApprovalFeedback = document.querySelector('[data-bulk-approval-feedback]');
+const bulkDelegationPanel = document.querySelector('[data-bulk-delegation-panel]');
+const bulkDelegationForm = document.querySelector('[data-bulk-delegation-form]');
+const bulkDelegationSolicitations = document.querySelector('[data-bulk-delegation-solicitations]');
+const bulkDelegationTarget = document.querySelector('[data-bulk-delegation-target]');
+const bulkDelegationSubmit = document.querySelector('[data-bulk-delegation-submit]');
+const cancelBulkDelegationButton = document.querySelector('[data-cancel-bulk-delegation]');
+const bulkDelegationFeedback = document.querySelector('[data-bulk-delegation-feedback]');
 const triageCompletionPanel = document.querySelector('[data-triage-completion-panel]');
 const triageCompletionForm = document.querySelector('[data-triage-completion-form]');
 const triageCompletionEntity = document.querySelector('[data-triage-completion-entity]');
@@ -176,6 +185,7 @@ let solicitacoesApproval = null;
 let solicitacoesDispatch = null;
 let solicitacoesFinalization = null;
 let solicitacoesTriage = null;
+let solicitacoesDelegation = null;
 let solicitacoesStorage = null;
 let currentSessionUserId = null;
 let currentProfile = null;
@@ -188,7 +198,8 @@ let currentProofGalleryIndex = 0;
 const solicitationsPageSize = 10;
 let solicitationsPage = 0;
 let solicitationsTotal = 0;
-let solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
+let solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '', delegadoPara: '' };
+let delegationTargets = [];
 const catalogSelections = {
   entities: new Map(),
   materials: new Map(),
@@ -225,7 +236,8 @@ function setNewActionMenu(profile, catalogsReady) {
   const canCreateBulkSolicitation = approved && ['N1', 'N2'].includes(profile.perfil)
     && catalogsReady && solicitacoesBulkCreation;
   const canCreateBulkApproval = approved && profile.perfil === 'APROV' && solicitacoesApproval;
-  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation || canCreateBulkSolicitation || canCreateBulkApproval);
+  const canCreateBulkDelegation = approved && profile.perfil === 'N2' && solicitacoesDelegation;
+  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation || canCreateBulkSolicitation || canCreateBulkApproval || canCreateBulkDelegation);
 
   newActionTrigger.hidden = !canUseMenu;
   newActionTrigger.disabled = !canUseMenu;
@@ -243,7 +255,9 @@ function setNewActionMenu(profile, catalogsReady) {
             ? Boolean(canCreateBulkSolicitation)
           : action === 'bulk-approval'
             ? Boolean(canCreateBulkApproval)
-            : approved && action === 'bulk-delegation' && profile.perfil === 'N2';
+            : action === 'bulk-delegation'
+              ? Boolean(canCreateBulkDelegation)
+              : false;
     choice.hidden = !enabled;
   }
 }
@@ -355,6 +369,44 @@ function setSolicitationsFeedback(message, isError = false) {
 
 function renderSolicitationCounters(counts = {}) {
   for (const [status, value] of solicitationStatusCounters) value.textContent = String(counts[status] || 0);
+}
+
+function renderDelegationTargetOptions() {
+  if (!solicitationFilterDelegatedTo) return;
+  solicitationFilterDelegatedTo.replaceChildren();
+  const empty = document.createElement('option');
+  empty.value = '';
+  empty.textContent = 'Todos os delegados';
+  solicitationFilterDelegatedTo.append(empty);
+  for (const profile of delegationTargets) {
+    const option = document.createElement('option');
+    option.value = profile.user_id;
+    option.textContent = profile.nome || profile.email || profile.user_id;
+    solicitationFilterDelegatedTo.append(option);
+  }
+  solicitationFilterDelegatedTo.value = solicitationsFilters.delegadoPara || '';
+  if (bulkDelegationTarget) {
+    bulkDelegationTarget.replaceChildren();
+    const targetPlaceholder = document.createElement('option');
+    targetPlaceholder.value = '';
+    targetPlaceholder.textContent = 'Selecione um usuário N2';
+    bulkDelegationTarget.append(targetPlaceholder);
+    for (const profile of delegationTargets) {
+      if (profile.user_id === currentSessionUserId) continue;
+      const option = document.createElement('option');
+      option.value = profile.user_id;
+      option.textContent = profile.nome || profile.email || profile.user_id;
+      bulkDelegationTarget.append(option);
+    }
+  }
+}
+
+async function loadDelegationTargets() {
+  if (!solicitacoesDelegation) return;
+  const result = await solicitacoesDelegation.listTargets();
+  if (result?.error) throw result.error;
+  delegationTargets = Array.isArray(result?.data) ? result.data : [];
+  renderDelegationTargetOptions();
 }
 
 function createSkeleton(className = '') {
@@ -498,6 +550,7 @@ async function loadSolicitations({ page = solicitationsPage, filters = solicitat
       status: filters.status,
       materialRefs,
       localizador: filters.localizador,
+      delegadoPara: filters.delegadoPara,
     });
     if (error) throw error;
 
@@ -1163,7 +1216,7 @@ function resetSolicitations() {
   renderSolicitationCounters();
   solicitationsPage = 0;
   solicitationsTotal = 0;
-  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '', delegadoPara: '' };
   solicitationsFiltersForm.reset();
   renderSolicitationsPagination();
 }
@@ -1578,6 +1631,77 @@ async function openBulkApproval() {
   }
 }
 
+function resetBulkDelegation() {
+  closeModal(bulkDelegationPanel);
+  bulkDelegationForm.reset();
+  bulkDelegationSolicitations.replaceChildren();
+  bulkDelegationFeedback.textContent = '';
+  bulkDelegationFeedback.dataset.state = 'info';
+  bulkDelegationSubmit.disabled = false;
+}
+
+function renderBulkDelegationCandidates(rows) {
+  bulkDelegationSolicitations.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Nenhuma solicitação ANALISADA disponível para delegação.';
+    bulkDelegationSolicitations.append(empty);
+    return;
+  }
+  for (const solicitation of rows) {
+    const label = document.createElement('label');
+    label.className = 'bulk-approval-choice';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = solicitation.id;
+    checkbox.dataset.bulkDelegationSelection = solicitation.id;
+    const text = document.createElement('span');
+    text.className = 'bulk-approval-choice-main';
+    const title = document.createElement('strong');
+    title.textContent = `Solicitação ${solicitation.id}`;
+    const meta = document.createElement('small');
+    meta.textContent = solicitation.entityDisplay || 'Cadastro não resolvido';
+    text.append(title, meta);
+    const details = document.createElement('span');
+    details.className = 'bulk-approval-choice-meta';
+    const status = document.createElement('span');
+    status.className = 'bulk-approval-choice-status';
+    status.textContent = solicitation.status || 'ANALISADA';
+    const localizers = document.createElement('small');
+    localizers.textContent = `Localizadores: ${formatSolicitationLocalizers(solicitation.localizadores)}`;
+    details.append(status, localizers);
+    label.append(checkbox, text, details);
+    bulkDelegationSolicitations.append(label);
+  }
+}
+
+async function openBulkDelegation() {
+  if (!solicitacoesDelegation || !solicitacoesReader) return;
+  resetBulkDelegation();
+  renderDelegationTargetOptions();
+  openModal(bulkDelegationPanel);
+  bulkDelegationFeedback.dataset.state = 'info';
+  bulkDelegationFeedback.textContent = 'Carregando solicitações ANALISADAS…';
+  try {
+    const rawRows = [];
+    const pageSize = 100;
+    for (let offset = 0; offset < 100000; offset += pageSize) {
+      const result = await solicitacoesReader.searchSolicitations({ status: 'ANALISADA', limit: pageSize, offset });
+      if (result?.error) throw result.error;
+      const page = Array.isArray(result?.data?.registros) ? result.data.registros : [];
+      rawRows.push(...page);
+      if (page.length < pageSize) break;
+    }
+    const rows = await decorateSolicitationRows(rawRows);
+    renderBulkDelegationCandidates(rows);
+    bulkDelegationFeedback.textContent = `${rows.length} solicitação(ões) disponível(is).`;
+  } catch (error) {
+    bulkDelegationFeedback.dataset.state = 'error';
+    bulkDelegationFeedback.textContent = error.message || 'Não foi possível carregar as solicitações ANALISADAS.';
+  }
+}
+
 async function openNewTriageForm() {
   if (newTriageTrigger.disabled) return;
   openModal(newTriagePanel);
@@ -1908,6 +2032,12 @@ async function loadLocalProfile(session) {
     catalogStatus.textContent = 'Login local validado; Entidades e Materiais aguardam gateway somente leitura';
   }
   if (profile?.situacao === 'aprovado') {
+    try {
+      await loadDelegationTargets();
+    } catch {
+      delegationTargets = [];
+      renderDelegationTargetOptions();
+    }
     solicitationsPanel.hidden = false;
     setSolicitationsFeedback('Carregando solicitações…');
     try {
@@ -2008,6 +2138,7 @@ for (const choice of newActionChoices) {
     if (choice.dataset.newAction === 'new-solicitation') void openNewSolicitationForm();
     if (choice.dataset.newAction === 'bulk-solicitation') openBulkSolicitation();
     if (choice.dataset.newAction === 'bulk-approval') void openBulkApproval();
+    if (choice.dataset.newAction === 'bulk-delegation') void openBulkDelegation();
   });
 }
 
@@ -2046,6 +2177,11 @@ cancelBulkApprovalButton.addEventListener('click', () => {
   newActionTrigger.focus();
 });
 
+cancelBulkDelegationButton.addEventListener('click', () => {
+  resetBulkDelegation();
+  newActionTrigger.focus();
+});
+
 bulkTriagePanel.addEventListener('close', () => {
   if (!bulkTriagePanel.hidden) resetBulkTriage();
 });
@@ -2056,6 +2192,10 @@ bulkSolicitationPanel.addEventListener('close', () => {
 
 bulkApprovalPanel.addEventListener('close', () => {
   if (!bulkApprovalPanel.hidden) resetBulkApproval();
+});
+
+bulkDelegationPanel.addEventListener('close', () => {
+  if (!bulkDelegationPanel.hidden) resetBulkDelegation();
 });
 
 bulkTriageEntitySearch.addEventListener('input', () => {
@@ -2136,6 +2276,7 @@ async function renderSession(session) {
     resetBulkTriage();
     resetBulkSolicitation();
     resetBulkApproval();
+    resetBulkDelegation();
     resetTriageCompletion();
     setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
@@ -2193,6 +2334,7 @@ async function bootAuth() {
     solicitacoesApproval = createSolicitacoesApproval(solicitacoesClient);
     solicitacoesDispatch = createSolicitacoesDispatch(solicitacoesClient);
     solicitacoesFinalization = createSolicitacoesFinalization(solicitacoesClient);
+    solicitacoesDelegation = createSolicitacoesDelegation(solicitacoesClient);
     const { data, error } = await solicitacoesClient.auth.getSession();
     if (error) throw error;
     await renderSession(data.session);
@@ -2301,6 +2443,7 @@ solicitationsFiltersForm.addEventListener('submit', async (event) => {
     material: solicitationFilterMaterial.value.trim(),
     localizador: solicitationFilterLocalizador.value.trim(),
     status: solicitationFilterStatus.value,
+    delegadoPara: solicitationFilterDelegatedTo.value,
   };
   solicitationsPage = 0;
   setSolicitationsFeedback('Aplicando filtros…');
@@ -2313,7 +2456,7 @@ solicitationsFiltersForm.addEventListener('submit', async (event) => {
 
 solicitationFilterClear.addEventListener('click', async () => {
   solicitationsFiltersForm.reset();
-  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '' };
+  solicitationsFilters = { codigo: '', nomeInep: '', material: '', localizador: '', status: '', delegadoPara: '' };
   solicitationsPage = 0;
   setSolicitationsFeedback('Limpando filtros…');
   try {
@@ -2533,6 +2676,40 @@ triageCompletionForm.addEventListener('submit', async (event) => {
     triageCompletionFeedback.textContent = error.message || 'Não foi possível executar a triagem.';
   } finally {
     triageCompletionSubmit.disabled = false;
+  }
+});
+
+bulkDelegationForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!solicitacoesDelegation) return;
+  const solicitationIds = [...bulkDelegationSolicitations.querySelectorAll('[data-bulk-delegation-selection]:checked')]
+    .map((input) => input.value);
+  if (!solicitationIds.length) {
+    bulkDelegationFeedback.dataset.state = 'error';
+    bulkDelegationFeedback.textContent = 'Selecione ao menos uma solicitação.';
+    return;
+  }
+  if (!bulkDelegationTarget.value) {
+    bulkDelegationFeedback.dataset.state = 'error';
+    bulkDelegationFeedback.textContent = 'Selecione o usuário N2 de destino.';
+    return;
+  }
+  bulkDelegationSubmit.disabled = true;
+  bulkDelegationFeedback.dataset.state = 'info';
+  bulkDelegationFeedback.textContent = 'Gravando delegações…';
+  try {
+    const result = await solicitacoesDelegation.delegate({
+      solicitationIds,
+      delegatedTo: bulkDelegationTarget.value,
+    });
+    if (result?.error) throw result.error;
+    await loadSolicitations({ page: 0 });
+    resetBulkDelegation();
+    newActionTrigger.focus();
+  } catch (error) {
+    bulkDelegationSubmit.disabled = false;
+    bulkDelegationFeedback.dataset.state = 'error';
+    bulkDelegationFeedback.textContent = error.message || 'Não foi possível gravar as delegações.';
   }
 });
 

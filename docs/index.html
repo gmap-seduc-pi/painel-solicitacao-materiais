@@ -56,7 +56,7 @@
             <button class="action-menu-item" type="button" data-new-action="new-solicitation" hidden>Nova solicitação</button>
             <button class="action-menu-item" type="button" data-new-action="bulk-solicitation" hidden>Solicitações em lote</button>
             <button class="action-menu-item" type="button" data-new-action="bulk-approval" hidden>Liberação em lote</button>
-            <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-delegation" disabled hidden>Delegações em lote · próximo incremento</button>
+            <button class="action-menu-item" type="button" data-new-action="bulk-delegation" hidden>Delegações em lote</button>
           </div>
           <button class="button button-secondary legacy-action-trigger" type="button" data-new-triage-trigger hidden disabled title="Disponível para usuários APROV aprovados">
             Nova triagem
@@ -142,6 +142,12 @@
             Status
             <select data-solicitations-filter-status>
               <option value="">Todos os status</option>
+            </select>
+          </label>
+          <label>
+            Delegado para
+            <select data-solicitations-filter-delegated-to>
+              <option value="">Todos os delegados</option>
             </select>
           </label>
           <div class="form-actions">
@@ -376,6 +382,30 @@
             <textarea data-bulk-approval-observation rows="2" maxlength="2000"></textarea>
           </label>
           <p class="form-feedback form-wide" data-bulk-approval-feedback role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
+
+      <dialog class="content-card request-form-card modal-dialog" data-bulk-delegation-panel hidden aria-labelledby="bulk-delegation-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Distribuição em lote</p>
+            <h2 id="bulk-delegation-title">Delegar solicitações</h2>
+          </div>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-bulk-delegation>Cancelar</button>
+            <button class="button button-primary" type="submit" form="bulk-delegation-form" data-bulk-delegation-submit>Delegar solicitações</button>
+          </div>
+        </div>
+        <form id="bulk-delegation-form" class="request-form bulk-action-form" data-bulk-delegation-form>
+          <p class="muted form-wide">Selecione solicitações ANALISADAS e atribua todas a outro usuário N2 aprovado. O status não será alterado.</p>
+          <label class="form-wide">Delegar para
+            <select data-bulk-delegation-target required><option value="">Selecione um usuário N2</option></select>
+          </label>
+          <section class="form-section form-wide" aria-labelledby="bulk-delegation-selection-title">
+            <div class="form-section-heading"><div><p class="eyebrow">Solicitações disponíveis</p><h3 id="bulk-delegation-selection-title">Solicitações ANALISADAS</h3></div></div>
+            <div class="bulk-approval-solicitations" data-bulk-delegation-solicitations><p class="muted">Carregando solicitações ANALISADAS…</p></div>
+          </section>
+          <p class="form-feedback form-wide" data-bulk-delegation-feedback role="status" aria-live="polite"></p>
         </form>
       </dialog>
 

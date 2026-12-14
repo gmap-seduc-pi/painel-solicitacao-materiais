@@ -219,7 +219,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .field-label { display: block; }
 .field-label .optional { display: inline; margin-left: 4px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
-.solicitation-filters { align-items: end; display: grid; gap: 14px; grid-template-columns: 1fr 1.4fr 1.4fr 1.4fr 1fr auto; margin: 20px 0; }
+.solicitation-filters { align-items: end; display: grid; gap: 14px; grid-template-columns: 1fr 1.4fr 1.4fr 1.4fr 1fr 1.2fr auto; margin: 20px 0; }
 .solicitation-filters label { color: var(--muted); display: grid; font-size: 0.8rem; font-weight: 700; gap: 7px; }
 .solicitation-filters input, .solicitation-filters select { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
 .list-footer { align-items: center; display: flex; gap: 18px; justify-content: space-between; }

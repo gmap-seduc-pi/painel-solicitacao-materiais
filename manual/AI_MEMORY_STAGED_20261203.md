@@ -35,6 +35,25 @@ Branch: `main`
 - Cada `bulk-approval-choice` passou a usar um cartão em três áreas: checkbox, identificação da solicitação/entidade e metadados de status/localizadores.
 - A opção `NOVA` deixou de concentrar todas as informações em uma linha; o layout possui comportamento responsivo para telas estreitas.
 
+## Incremento: delegações em lote para N2
+
+- O menu `Nova Ação` passou a habilitar `Delegações em lote` somente para N2 aprovado.
+- O formulário lista solicitações `ANALISADA`, permite selecionar várias e escolher outro usuário N2 aprovado como destino; a operação mantém o status `ANALISADA`.
+- A RPC `ps_delegar_solicitacoes_lote(bigint[], uuid)` bloqueia as solicitações, valida o destino e grava `delegado_para` com auditoria por registro.
+- A listagem ganhou o filtro `Delegado para`, alimentado por uma RPC local de leitura dos N2 aprovados.
+- Migration preparada e ainda não aplicada: `supabase/migrations/20261214160000_ps_delegar_solicitacoes_lote.sql`.
+
+## Correção: ambiguidade na função de pesquisa com filtro de delegado
+
+- A aplicação da migration de delegação manteve a função antiga de pesquisa com 7 parâmetros e criou a nova com 8 parâmetros, cujo último possui valor padrão.
+- O PostgREST passou a reportar duas candidatas compatíveis ao listar solicitações.
+- Migration corretiva preparada: `supabase/migrations/20261214161000_ps_corrigir_ambiguidade_filtro_delegado.sql`, removendo apenas a assinatura antiga de 7 parâmetros.
+
+## Correção visual: ação de delegação habilitada para N2
+
+- O item `Delegações em lote` ainda carregava `disabled` e a classe visual do placeholder de próximo incremento, embora a lógica de Role já o habilitasse para N2.
+- O HTML foi corrigido para deixar o estado controlado exclusivamente por `setNewActionMenu`.
+
 ## Incremento: edição protegida de triagens e solicitações
 
 - Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.
@@ -538,3 +557,9 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Se a criação retornar UUID antes da aplicação da migration, o frontend interrompe o fluxo com mensagem orientando a aplicação da migration, evitando iniciar o upload com contrato incompatível.
 - A primeira execução da migration falhou ao tentar conceder `EXECUTE` para `ps_aprovar_solicitacao(bigint, jsonb, text)` antes de a função ter sido recriada. A conversão das RPCs foi corrigida para criar a nova assinatura via `regexp_replace` antes de remover a assinatura UUID.
 - A segunda execução confirmou que a filtragem por assinatura também era frágil; a migration agora identifica o primeiro argumento por `pg_proc.proargtypes[0]`, cria e verifica a assinatura `BIGINT` antes de remover a antiga.
+
+## Operação: vinculação do usuário de teste N2 (2026-12-14)
+
+- A conta `n22@gmap.com` foi criada pelo responsável no Auth do Supabase próprio de Solicitações.
+- Foi inserido o perfil correspondente em `public.ps_perfis`, com `nome = Usuário de teste N2`, `perfil = N2` e `situacao = aprovado`.
+- O registro foi associado ao UUID de Auth `c5e6af00-f2db-46d4-b484-5847c766fd61`; nenhum projeto compartilhado foi alterado.

@@ -42,8 +42,9 @@ export function createSolicitacoesReader(client) {
       status = '',
       materialRefs = null,
       localizador = '',
+      delegadoPara = null,
     } = {}) {
-      return client.rpc('ps_pesquisar_solicitacoes_com_material_localizador', {
+      const params = {
         p_codigo: codigo || null,
         p_entidade_refs: entidadeRefs,
         p_status: status || null,
@@ -51,7 +52,13 @@ export function createSolicitacoesReader(client) {
         p_localizador: localizador || null,
         p_limit: limit,
         p_offset: offset,
-      });
+      };
+      if (delegadoPara) params.p_delegado_para = delegadoPara;
+      return client.rpc('ps_pesquisar_solicitacoes_com_material_localizador', params);
+    },
+
+    listDelegationTargets() {
+      return client.rpc('ps_listar_delegados_n2');
     },
 
     listWorkQueue({ limit = 50, offset = 0 } = {}) {
