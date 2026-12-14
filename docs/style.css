@@ -202,6 +202,20 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .bulk-solicitation-item-fields label:nth-child(5), .bulk-solicitation-item-fields label:nth-child(6) { grid-column: span 2; }
 .bulk-solicitation-item-fields label:last-child { grid-column: 1 / -1; }
 .bulk-solicitation-item-fields textarea { min-height: 42px; resize: vertical; }
+.bulk-approval-solicitations, .bulk-approval-items { display: grid; gap: 10px; }
+.bulk-approval-choice { align-items: center; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: grid; gap: 14px; grid-template-columns: auto minmax(0, 1fr) auto; padding: 13px 15px; }
+.bulk-approval-choice:hover { background: var(--soft); border-color: var(--brand); }
+.bulk-approval-choice input { accent-color: var(--brand); height: 17px; margin: 0; width: 17px; }
+.bulk-approval-choice-main, .bulk-approval-choice-meta { display: grid; gap: 4px; min-width: 0; }
+.bulk-approval-choice-main strong { color: var(--ink); font-size: 0.9rem; }
+.bulk-approval-choice-main small, .bulk-approval-choice-meta small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bulk-approval-choice-meta { justify-items: end; text-align: right; }
+.bulk-approval-choice-status { background: var(--soft); border-radius: 999px; color: var(--brand); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; padding: 4px 8px; }
+.bulk-approval-group { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.bulk-approval-group h4 { color: var(--brand); margin: 0 0 10px; }
+.bulk-approval-item { border-top: 1px solid var(--line); padding: 10px 0; }
+.bulk-approval-item:first-child { border-top: 0; padding-top: 0; }
+.bulk-approval-item-fields { align-items: end; display: grid; gap: 10px; grid-template-columns: minmax(0, 1.2fr) minmax(130px, 0.5fr) minmax(0, 1fr); }
 .field-label { display: block; }
 .field-label .optional { display: inline; margin-left: 4px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
@@ -274,7 +288,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-card { grid-template-columns: 1fr; }
   .auth-form { grid-template-columns: 1fr 1fr; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields, .bulk-approval-item-fields { grid-template-columns: repeat(2, 1fr); }
   .timeline-detail-entry dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .proof-zoom-meta { grid-template-columns: 1fr; }
   .proof-zoom-observation { grid-column: auto; }
@@ -291,12 +305,14 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .brand-name { display: none; }
   .page-shell { padding-top: 36px; }
   .auth-form { grid-template-columns: 1fr; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields { grid-template-columns: 1fr; }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields, .bulk-approval-item-fields { grid-template-columns: 1fr; }
   .timeline-detail-entry dl { grid-template-columns: 1fr; }
   .new-solicitation-item .item-material-field,
   .new-solicitation-item .item-proof-field,
   .new-solicitation-item .item-observation-field { grid-column: auto; grid-row: auto; }
   .bulk-solicitation-item-fields label:nth-child(5), .bulk-solicitation-item-fields label:nth-child(6), .bulk-solicitation-item-fields label:last-child { grid-column: auto; }
+  .bulk-approval-choice { grid-template-columns: auto minmax(0, 1fr); }
+  .bulk-approval-choice-meta { grid-column: 2; justify-items: start; text-align: left; }
   .solicitation-filters .form-actions { grid-column: auto; }
   .notice { padding: 18px; }
 }

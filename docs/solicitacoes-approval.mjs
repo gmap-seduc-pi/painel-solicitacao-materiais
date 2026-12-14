@@ -21,5 +21,22 @@ export function createSolicitacoesApproval(client) {
         p_observacao: observation,
       });
     },
+
+    approveBulk({ requests, observation = null } = {}) {
+      if (!Array.isArray(requests) || requests.length === 0) {
+        throw new TypeError('requests deve ser um array não vazio.');
+      }
+      const normalized = requests.map((request) => ({
+        solicitacao_id: requireSolicitationId(request?.solicitationId),
+        decisoes: request?.decisions,
+      }));
+      if (normalized.some((request) => !Array.isArray(request.decisoes) || request.decisoes.length === 0)) {
+        throw new TypeError('Cada solicitação deve possuir decisões para todos os itens.');
+      }
+      return client.rpc('ps_aprovar_solicitacoes_lote', {
+        p_solicitacoes: normalized,
+        p_observacao: observation,
+      });
+    },
   });
 }

@@ -32,3 +32,22 @@ test('adapter rejeita parâmetros incompletos', () => {
   assert.throws(() => approval.approve({ decisions: [{}] }), /solicitationId é obrigatório/);
   assert.throws(() => approval.approve({ solicitationId: 'request-1', decisions: [] }), /array não vazio/);
 });
+
+test('adapter encaminha liberação de várias solicitações à RPC local', async () => {
+  const client = fakeClient();
+  const approval = createSolicitacoesApproval(client);
+  const decisions = [{ item_id: 'item-1', quantidade_liberada: 0 }];
+
+  await approval.approveBulk({
+    requests: [{ solicitationId: 1, decisions }],
+    observation: 'Lote validado',
+  });
+
+  assert.deepEqual(client.calls, [[
+    'ps_aprovar_solicitacoes_lote',
+    {
+      p_solicitacoes: [{ solicitacao_id: 1, decisoes: decisions }],
+      p_observacao: 'Lote validado',
+    },
+  ]]);
+});

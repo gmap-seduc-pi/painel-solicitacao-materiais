@@ -139,6 +139,14 @@ const bulkSolicitationMatrix = document.querySelector('[data-bulk-solicitation-m
 const bulkSolicitationSubmit = document.querySelector('[data-bulk-solicitation-submit]');
 const cancelBulkSolicitationButton = document.querySelector('[data-cancel-bulk-solicitation]');
 const bulkSolicitationFeedback = document.querySelector('[data-bulk-solicitation-feedback]');
+const bulkApprovalPanel = document.querySelector('[data-bulk-approval-panel]');
+const bulkApprovalForm = document.querySelector('[data-bulk-approval-form]');
+const bulkApprovalSolicitations = document.querySelector('[data-bulk-approval-solicitations]');
+const bulkApprovalItems = document.querySelector('[data-bulk-approval-items]');
+const bulkApprovalObservation = document.querySelector('[data-bulk-approval-observation]');
+const bulkApprovalSubmit = document.querySelector('[data-bulk-approval-submit]');
+const cancelBulkApprovalButton = document.querySelector('[data-cancel-bulk-approval]');
+const bulkApprovalFeedback = document.querySelector('[data-bulk-approval-feedback]');
 const triageCompletionPanel = document.querySelector('[data-triage-completion-panel]');
 const triageCompletionForm = document.querySelector('[data-triage-completion-form]');
 const triageCompletionEntity = document.querySelector('[data-triage-completion-entity]');
@@ -202,6 +210,7 @@ const bulkSolicitationSelections = {
   materials: new Set(),
 };
 const bulkSolicitationDrafts = new Map();
+const bulkApprovalDetails = new Map();
 let nextSolicitationItemNumber = 0;
 let nextTriageItemNumber = 0;
 
@@ -215,7 +224,8 @@ function setNewActionMenu(profile, catalogsReady) {
   const canCreateSolicitation = approved && ['N1', 'N2'].includes(profile.perfil) && catalogsReady && solicitacoesCreation;
   const canCreateBulkSolicitation = approved && ['N1', 'N2'].includes(profile.perfil)
     && catalogsReady && solicitacoesBulkCreation;
-  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation || canCreateBulkSolicitation);
+  const canCreateBulkApproval = approved && profile.perfil === 'APROV' && solicitacoesApproval;
+  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation || canCreateBulkSolicitation || canCreateBulkApproval);
 
   newActionTrigger.hidden = !canUseMenu;
   newActionTrigger.disabled = !canUseMenu;
@@ -231,8 +241,9 @@ function setNewActionMenu(profile, catalogsReady) {
           ? Boolean(canCreateSolicitation)
           : action === 'bulk-solicitation'
             ? Boolean(canCreateBulkSolicitation)
-          : approved && (action === 'bulk-approval' && profile.perfil === 'APROV'
-            || action === 'bulk-delegation' && profile.perfil === 'N2');
+          : action === 'bulk-approval'
+            ? Boolean(canCreateBulkApproval)
+            : approved && action === 'bulk-delegation' && profile.perfil === 'N2';
     choice.hidden = !enabled;
   }
 }
@@ -1431,6 +1442,142 @@ function openBulkSolicitation() {
   bulkSolicitationSubmit.disabled = false;
 }
 
+function resetBulkApproval() {
+  closeModal(bulkApprovalPanel);
+  bulkApprovalForm.reset();
+  bulkApprovalDetails.clear();
+  bulkApprovalSolicitations.replaceChildren();
+  bulkApprovalItems.replaceChildren();
+  bulkApprovalFeedback.textContent = '';
+  bulkApprovalFeedback.dataset.state = 'info';
+  bulkApprovalSubmit.disabled = false;
+}
+
+function renderBulkApprovalItems() {
+  bulkApprovalItems.replaceChildren();
+  if (!bulkApprovalDetails.size) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Selecione ao menos uma solicitação para listar os itens.';
+    bulkApprovalItems.append(empty);
+    return;
+  }
+  for (const detail of bulkApprovalDetails.values()) {
+    const solicitation = detail.solicitacao || {};
+    const group = document.createElement('section');
+    group.className = 'bulk-approval-group';
+    group.dataset.bulkApprovalSolicitation = solicitation.id;
+    const heading = document.createElement('h4');
+    heading.textContent = `Solicitação ${solicitation.id} · ${detail.entityDisplay || 'Cadastro não resolvido'}`;
+    group.append(heading);
+    for (const item of detail.itens || []) {
+      const row = document.createElement('div');
+      row.className = 'bulk-approval-item';
+      row.dataset.bulkApprovalItem = item.id;
+      const fields = document.createElement('div');
+      fields.className = 'bulk-approval-item-fields';
+      const description = document.createElement('span');
+      description.textContent = `${item.materialDisplay || item.material_ref} · solicitado: ${item.quantidade_solicitada}`;
+      fields.append(description);
+      const quantity = document.createElement('input');
+      quantity.type = 'number';
+      quantity.min = '0';
+      quantity.step = '0.001';
+      quantity.required = true;
+      quantity.placeholder = 'Quantidade liberada';
+      quantity.dataset.bulkApprovalQuantity = item.id;
+      fields.append(quantity);
+      const justification = document.createElement('input');
+      justification.type = 'text';
+      justification.placeholder = 'Justificativa se exceder';
+      justification.dataset.bulkApprovalJustification = item.id;
+      fields.append(justification);
+      row.append(fields);
+      group.append(row);
+    }
+    bulkApprovalItems.append(group);
+  }
+}
+
+function renderBulkApprovalCandidates(rows) {
+  bulkApprovalSolicitations.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Nenhuma solicitação NOVA disponível para liberação.';
+    bulkApprovalSolicitations.append(empty);
+    return;
+  }
+  for (const solicitation of rows) {
+    const label = document.createElement('label');
+    label.className = 'bulk-approval-choice';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = solicitation.id;
+    checkbox.dataset.bulkApprovalSelection = solicitation.id;
+    const text = document.createElement('span');
+    text.className = 'bulk-approval-choice-main';
+    const title = document.createElement('strong');
+    title.textContent = `Solicitação ${solicitation.id}`;
+    const meta = document.createElement('small');
+    meta.textContent = solicitation.entityDisplay || 'Cadastro não resolvido';
+    text.append(title, meta);
+    const details = document.createElement('span');
+    details.className = 'bulk-approval-choice-meta';
+    const status = document.createElement('span');
+    status.className = 'bulk-approval-choice-status';
+    status.textContent = solicitation.status || 'NOVA';
+    const localizers = document.createElement('small');
+    localizers.textContent = `Localizadores: ${formatSolicitationLocalizers(solicitation.localizadores)}`;
+    details.append(status, localizers);
+    label.append(checkbox, text, details);
+    bulkApprovalSolicitations.append(label);
+  }
+}
+
+async function loadBulkApprovalDetails() {
+  const ids = [...bulkApprovalSolicitations.querySelectorAll('[data-bulk-approval-selection]:checked')]
+    .map((input) => input.value);
+  for (const key of bulkApprovalDetails.keys()) {
+    if (!ids.includes(String(key))) bulkApprovalDetails.delete(key);
+  }
+  const missing = ids.filter((id) => !bulkApprovalDetails.has(id));
+  if (missing.length) {
+    const details = await Promise.all(missing.map(async (id) => {
+      const result = await solicitacoesReader.getSolicitationDetail(id);
+      if (result?.error) throw result.error;
+      return decorateSolicitationDetail(result.data);
+    }));
+    for (const detail of details) bulkApprovalDetails.set(String(detail.solicitacao.id), detail);
+  }
+  renderBulkApprovalItems();
+}
+
+async function openBulkApproval() {
+  if (!solicitacoesApproval || !solicitacoesReader) return;
+  resetBulkApproval();
+  openModal(bulkApprovalPanel);
+  bulkApprovalFeedback.dataset.state = 'info';
+  bulkApprovalFeedback.textContent = 'Carregando solicitações NOVAS…';
+  try {
+    const rawRows = [];
+    const pageSize = 100;
+    for (let offset = 0; offset < 100000; offset += pageSize) {
+      const result = await solicitacoesReader.searchSolicitations({ status: 'NOVA', limit: pageSize, offset });
+      if (result?.error) throw result.error;
+      const page = Array.isArray(result?.data?.registros) ? result.data.registros : [];
+      rawRows.push(...page);
+      if (page.length < pageSize) break;
+    }
+    const rows = await decorateSolicitationRows(rawRows);
+    renderBulkApprovalCandidates(rows);
+    bulkApprovalFeedback.textContent = `${rows.length} solicitação(ões) disponível(is).`;
+  } catch (error) {
+    bulkApprovalFeedback.dataset.state = 'error';
+    bulkApprovalFeedback.textContent = error.message || 'Não foi possível carregar as solicitações NOVAS.';
+  }
+}
+
 async function openNewTriageForm() {
   if (newTriageTrigger.disabled) return;
   openModal(newTriagePanel);
@@ -1860,6 +2007,7 @@ for (const choice of newActionChoices) {
     if (choice.dataset.newAction === 'bulk-triage') openBulkTriage();
     if (choice.dataset.newAction === 'new-solicitation') void openNewSolicitationForm();
     if (choice.dataset.newAction === 'bulk-solicitation') openBulkSolicitation();
+    if (choice.dataset.newAction === 'bulk-approval') void openBulkApproval();
   });
 }
 
@@ -1893,12 +2041,21 @@ cancelBulkSolicitationButton.addEventListener('click', () => {
   newActionTrigger.focus();
 });
 
+cancelBulkApprovalButton.addEventListener('click', () => {
+  resetBulkApproval();
+  newActionTrigger.focus();
+});
+
 bulkTriagePanel.addEventListener('close', () => {
   if (!bulkTriagePanel.hidden) resetBulkTriage();
 });
 
 bulkSolicitationPanel.addEventListener('close', () => {
   if (!bulkSolicitationPanel.hidden) resetBulkSolicitation();
+});
+
+bulkApprovalPanel.addEventListener('close', () => {
+  if (!bulkApprovalPanel.hidden) resetBulkApproval();
 });
 
 bulkTriageEntitySearch.addEventListener('input', () => {
@@ -1945,6 +2102,19 @@ function updateBulkSolicitationDraft(event) {
 bulkSolicitationMatrix.addEventListener('input', updateBulkSolicitationDraft);
 bulkSolicitationMatrix.addEventListener('change', updateBulkSolicitationDraft);
 
+bulkApprovalSolicitations.addEventListener('change', async (event) => {
+  if (!event.target.matches('[data-bulk-approval-selection]')) return;
+  bulkApprovalFeedback.dataset.state = 'info';
+  bulkApprovalFeedback.textContent = 'Carregando itens selecionados…';
+  try {
+    await loadBulkApprovalDetails();
+    bulkApprovalFeedback.textContent = `${bulkApprovalDetails.size} solicitação(ões) selecionada(s).`;
+  } catch (error) {
+    bulkApprovalFeedback.dataset.state = 'error';
+    bulkApprovalFeedback.textContent = error.message || 'Não foi possível carregar os itens selecionados.';
+  }
+});
+
 async function renderSession(session) {
   if (!session) {
     currentSessionUserId = null;
@@ -1965,6 +2135,7 @@ async function renderSession(session) {
     resetNewTriage();
     resetBulkTriage();
     resetBulkSolicitation();
+    resetBulkApproval();
     resetTriageCompletion();
     setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
@@ -2362,6 +2533,54 @@ triageCompletionForm.addEventListener('submit', async (event) => {
     triageCompletionFeedback.textContent = error.message || 'Não foi possível executar a triagem.';
   } finally {
     triageCompletionSubmit.disabled = false;
+  }
+});
+
+bulkApprovalForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!solicitacoesApproval) return;
+  if (!bulkApprovalDetails.size) {
+    bulkApprovalFeedback.dataset.state = 'error';
+    bulkApprovalFeedback.textContent = 'Selecione ao menos uma solicitação.';
+    return;
+  }
+  bulkApprovalSubmit.disabled = true;
+  bulkApprovalFeedback.dataset.state = 'info';
+  bulkApprovalFeedback.textContent = 'Validando liberações…';
+  try {
+    const requests = [...bulkApprovalDetails.values()].map((detail) => ({
+      solicitationId: detail.solicitacao.id,
+      decisions: (detail.itens || []).map((item) => {
+        const quantity = bulkApprovalItems.querySelector(`[data-bulk-approval-quantity="${item.id}"]`);
+        const justification = bulkApprovalItems.querySelector(`[data-bulk-approval-justification="${item.id}"]`);
+        const rawQuantity = quantity?.value?.trim();
+        const numericQuantity = Number(rawQuantity);
+        if (!rawQuantity || !Number.isFinite(numericQuantity) || numericQuantity < 0) {
+          throw new Error(`Informe uma quantidade liberada válida para o item ${item.materialDisplay || item.material_ref}.`);
+        }
+        const text = justification?.value?.trim() || null;
+        if (numericQuantity > Number(item.quantidade_solicitada) && !text) {
+          throw new Error(`O item ${item.materialDisplay || item.material_ref} exige justificativa por exceder a quantidade solicitada.`);
+        }
+        return {
+          item_id: item.id,
+          quantidade_liberada: numericQuantity,
+          justificativa_liberacao: text,
+        };
+      }),
+    }));
+    const result = await solicitacoesApproval.approveBulk({
+      requests,
+      observation: bulkApprovalObservation.value.trim() || null,
+    });
+    if (result?.error) throw result.error;
+    await loadSolicitations({ page: 0 });
+    resetBulkApproval();
+    newActionTrigger.focus();
+  } catch (error) {
+    bulkApprovalSubmit.disabled = false;
+    bulkApprovalFeedback.dataset.state = 'error';
+    bulkApprovalFeedback.textContent = error.message || 'Não foi possível realizar as liberações em lote.';
   }
 });
 

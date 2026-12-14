@@ -23,6 +23,18 @@ Branch: `main`
 - Cada Entidade gera uma solicitação `NOVA` independente. A RPC local `ps_criar_solicitacoes_lote(jsonb)` delega cada criação à RPC transacional canônica, preservando validações, regra de localizador e auditoria.
 - Migration preparada e ainda não aplicada: `supabase/migrations/20261214120000_ps_criar_solicitacoes_lote.sql`.
 
+## Incremento: liberação em lote para APROV
+
+- O menu `Nova Ação` passou a habilitar `Liberação em lote` somente para APROV aprovado.
+- O pop-up consulta solicitações `NOVA`, permite selecionar várias, carrega os detalhes dos itens e exibe uma interface consolidada para informar quantidade liberada e justificativa por item.
+- A RPC local `ps_aprovar_solicitacoes_lote(jsonb, text)` delega as decisões à RPC de aprovação granular dentro da mesma transação, preservando bloqueio concorrente, validação de excedente, auditoria e transição de status.
+- Migration preparada e ainda não aplicada: `supabase/migrations/20261214140000_ps_aprovar_solicitacoes_lote.sql`.
+
+## Ajuste visual: seleção de solicitações na liberação em lote
+
+- Cada `bulk-approval-choice` passou a usar um cartão em três áreas: checkbox, identificação da solicitação/entidade e metadados de status/localizadores.
+- A opção `NOVA` deixou de concentrar todas as informações em uma linha; o layout possui comportamento responsivo para telas estreitas.
+
 ## Incremento: edição protegida de triagens e solicitações
 
 - Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.

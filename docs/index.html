@@ -55,7 +55,7 @@
             <button class="action-menu-item" type="button" data-new-action="bulk-triage" hidden>Triagens em lote</button>
             <button class="action-menu-item" type="button" data-new-action="new-solicitation" hidden>Nova solicitação</button>
             <button class="action-menu-item" type="button" data-new-action="bulk-solicitation" hidden>Solicitações em lote</button>
-            <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-approval" disabled hidden>Liberação em lote · próximo incremento</button>
+            <button class="action-menu-item" type="button" data-new-action="bulk-approval" hidden>Liberação em lote</button>
             <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-delegation" disabled hidden>Delegações em lote · próximo incremento</button>
           </div>
           <button class="button button-secondary legacy-action-trigger" type="button" data-new-triage-trigger hidden disabled title="Disponível para usuários APROV aprovados">
@@ -348,6 +348,34 @@
             </div>
           </section>
           <p class="form-feedback form-wide" data-bulk-solicitation-feedback role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
+
+      <dialog class="content-card request-form-card modal-dialog" data-bulk-approval-panel hidden aria-labelledby="bulk-approval-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Análise em lote</p>
+            <h2 id="bulk-approval-title">Realizar liberações em lote</h2>
+          </div>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-bulk-approval>Cancelar</button>
+            <button class="button button-primary" type="submit" form="bulk-approval-form" data-bulk-approval-submit>Realizar liberações</button>
+          </div>
+        </div>
+        <form id="bulk-approval-form" class="request-form bulk-action-form" data-bulk-approval-form>
+          <p class="muted form-wide">Selecione solicitações NOVAS e informe a quantidade liberada para cada item.</p>
+          <section class="form-section form-wide" aria-labelledby="bulk-approval-selection-title">
+            <div class="form-section-heading"><div><p class="eyebrow">Solicitações disponíveis</p><h3 id="bulk-approval-selection-title">Solicitações NOVAS</h3></div></div>
+            <div class="bulk-approval-solicitations" data-bulk-approval-solicitations><p class="muted">Carregando solicitações NOVAS…</p></div>
+          </section>
+          <section class="form-section form-wide" aria-labelledby="bulk-approval-items-title">
+            <div class="form-section-heading"><div><p class="eyebrow">Liberação</p><h3 id="bulk-approval-items-title">Itens selecionados</h3></div></div>
+            <div class="bulk-approval-items" data-bulk-approval-items><p class="muted">Selecione ao menos uma solicitação para listar os itens.</p></div>
+          </section>
+          <label class="form-wide"><span class="field-label">Observação da liberação <span class="optional">(opcional)</span></span>
+            <textarea data-bulk-approval-observation rows="2" maxlength="2000"></textarea>
+          </label>
+          <p class="form-feedback form-wide" data-bulk-approval-feedback role="status" aria-live="polite"></p>
         </form>
       </dialog>
 
