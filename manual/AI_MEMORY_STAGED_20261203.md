@@ -16,6 +16,13 @@ Branch: `main`
 - O menu ja reserva as proximas acoes (`Solicitacoes em lote`, `Liberacao em lote` e `Delegacoes em lote`) como incrementos futuros, sem habilitar fluxos ainda nao implementados.
 - Migration preparada e ainda nao aplicada: `supabase/migrations/20261214100000_ps_criar_triagens_lote.sql`. Ela deve ser aplicada somente no projeto de Solicitacoes `yalowuzaeppcthxdvjgv`, apos revisao e commit do responsavel.
 
+## Incremento: solicitações em lote para N1/N2
+
+- O menu `Nova Ação` passou a habilitar `Solicitações em lote` para usuários N1 e N2 aprovados.
+- O novo formulário seleciona múltiplas Entidades e Materiais, mantém origem do localizador e observação comuns, e monta uma matriz entidade × material com quantidade, prioridade, motivo, ambiente, localizador, observação e prova visual por item.
+- Cada Entidade gera uma solicitação `NOVA` independente. A RPC local `ps_criar_solicitacoes_lote(jsonb)` delega cada criação à RPC transacional canônica, preservando validações, regra de localizador e auditoria.
+- Migration preparada e ainda não aplicada: `supabase/migrations/20261214120000_ps_criar_solicitacoes_lote.sql`.
+
 ## Incremento: edição protegida de triagens e solicitações
 
 - Qualquer usuário aprovado, independentemente da Role, pode abrir a edição de solicitações em `TRIAGEM` ou `NOVA`; a interface não oferece edição em `ANALISADA`, `DESPACHADA` ou `FINALIZADA`.

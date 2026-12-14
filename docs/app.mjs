@@ -12,6 +12,7 @@ import {
 import { createSolicitacoesReader } from './solicitacoes-reader.mjs';
 import { createSolicitacoesClient, isSolicitacoesConfigured } from './supabase-client.mjs';
 import { createSolicitacoesCreation } from './solicitacoes-creation.mjs';
+import { createSolicitacoesBulkCreation } from './solicitacoes-bulk-creation.mjs';
 import { createSolicitacoesEdition } from './solicitacoes-edit.mjs';
 import { createSolicitacoesWriter } from './solicitacoes-writer.mjs';
 import { createSolicitacoesApproval } from './solicitacoes-approval.mjs';
@@ -126,6 +127,18 @@ const bulkTriageMaterialSearch = document.querySelector('[data-bulk-triage-mater
 const bulkTriageSubmit = document.querySelector('[data-bulk-triage-submit]');
 const cancelBulkTriageButton = document.querySelector('[data-cancel-bulk-triage]');
 const bulkTriageFeedback = document.querySelector('[data-bulk-triage-feedback]');
+const bulkSolicitationPanel = document.querySelector('[data-bulk-solicitation-panel]');
+const bulkSolicitationForm = document.querySelector('[data-bulk-solicitation-form]');
+const bulkSolicitationEntities = document.querySelector('[data-bulk-solicitation-entities]');
+const bulkSolicitationMaterials = document.querySelector('[data-bulk-solicitation-materials]');
+const bulkSolicitationEntitySearch = document.querySelector('[data-bulk-solicitation-entity-search]');
+const bulkSolicitationMaterialSearch = document.querySelector('[data-bulk-solicitation-material-search]');
+const bulkSolicitationOrigin = document.querySelector('[data-bulk-solicitation-origin]');
+const bulkSolicitationObservation = document.querySelector('[data-bulk-solicitation-observation]');
+const bulkSolicitationMatrix = document.querySelector('[data-bulk-solicitation-matrix]');
+const bulkSolicitationSubmit = document.querySelector('[data-bulk-solicitation-submit]');
+const cancelBulkSolicitationButton = document.querySelector('[data-cancel-bulk-solicitation]');
+const bulkSolicitationFeedback = document.querySelector('[data-bulk-solicitation-feedback]');
 const triageCompletionPanel = document.querySelector('[data-triage-completion-panel]');
 const triageCompletionForm = document.querySelector('[data-triage-completion-form]');
 const triageCompletionEntity = document.querySelector('[data-triage-completion-entity]');
@@ -147,6 +160,7 @@ let solicitacoesClient = null;
 let solicitacoesReader = null;
 let catalogGateway = null;
 let solicitacoesCreation = null;
+let solicitacoesBulkCreation = null;
 let solicitacoesEdition = null;
 let solicitacoesWriter = null;
 let perfisAdmin = null;
@@ -183,6 +197,11 @@ const bulkTriageSelections = {
   entities: new Set(),
   materials: new Set(),
 };
+const bulkSolicitationSelections = {
+  entities: new Set(),
+  materials: new Set(),
+};
+const bulkSolicitationDrafts = new Map();
 let nextSolicitationItemNumber = 0;
 let nextTriageItemNumber = 0;
 
@@ -194,7 +213,9 @@ function setNewActionMenu(profile, catalogsReady) {
   const approved = profile?.situacao === 'aprovado';
   const canCreateTriage = approved && profile.perfil === 'APROV' && catalogsReady && solicitacoesTriage;
   const canCreateSolicitation = approved && ['N1', 'N2'].includes(profile.perfil) && catalogsReady && solicitacoesCreation;
-  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation);
+  const canCreateBulkSolicitation = approved && ['N1', 'N2'].includes(profile.perfil)
+    && catalogsReady && solicitacoesBulkCreation;
+  const canUseMenu = Boolean(canCreateTriage || canCreateSolicitation || canCreateBulkSolicitation);
 
   newActionTrigger.hidden = !canUseMenu;
   newActionTrigger.disabled = !canUseMenu;
@@ -208,8 +229,9 @@ function setNewActionMenu(profile, catalogsReady) {
         ? Boolean(canCreateTriage)
         : action === 'new-solicitation'
           ? Boolean(canCreateSolicitation)
+          : action === 'bulk-solicitation'
+            ? Boolean(canCreateBulkSolicitation)
           : approved && (action === 'bulk-approval' && profile.perfil === 'APROV'
-            || action === 'bulk-solicitation' && ['N1', 'N2'].includes(profile.perfil)
             || action === 'bulk-delegation' && profile.perfil === 'N2');
     choice.hidden = !enabled;
   }
@@ -1388,6 +1410,27 @@ function openBulkTriage() {
   bulkTriageSubmit.disabled = false;
 }
 
+function resetBulkSolicitation() {
+  closeModal(bulkSolicitationPanel);
+  bulkSolicitationForm.reset();
+  bulkSolicitationSelections.entities.clear();
+  bulkSolicitationSelections.materials.clear();
+  bulkSolicitationDrafts.clear();
+  bulkSolicitationMatrix.replaceChildren();
+  bulkSolicitationFeedback.textContent = '';
+  bulkSolicitationFeedback.dataset.state = 'info';
+  bulkSolicitationSubmit.disabled = false;
+}
+
+function openBulkSolicitation() {
+  if (!solicitacoesBulkCreation) return;
+  renderBulkSolicitationCatalogOptions();
+  openModal(bulkSolicitationPanel);
+  bulkSolicitationFeedback.textContent = '';
+  bulkSolicitationFeedback.dataset.state = 'info';
+  bulkSolicitationSubmit.disabled = false;
+}
+
 async function openNewTriageForm() {
   if (newTriageTrigger.disabled) return;
   openModal(newTriagePanel);
@@ -1424,6 +1467,7 @@ function renderCatalogOptions(kind, rows, { updateBulk = false } = {}) {
     target.append(element);
   }
   renderBulkTriageCatalogOptions();
+  renderBulkSolicitationCatalogOptions();
 }
 
 function renderBulkTriageCatalogOptions() {
@@ -1455,6 +1499,169 @@ function renderBulkTriageCatalogSelect(kind, select, search) {
   }
 }
 
+function rememberBulkSolicitationSelections(kind, select) {
+  const selected = bulkSolicitationSelections[kind];
+  for (const option of select.options) selected.delete(option.value);
+  for (const option of select.selectedOptions) selected.add(option.value);
+}
+
+function renderBulkSolicitationCatalogOptions() {
+  renderBulkSolicitationCatalogSelect(
+    'entities',
+    bulkSolicitationEntities,
+    bulkSolicitationEntitySearch?.value || '',
+  );
+  renderBulkSolicitationCatalogSelect(
+    'materials',
+    bulkSolicitationMaterials,
+    bulkSolicitationMaterialSearch?.value || '',
+  );
+  renderBulkSolicitationMatrix();
+}
+
+function renderBulkSolicitationCatalogSelect(kind, select, search) {
+  if (!select) return;
+  rememberBulkSolicitationSelections(kind, select);
+  const normalizedSearch = String(search || '').trim().toLocaleLowerCase();
+  const selected = bulkSolicitationSelections[kind];
+  select.replaceChildren();
+  for (const row of bulkCatalogRows[kind]) {
+    const option = getCatalogOption(kind, row);
+    const searchable = `${option.key} ${option.value}`.toLocaleLowerCase();
+    if (normalizedSearch && !searchable.includes(normalizedSearch) && !selected.has(option.value)) continue;
+    const element = document.createElement('option');
+    element.value = option.value;
+    element.textContent = option.key;
+    element.selected = selected.has(option.value);
+    select.append(element);
+  }
+}
+
+function bulkSolicitationDraftKey(entityRef, materialRef) {
+  return `${entityRef}::${materialRef}`;
+}
+
+function getBulkSolicitationDraft(entityRef, materialRef) {
+  const key = bulkSolicitationDraftKey(entityRef, materialRef);
+  if (!bulkSolicitationDrafts.has(key)) {
+    bulkSolicitationDrafts.set(key, {
+      entityRef,
+      materialRef,
+      itemId: globalThis.crypto?.randomUUID?.() || '',
+      quantidade_solicitada: '',
+      prioridade: '',
+      motivo_solicitacao: '',
+      ambiente: '',
+      localizador_valor: '',
+      observacao_material: '',
+      files: [],
+    });
+  }
+  return bulkSolicitationDrafts.get(key);
+}
+
+function createBulkField(labelText, control) {
+  const label = document.createElement('label');
+  label.append(document.createTextNode(labelText));
+  label.append(control);
+  return label;
+}
+
+function createBulkSelect(name, values, placeholder) {
+  const select = document.createElement('select');
+  select.dataset.bulkField = name;
+  populateItemSelect(select, values, placeholder);
+  return select;
+}
+
+function renderBulkSolicitationMatrix() {
+  if (!bulkSolicitationMatrix) return;
+  const entityRefs = [...bulkSolicitationSelections.entities];
+  const materialRefs = [...bulkSolicitationSelections.materials];
+  bulkSolicitationMatrix.replaceChildren();
+  if (!entityRefs.length || !materialRefs.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'Selecione ao menos uma entidade e um material para montar os itens.';
+    bulkSolicitationMatrix.append(empty);
+    return;
+  }
+
+  const entityLabels = new Map(bulkCatalogRows.entities.map((row) => {
+    const option = getCatalogOption('entities', row);
+    return [option.value, option.key];
+  }));
+  const materialLabels = new Map(bulkCatalogRows.materials.map((row) => {
+    const option = getCatalogOption('materials', row);
+    return [option.value, option.key];
+  }));
+
+  for (const entityRef of entityRefs) {
+    const group = document.createElement('fieldset');
+    group.className = 'bulk-solicitation-entity';
+    const legend = document.createElement('legend');
+    legend.textContent = entityLabels.get(entityRef) || entityRef;
+    group.append(legend);
+    const items = document.createElement('div');
+    items.className = 'bulk-solicitation-items';
+
+    for (const materialRef of materialRefs) {
+      const draft = getBulkSolicitationDraft(entityRef, materialRef);
+      const item = document.createElement('article');
+      item.className = 'bulk-solicitation-item';
+      item.dataset.bulkEntityRef = entityRef;
+      item.dataset.bulkMaterialRef = materialRef;
+      const heading = document.createElement('strong');
+      heading.textContent = materialLabels.get(materialRef) || materialRef;
+      item.append(heading);
+      const fields = document.createElement('div');
+      fields.className = 'bulk-solicitation-item-fields';
+
+      const quantity = document.createElement('input');
+      quantity.type = 'number';
+      quantity.min = '0.001';
+      quantity.step = '0.001';
+      quantity.required = true;
+      quantity.value = draft.quantidade_solicitada;
+      quantity.dataset.bulkField = 'quantidade_solicitada';
+      fields.append(createBulkField('Quantidade solicitada', quantity));
+
+      fields.append(createBulkField('Prioridade', createBulkSelect('prioridade', PRIORIDADES_SOLICITACAO, 'Sem prioridade')));
+      fields.append(createBulkField('Motivo da solicitação', createBulkSelect('motivo_solicitacao', MOTIVOS_SOLICITACAO, 'Selecione')));
+      fields.append(createBulkField('Ambiente', createBulkSelect('ambiente', AMBIENTES_SOLICITACAO, 'Selecione')));
+
+      const localizador = document.createElement('input');
+      localizador.placeholder = 'Valor do localizador';
+      localizador.value = draft.localizador_valor;
+      localizador.dataset.bulkField = 'localizador_valor';
+      fields.append(createBulkField('Valor do localizador', localizador));
+
+      const proof = document.createElement('input');
+      proof.type = 'file';
+      proof.accept = 'image/*';
+      proof.multiple = true;
+      proof.dataset.bulkField = 'provas_visuais';
+      if (draft.files.length) proof.title = `${draft.files.length} arquivo(s) selecionado(s)`;
+      fields.append(createBulkField('Prova visual', proof));
+
+      const observation = document.createElement('textarea');
+      observation.rows = 2;
+      observation.value = draft.observacao_material;
+      observation.dataset.bulkField = 'observacao_material';
+      fields.append(createBulkField('Observação do material', observation));
+
+      for (const [field, value] of Object.entries(draft)) {
+        const control = fields.querySelector(`[data-bulk-field="${field}"]`);
+        if (control && field !== 'provas_visuais') control.value = value;
+      }
+      item.append(fields);
+      items.append(item);
+    }
+    group.append(items);
+    bulkSolicitationMatrix.append(group);
+  }
+}
+
 async function loadCatalogOptions(kind, search = '') {
   if (!catalogGateway) return;
   const rows = kind === 'entities'
@@ -1467,12 +1674,21 @@ async function loadAllCatalogOptions(kind) {
   if (!catalogGateway) return;
   const pageSize = 100;
   const rows = [];
-  for (let offset = 0; ; offset += pageSize) {
+  const loadedKeys = new Set();
+  for (let offset = 0; offset < 100000; offset += pageSize) {
     const page = kind === 'entities'
       ? await catalogGateway.listEntities({ limit: pageSize, offset })
       : await catalogGateway.listMaterials({ limit: pageSize, offset });
-    rows.push(...(Array.isArray(page) ? page : []));
+    const uniquePage = (Array.isArray(page) ? page : []).filter((row) => {
+      const key = getCatalogOption(kind, row).value;
+      if (loadedKeys.has(key)) return false;
+      loadedKeys.add(key);
+      return true;
+    });
+    rows.push(...uniquePage);
     if (!Array.isArray(page) || page.length < pageSize) break;
+    // Evita loop infinito se o gateway implantado ainda não suportar offset.
+    if (uniquePage.length === 0) break;
   }
   renderCatalogOptions(kind, rows, { updateBulk: true });
 }
@@ -1643,6 +1859,7 @@ for (const choice of newActionChoices) {
     if (choice.dataset.newAction === 'new-triage') void openNewTriageForm();
     if (choice.dataset.newAction === 'bulk-triage') openBulkTriage();
     if (choice.dataset.newAction === 'new-solicitation') void openNewSolicitationForm();
+    if (choice.dataset.newAction === 'bulk-solicitation') openBulkSolicitation();
   });
 }
 
@@ -1671,8 +1888,17 @@ cancelBulkTriageButton.addEventListener('click', () => {
   newActionTrigger.focus();
 });
 
+cancelBulkSolicitationButton.addEventListener('click', () => {
+  resetBulkSolicitation();
+  newActionTrigger.focus();
+});
+
 bulkTriagePanel.addEventListener('close', () => {
   if (!bulkTriagePanel.hidden) resetBulkTriage();
+});
+
+bulkSolicitationPanel.addEventListener('close', () => {
+  if (!bulkSolicitationPanel.hidden) resetBulkSolicitation();
 });
 
 bulkTriageEntitySearch.addEventListener('input', () => {
@@ -1690,6 +1916,34 @@ bulkTriageEntities.addEventListener('change', () => {
 bulkTriageMaterials.addEventListener('change', () => {
   rememberBulkTriageSelections('materials', bulkTriageMaterials);
 });
+
+bulkSolicitationEntitySearch.addEventListener('input', () => {
+  renderBulkSolicitationCatalogOptions();
+});
+
+bulkSolicitationMaterialSearch.addEventListener('input', () => {
+  renderBulkSolicitationCatalogOptions();
+});
+
+bulkSolicitationEntities.addEventListener('change', () => {
+  renderBulkSolicitationCatalogOptions();
+});
+
+bulkSolicitationMaterials.addEventListener('change', () => {
+  renderBulkSolicitationCatalogOptions();
+});
+
+function updateBulkSolicitationDraft(event) {
+  const item = event.target.closest('[data-bulk-entity-ref][data-bulk-material-ref]');
+  const field = event.target.closest('[data-bulk-field]');
+  if (!item || !field) return;
+  const draft = getBulkSolicitationDraft(item.dataset.bulkEntityRef, item.dataset.bulkMaterialRef);
+  if (field.dataset.bulkField === 'provas_visuais') draft.files = [...(field.files || [])];
+  else draft[field.dataset.bulkField] = field.value;
+}
+
+bulkSolicitationMatrix.addEventListener('input', updateBulkSolicitationDraft);
+bulkSolicitationMatrix.addEventListener('change', updateBulkSolicitationDraft);
 
 async function renderSession(session) {
   if (!session) {
@@ -1710,6 +1964,7 @@ async function renderSession(session) {
     resetNewSolicitation();
     resetNewTriage();
     resetBulkTriage();
+    resetBulkSolicitation();
     resetTriageCompletion();
     setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
@@ -1751,6 +2006,10 @@ async function bootAuth() {
       }));
       solicitacoesWriter = createSolicitacoesWriter(solicitacoesClient);
       solicitacoesCreation = createSolicitacoesCreation({
+        gateway: catalogGateway,
+        writer: solicitacoesWriter,
+      });
+      solicitacoesBulkCreation = createSolicitacoesBulkCreation({
         gateway: catalogGateway,
         writer: solicitacoesWriter,
       });
@@ -2103,6 +2362,106 @@ triageCompletionForm.addEventListener('submit', async (event) => {
     triageCompletionFeedback.textContent = error.message || 'Não foi possível executar a triagem.';
   } finally {
     triageCompletionSubmit.disabled = false;
+  }
+});
+
+bulkSolicitationForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!solicitacoesBulkCreation) return;
+  const entityRefs = [...bulkSolicitationSelections.entities];
+  const materialRefs = [...bulkSolicitationSelections.materials];
+  if (!entityRefs.length || !materialRefs.length) {
+    bulkSolicitationFeedback.dataset.state = 'error';
+    bulkSolicitationFeedback.textContent = 'Selecione ao menos uma Entidade e um Material.';
+    return;
+  }
+
+  const entidades = entityRefs.map((entityRef) => ({
+    entidadeRef: entityRef,
+    itens: materialRefs.map((materialRef) => {
+      const draft = getBulkSolicitationDraft(entityRef, materialRef);
+      return {
+        itemId: draft.itemId,
+        materialRef,
+        quantidadeSolicitada: draft.quantidade_solicitada,
+        prioridade: draft.prioridade,
+        motivoSolicitacao: draft.motivo_solicitacao,
+        ambiente: draft.ambiente,
+        localizadorValor: draft.localizador_valor,
+        observacaoMaterial: draft.observacao_material,
+        provasVisuais: [],
+      };
+    }),
+  }));
+  const filesByEntity = new Map(entityRefs.map((entityRef) => [
+    entityRef,
+    materialRefs.map((materialRef) => {
+      const draft = getBulkSolicitationDraft(entityRef, materialRef);
+      return { itemId: draft.itemId, materialRef, files: draft.files };
+    }).filter(({ files }) => files.length),
+  ]));
+  if ([...filesByEntity.values()].some((items) => items.length) && !solicitacoesStorage) {
+    bulkSolicitationFeedback.dataset.state = 'error';
+    bulkSolicitationFeedback.textContent = 'O Storage de provas visuais ainda não está configurado.';
+    return;
+  }
+
+  bulkSolicitationSubmit.disabled = true;
+  bulkSolicitationFeedback.dataset.state = 'info';
+  bulkSolicitationFeedback.textContent = 'Validando e abrindo solicitações…';
+  const uploadedPaths = [];
+  try {
+    const result = await solicitacoesBulkCreation.create({
+      localizadorOrigem: bulkSolicitationOrigin.value,
+      observacaoN1: bulkSolicitationObservation.value,
+      entidades,
+    });
+    if (result?.error) throw result.error;
+    const created = result?.data?.solicitacoes || [];
+    for (const [index, entityRef] of entityRefs.entries()) {
+      const createdSolicitation = created[index];
+      const solicitationId = createdSolicitation?.solicitacao?.id;
+      const files = filesByEntity.get(entityRef) || [];
+      if (!solicitationId || !files.length) continue;
+      const uploadItems = files.map((fileItem) => {
+        const persistedItem = createdSolicitation.itens?.find(
+          (item) => item.material_ref === fileItem.materialRef,
+        );
+        return { itemId: persistedItem?.id || fileItem.itemId, files: fileItem.files };
+      });
+      if (uploadItems.some(({ itemId }) => !itemId)) {
+        throw new Error('Não foi possível resolver os itens criados para anexar as provas visuais.');
+      }
+      const uploaded = await solicitacoesStorage.uploadProofs({
+        userId: currentSessionUserId,
+        solicitationId,
+        items: uploadItems,
+      });
+      uploadedPaths.push(...uploaded.paths);
+      const attachResult = await solicitacoesWriter.attachProofs({
+        solicitationId,
+        items: Object.entries(uploaded.proofsByItem).map(([itemId, proofs]) => ({
+          item_id: itemId,
+          provas_visuais: proofs,
+        })),
+      });
+      if (attachResult?.error) throw attachResult.error;
+    }
+    bulkSolicitationFeedback.textContent = `${entityRefs.length} solicitação(ões) aberta(s) com sucesso.`;
+    await loadSolicitations({ page: 0 });
+    resetBulkSolicitation();
+    newActionTrigger.focus();
+  } catch (error) {
+    if (uploadedPaths.length && solicitacoesStorage) {
+      try {
+        await solicitacoesStorage.remove(uploadedPaths);
+      } catch {
+        // Preserve the original error; cleanup can be retried manually.
+      }
+    }
+    bulkSolicitationSubmit.disabled = false;
+    bulkSolicitationFeedback.dataset.state = 'error';
+    bulkSolicitationFeedback.textContent = error.message || 'Não foi possível abrir as solicitações em lote.';
   }
 });
 

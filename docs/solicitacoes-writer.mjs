@@ -11,6 +11,13 @@ export function createSolicitacoesWriter(client) {
       return client.rpc('ps_criar_solicitacao', { p_payload: payload });
     },
 
+    createBulk(payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new TypeError('O payload das solicitações em lote deve ser um objeto.');
+      }
+      return client.rpc('ps_criar_solicitacoes_lote', { p_payload: payload });
+    },
+
     update({ solicitationId, payload, expectedStatus } = {}) {
       if (!solicitationId) throw new TypeError('solicitationId é obrigatório.');
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {

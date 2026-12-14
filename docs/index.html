@@ -54,7 +54,7 @@
             <button class="action-menu-item" type="button" data-new-action="new-triage" hidden>Nova triagem</button>
             <button class="action-menu-item" type="button" data-new-action="bulk-triage" hidden>Triagens em lote</button>
             <button class="action-menu-item" type="button" data-new-action="new-solicitation" hidden>Nova solicitação</button>
-            <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-solicitation" disabled hidden>Solicitações em lote · próximo incremento</button>
+            <button class="action-menu-item" type="button" data-new-action="bulk-solicitation" hidden>Solicitações em lote</button>
             <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-approval" disabled hidden>Liberação em lote · próximo incremento</button>
             <button class="action-menu-item is-disabled" type="button" data-new-action="bulk-delegation" disabled hidden>Delegações em lote · próximo incremento</button>
           </div>
@@ -299,6 +299,55 @@
             </div>
           </div>
           <p class="form-feedback form-wide" data-bulk-triage-feedback role="status" aria-live="polite"></p>
+        </form>
+      </dialog>
+
+      <dialog class="content-card request-form-card modal-dialog" data-bulk-solicitation-panel hidden aria-labelledby="bulk-solicitation-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Emissão em lote</p>
+            <h2 id="bulk-solicitation-title">Novas solicitações em lote</h2>
+          </div>
+          <div class="form-actions dialog-header-actions">
+            <button class="button button-secondary" type="button" data-cancel-bulk-solicitation>Cancelar</button>
+            <button class="button button-primary" type="submit" form="bulk-solicitation-form" data-bulk-solicitation-submit>Abrir solicitações</button>
+          </div>
+        </div>
+        <form id="bulk-solicitation-form" class="request-form bulk-action-form" data-bulk-solicitation-form>
+          <p class="muted form-wide">Cada entidade selecionada gerará uma solicitação independente. Os campos dos itens podem variar por entidade e material.</p>
+          <div class="bulk-selection-grid form-wide">
+            <div class="bulk-selection-column">
+              <label>Buscar entidades
+                <input type="search" data-bulk-solicitation-entity-search placeholder="Nome ou INEP" autocomplete="off" />
+              </label>
+              <label>Entidades
+                <select data-bulk-solicitation-entities multiple size="7" required></select>
+              </label>
+            </div>
+            <div class="bulk-selection-column">
+              <label>Buscar materiais
+                <input type="search" data-bulk-solicitation-material-search placeholder="Código ou descrição" autocomplete="off" />
+              </label>
+              <label>Materiais
+                <select data-bulk-solicitation-materials multiple size="7" required></select>
+              </label>
+            </div>
+          </div>
+          <div class="request-header-fields form-wide">
+            <label><span class="field-label">Origem do localizador <span class="optional">(opcional)</span></span>
+              <select data-bulk-solicitation-origin><option value="">Sem localizador</option><option>REDMINE</option><option>SEI</option><option>GMAP</option><option>OUTRA</option></select>
+            </label>
+            <label class="request-header-observation"><span class="field-label">Observação comum <span class="optional">(opcional)</span></span>
+              <textarea data-bulk-solicitation-observation rows="2" maxlength="2000" placeholder="Informações gerais compartilhadas"></textarea>
+            </label>
+          </div>
+          <section class="form-section form-wide" aria-labelledby="bulk-solicitation-items-title">
+            <div class="form-section-heading"><div><p class="eyebrow">Itens</p><h3 id="bulk-solicitation-items-title">Detalhes por entidade e material</h3></div></div>
+            <div class="bulk-solicitation-matrix" data-bulk-solicitation-matrix>
+              <p class="muted">Selecione ao menos uma entidade e um material para montar os itens.</p>
+            </div>
+          </section>
+          <p class="form-feedback form-wide" data-bulk-solicitation-feedback role="status" aria-live="polite"></p>
         </form>
       </dialog>
 

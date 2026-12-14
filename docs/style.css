@@ -191,6 +191,17 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .bulk-selection-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bulk-selection-column { display: grid; gap: 12px; min-width: 0; }
 .bulk-selection-grid select { min-height: 190px; }
+.bulk-solicitation-matrix { display: grid; gap: 16px; }
+.bulk-solicitation-entity { border: 1px solid var(--line); border-radius: 10px; min-width: 0; padding: 14px; }
+.bulk-solicitation-entity legend { color: var(--brand); font-weight: 800; padding: 0 6px; }
+.bulk-solicitation-items { display: grid; gap: 12px; }
+.bulk-solicitation-item { border-top: 1px solid var(--line); padding-top: 12px; }
+.bulk-solicitation-item:first-child { border-top: 0; padding-top: 0; }
+.bulk-solicitation-item > strong { color: var(--ink); display: block; font-size: 0.82rem; margin-bottom: 10px; }
+.bulk-solicitation-item-fields { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bulk-solicitation-item-fields label:nth-child(5), .bulk-solicitation-item-fields label:nth-child(6) { grid-column: span 2; }
+.bulk-solicitation-item-fields label:last-child { grid-column: 1 / -1; }
+.bulk-solicitation-item-fields textarea { min-height: 42px; resize: vertical; }
 .field-label { display: block; }
 .field-label .optional { display: inline; margin-left: 4px; }
 .request-form input, .request-form select, .request-form textarea { border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; min-width: 0; padding: 10px 11px; }
@@ -263,7 +274,7 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .auth-card { grid-template-columns: 1fr; }
   .auth-form { grid-template-columns: 1fr 1fr; }
   .auth-form button { grid-column: 1 / -1; grid-row: auto; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields { grid-template-columns: repeat(2, 1fr); }
   .timeline-detail-entry dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .proof-zoom-meta { grid-template-columns: 1fr; }
   .proof-zoom-observation { grid-column: auto; }
@@ -280,11 +291,12 @@ h3 { font-size: 1rem; margin-top: 14px; }
   .brand-name { display: none; }
   .page-shell { padding-top: 36px; }
   .auth-form { grid-template-columns: 1fr; }
-  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid { grid-template-columns: 1fr; }
+  .kpi-grid, .next-grid, .catalog-grid, .request-form, .detail-grid, .item-fields, .request-header-fields, .solicitation-filters, .bulk-selection-grid, .bulk-solicitation-item-fields { grid-template-columns: 1fr; }
   .timeline-detail-entry dl { grid-template-columns: 1fr; }
   .new-solicitation-item .item-material-field,
   .new-solicitation-item .item-proof-field,
   .new-solicitation-item .item-observation-field { grid-column: auto; grid-row: auto; }
+  .bulk-solicitation-item-fields label:nth-child(5), .bulk-solicitation-item-fields label:nth-child(6), .bulk-solicitation-item-fields label:last-child { grid-column: auto; }
   .solicitation-filters .form-actions { grid-column: auto; }
   .notice { padding: 18px; }
 }

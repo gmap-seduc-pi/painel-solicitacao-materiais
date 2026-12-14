@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AMBIENTES_SOLICITACAO, MOTIVOS_SOLICITACAO } from '../docs/solicitacao-form.mjs';
 import { createSolicitacoesCreation } from '../docs/solicitacoes-creation.mjs';
+import { createSolicitacoesBulkCreation } from '../docs/solicitacoes-bulk-creation.mjs';
 
 const input = {
   entidadeRef: 'ENT-001',
@@ -55,4 +56,33 @@ test('criação não persiste quando um material canônico não é encontrado', 
 
   await assert.rejects(service.create(input), /Materiais não foram encontrados/);
   assert.deepEqual(calls, [['entity', 'ENT-001'], ['material', 'MAT-001']]);
+});
+
+test('bulk creation resolves catalogs and forwards one request per entity', async () => {
+  const calls = [];
+  const service = createSolicitacoesBulkCreation({
+    gateway: {
+      getEntity(id) { calls.push(['entity', id]); return Promise.resolve({ id }); },
+      getMaterial(code) { calls.push(['material', code]); return Promise.resolve({ codigo: code }); },
+    },
+    writer: {
+      createBulk(payload) { calls.push(['bulk', payload]); return Promise.resolve({ data: payload, error: null }); },
+    },
+  });
+
+  await service.create({
+    localizadorOrigem: 'SEI',
+    observacaoN1: 'Observação comum',
+    entidades: [
+      { entidadeRef: 'ENT-001', itens: [input.itens[0]] },
+      { entidadeRef: 'ENT-002', itens: [input.itens[0]] },
+    ],
+  });
+
+  assert.deepEqual(calls.map(([kind, value]) => [kind, typeof value === 'string' ? value : value.entidades?.length]), [
+    ['entity', 'ENT-001'],
+    ['entity', 'ENT-002'],
+    ['material', 'MAT-001'],
+    ['bulk', 2],
+  ]);
 });
