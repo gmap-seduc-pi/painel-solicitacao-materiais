@@ -583,3 +583,25 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - `Aplicar filtros` e `Limpar` foram movidos para o cabeçalho da seção, antes de `Exportar BI em PDF`.
 - O formulário de filtros permanece funcional por associação explícita ao botão de submissão.
 - Foi adicionado espaçamento inferior entre o cartão de BI e a seção `Visão geral`.
+
+## Ajuste de navegação: BI em pop-up (2026-12-15)
+
+- A seção de BI passou a ser um `dialog` de relatórios, aberto pelo botão `Relatórios`.
+- O botão aparece somente para perfis APROV e MASTER aprovados e fica à esquerda de `Nova Ação`.
+- Filtros, gráficos, exportação e fechamento permanecem dentro do pop-up.
+
+## Ajuste visual: compactação do BI (2026-12-15)
+
+- O pop-up de relatórios teve seus espaçamentos, alturas dos filtros, cartões KPI e painéis reduzidos para aproveitar melhor a área vertical.
+- O conteúdo, os filtros e as permissões permaneceram inalterados.
+
+## Incremento: gráficos na exportação do BI (2026-12-15)
+
+- O relatório de BI passou a gerar gráficos próprios para impressão: donut de distribuição por status e barras para materiais solicitados, materiais liberados e entidades solicitantes.
+- KPIs, idade média por status e tempos médios do fluxo continuam disponíveis como informações tabulares de apoio.
+- Os gráficos são HTML/CSS no relatório, preservando nitidez e evitando captura rasterizada da tela.
+
+## Ajuste: filtros identificados no PDF do BI (2026-12-15)
+
+- O subtítulo do relatório passou a ser `Filtro de Período`.
+- Status, GRE, Tipologia e Município selecionados são exibidos como tags logo abaixo do período.

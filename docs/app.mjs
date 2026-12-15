@@ -101,6 +101,8 @@ const solicitationDetailObservation = document.querySelector('[data-detail-obser
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const exportSolicitationPdfButton = document.querySelector('[data-export-solicitation-pdf]');
 const biSection = document.querySelector('[data-bi-section]');
+const reportsTrigger = document.querySelector('[data-reports-trigger]');
+const closeBiButton = document.querySelector('[data-close-bi]');
 const biFiltersForm = document.querySelector('[data-bi-filters]');
 const biDateStart = document.querySelector('[data-bi-date-start]');
 const biDateEnd = document.querySelector('[data-bi-date-end]');
@@ -253,7 +255,15 @@ function setMasterOnlySectionsVisible(visible) {
 
 function setBiVisible(visible) {
   biVisible = Boolean(visible);
-  biSection.hidden = !biVisible;
+  if (!biVisible) {
+    reportsTrigger.hidden = true;
+    reportsTrigger.disabled = true;
+    reportsTrigger.setAttribute('aria-expanded', 'false');
+    closeModal(biSection);
+    return;
+  }
+  reportsTrigger.hidden = false;
+  reportsTrigger.disabled = false;
 }
 
 function renderBiEntityFilters() {
@@ -460,7 +470,7 @@ async function loadBiSummary() {
   }
 }
 
-function biReportBody(summary) {
+function biReportTableBody(summary) {
   const kpis = summary?.kpis || {};
   const status = summary?.status || [];
   const rows = (summary?.materiais_solicitados || []).map((row) => `<tr><td>${escapeReportText(row.material_ref)}</td><td>${escapeReportText(formatBiNumber(row.quantidade, 2))}</td></tr>`).join('');
@@ -469,10 +479,66 @@ function biReportBody(summary) {
   return `<section class="kpis"><div class="kpi">Solicitações<strong>${escapeReportText(kpis.solicitacoes)}</strong></div><div class="kpi">Itens<strong>${escapeReportText(kpis.itens)}</strong></div><div class="kpi">Qtd. solicitada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_solicitada, 2))}</strong></div><div class="kpi">Qtd. liberada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_liberada, 2))}</strong></div></section><h2>Status</h2><table><thead><tr><th>Status</th><th>Total</th></tr></thead><tbody>${statusRows}</tbody></table><h2>Materiais solicitados</h2><table><thead><tr><th>Material</th><th>Quantidade</th></tr></thead><tbody>${rows}</tbody></table><h2>Materiais liberados</h2><table><thead><tr><th>Material</th><th>Quantidade</th></tr></thead><tbody>${released}</tbody></table>`;
 }
 
+function biReportBars(rows, labelResolver, valueFormatter) {
+  if (!rows.length) return '<p class="muted">Sem dados para os filtros selecionados.</p>';
+  const max = Math.max(...rows.map((row) => Number(row.quantidade ?? row.total ?? 0)), 1);
+  return `<div class="report-bars">${rows.map((row) => {
+    const value = Number(row.quantidade ?? row.total ?? 0);
+    const width = value > 0 ? Math.max((value / max) * 100, 2) : 0;
+    const label = labelResolver(row);
+    return `<div class="report-bar-row"><span class="report-bar-label" title="${escapeReportText(label)}">${escapeReportText(label)}</span><span class="report-bar-track"><span class="report-bar-fill" style="width:${width.toFixed(2)}%"></span></span><strong class="report-bar-value">${escapeReportText(valueFormatter(value))}</strong></div>`;
+  }).join('')}</div>`;
+}
+
+function biReportStatusChart(rows) {
+  if (!rows.length) return '<p class="muted">Sem dados para os filtros selecionados.</p>';
+  const colors = ['#8c1d40', '#bd5b74', '#d89b3c', '#5e7894', '#4d8b78'];
+  const total = rows.reduce((sum, row) => sum + Number(row.total || 0), 0);
+  if (!total) return '<p class="muted">Sem dados para os filtros selecionados.</p>';
+  let cursor = 0;
+  const stops = [];
+  const legend = rows.map((row, index) => {
+    const share = (Number(row.total || 0) / total) * 100;
+    const color = colors[index % colors.length];
+    stops.push(`${color} ${cursor.toFixed(2)}% ${(cursor + share).toFixed(2)}%`);
+    cursor += share;
+    return `<div class="report-legend-row"><span class="report-legend-label"><i class="report-legend-mark" style="background:${color}"></i>${escapeReportText(row.status)}</span><strong>${escapeReportText(row.total)} (${share.toFixed(1)}%)</strong></div>`;
+  }).join('');
+  return `<div class="report-status"><div class="report-donut" style="background:conic-gradient(${stops.join(',')})"></div><div class="report-legend">${legend}</div></div>`;
+}
+
+function biReportBodyWithCharts(summary) {
+  const kpis = summary?.kpis || {};
+  const status = summary?.status || [];
+  const requested = summary?.materiais_solicitados || [];
+  const released = summary?.materiais_liberados || [];
+  const entities = summary?.entidades || [];
+  const materials = new Map(bulkCatalogRows.materials.map((row) => [String(row.codigo), `${row.codigo} — ${row.descricao || 'Material'}`]));
+  const entityNames = new Map(bulkCatalogRows.entities.map((row) => [String(row.id), formatEntityNameInep(row) || String(row.id)]));
+  const materialLabel = (row) => materials.get(String(row.material_ref)) || String(row.material_ref || 'Material');
+  const entityLabel = (row) => entityNames.get(String(row.entidade_ref)) || String(row.entidade_ref || 'Entidade');
+  const timing = summary?.tempos || {};
+  const ageRows = (summary?.idade_por_status || []).map((row) => `<tr><td>${escapeReportText(row.status)}</td><td>${escapeReportText(formatBiNumber(row.dias, 2))}</td></tr>`).join('');
+  const timingRows = [
+    ['Até finalização', timing.ate_finalizacao_dias],
+    ['Até análise', timing.ate_analise_dias],
+    ['Análise até despacho', timing.analise_ate_despacho_dias],
+    ['Despacho até finalização', timing.despacho_ate_finalizacao_dias],
+    ['Idade do backlog', timing.idade_backlog_dias],
+  ].map(([label, value]) => `<tr><td>${escapeReportText(label)}</td><td>${escapeReportText(formatBiNumber(value, 2))}</td></tr>`).join('');
+  return `<section class="kpis"><div class="kpi">Solicitações<strong>${escapeReportText(kpis.solicitacoes)}</strong></div><div class="kpi">Itens<strong>${escapeReportText(kpis.itens)}</strong></div><div class="kpi">Qtd. solicitada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_solicitada, 2))}</strong></div><div class="kpi">Qtd. liberada<strong>${escapeReportText(formatBiNumber(kpis.quantidade_liberada, 2))}</strong></div></section><div class="report-grid"><section class="report-panel"><h2>Distribuição por status</h2>${biReportStatusChart(status)}</section><section class="report-panel"><h2>Top 10 materiais solicitados</h2>${biReportBars(requested, materialLabel, (value) => formatBiNumber(value, 2))}</section><section class="report-panel"><h2>Top 10 materiais liberados</h2>${biReportBars(released, materialLabel, (value) => formatBiNumber(value, 2))}</section><section class="report-panel"><h2>Top 10 entidades solicitantes</h2>${biReportBars(entities, entityLabel, (value) => formatBiNumber(value, 0))}</section><section class="report-panel"><h2>Idade média por status</h2><table><thead><tr><th>Status</th><th>Dias médios</th></tr></thead><tbody>${ageRows || '<tr><td colspan="2">Sem dados</td></tr>'}</tbody></table></section><section class="report-panel"><h2>Tempos médios do fluxo</h2><table><thead><tr><th>Indicador</th><th>Dias médios</th></tr></thead><tbody>${timingRows}</tbody></table></section></div>`;
+}
+
 function exportBiReport() {
   if (!biSummary) return;
-  const subtitle = `Filtros: ${biDateStart.value || 'início aberto'} a ${biDateEnd.value || 'fim aberto'}`;
-  if (!openPrintReport({ title: 'Relatório BI de solicitações', subtitle, body: biReportBody(biSummary) })) {
+  const subtitle = `Filtro de Período: ${biDateStart.value || 'início aberto'} a ${biDateEnd.value || 'fim aberto'}`;
+  const tags = [
+    ...[...biStatus.selectedOptions].map((option) => `Filtro Status: ${option.textContent}`),
+    ...[...biTipologia.selectedOptions].map((option) => `Filtro Tipologia: ${option.textContent}`),
+    ...[...biMunicipio.selectedOptions].map((option) => `Filtro Município: ${option.textContent}`),
+    ...[...biGre.selectedOptions].map((option) => `Filtro GRE: ${option.textContent}`),
+  ];
+  if (!openPrintReport({ title: 'Relatório BI de solicitações', subtitle, tags, body: biReportBodyWithCharts(biSummary) })) {
     biFeedback.dataset.state = 'error';
     biFeedback.textContent = 'Permita pop-ups para gerar o relatório PDF.';
   }
@@ -2712,6 +2778,22 @@ biFiltersForm.addEventListener('submit', async (event) => {
 biReset.addEventListener('click', async () => {
   biFiltersForm.reset();
   await loadBiSummary();
+});
+
+reportsTrigger.addEventListener('click', () => {
+  if (!biVisible) return;
+  openModal(biSection);
+  reportsTrigger.setAttribute('aria-expanded', 'true');
+  if (!biSummary) void loadBiSummary();
+});
+
+closeBiButton.addEventListener('click', () => {
+  closeModal(biSection);
+});
+
+biSection.addEventListener('close', () => {
+  reportsTrigger.setAttribute('aria-expanded', 'false');
+  if (!reportsTrigger.hidden) reportsTrigger.focus();
 });
 
 biExportPdf.addEventListener('click', exportBiReport);

@@ -47,6 +47,9 @@
           <p class="lead">Acompanhe a demanda, a análise e a liberação de materiais por entidade.</p>
         </div>
         <div class="page-heading-actions">
+          <button class="button button-secondary" type="button" data-reports-trigger hidden disabled aria-expanded="false" aria-controls="bi-reports-modal">
+            Relatórios
+          </button>
           <button class="button button-primary" type="button" data-new-action-trigger hidden disabled aria-expanded="false" aria-controls="new-action-menu">
             Nova Ação
           </button>
@@ -67,16 +70,17 @@
         </div>
       </section>
 
-      <section class="content-card bi-section" data-bi-section hidden aria-labelledby="bi-title">
+      <dialog id="bi-reports-modal" class="content-card bi-section modal-dialog" data-bi-section hidden aria-labelledby="bi-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Inteligência operacional</p>
+            <p class="eyebrow">Relatórios</p>
             <h2 id="bi-title">Indicadores de solicitações</h2>
           </div>
           <div class="form-actions">
             <button class="button button-primary" type="submit" form="bi-filters">Aplicar filtros</button>
             <button class="button button-secondary" type="button" data-bi-reset>Limpar</button>
             <button class="button button-secondary" type="button" data-bi-export-pdf>Exportar BI em PDF</button>
+            <button class="button button-secondary" type="button" data-close-bi>Fechar</button>
           </div>
         </div>
         <form id="bi-filters" class="bi-filters" data-bi-filters>
@@ -97,7 +101,7 @@
           <section class="bi-panel"><h3>Idade média por status</h3><div class="bi-table" data-bi-aging></div></section>
           <section class="bi-panel"><h3>Tempos médios do fluxo</h3><div class="bi-table" data-bi-timing></div></section>
         </div>
-      </section>
+      </dialog>
 
       <section class="notice" data-master-only hidden aria-labelledby="notice-title">
         <div class="notice-icon" aria-hidden="true">i</div>
