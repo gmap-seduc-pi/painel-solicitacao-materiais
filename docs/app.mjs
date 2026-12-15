@@ -1001,7 +1001,7 @@ function renderSolicitationTimeline(solicitation) {
   const statusLabels = {
     TRIAGEM: 'Triagem',
     NOVA: 'Nova',
-    ANALISADA: 'Em análise',
+    ANALISADA: 'Analisada',
     DESPACHADA: 'Despachada',
     FINALIZADA: 'Finalizada',
   };
@@ -1111,7 +1111,7 @@ function renderSolicitationTimelineDetails(detail) {
   const statusLabels = {
     TRIAGEM: 'Triagem',
     NOVA: 'Nova',
-    ANALISADA: 'Em análise',
+    ANALISADA: 'Analisada',
     DESPACHADA: 'Despachada',
     FINALIZADA: 'Finalizada',
   };

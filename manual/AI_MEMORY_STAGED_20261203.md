@@ -611,3 +611,7 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - A área `page-heading-actions` agora exibe skeletons enquanto perfil, permissões, catálogos e filtros do BI são carregados.
 - Os botões `Relatórios` e `Nova Ação` só ficam disponíveis após a conclusão desse carregamento; o estado vale para todos os perfis.
 - Isso impede abrir Relatórios antes da renderização dos filtros de catálogo e das ações disponíveis.
+
+## Ajuste de nomenclatura: timeline (2026-12-15)
+
+- O estágio `ANALISADA` passou a ser exibido como `Analisada` no detalhe da solicitação, substituindo `Em análise`.
