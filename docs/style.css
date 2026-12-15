@@ -62,6 +62,11 @@ a { color: inherit; }
 .page-heading, .section-heading { align-items: flex-end; display: flex; gap: 24px; justify-content: space-between; }
 .page-heading { margin-bottom: 36px; }
 .page-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; position: relative; }
+.page-heading-actions[aria-busy="true"] > button { pointer-events: none; visibility: hidden; }
+.page-actions-skeleton { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.page-actions-skeleton[hidden] { display: none; }
+.skeleton-action { border-radius: 8px; height: 42px; min-height: 42px; width: 118px; }
+.skeleton-action-wide { width: 150px; }
 .action-menu { background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); display: grid; gap: 4px; min-width: 240px; padding: 6px; position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; }
 .action-menu-item { background: transparent; border: 0; border-radius: 7px; color: var(--ink); cursor: pointer; font: inherit; font-size: 0.82rem; padding: 9px 11px; text-align: left; }
 .action-menu-item:hover, .action-menu-item:focus-visible { background: var(--soft); color: var(--brand); }

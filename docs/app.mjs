@@ -100,6 +100,8 @@ const solicitationDetailEditAction = document.querySelector('[data-detail-edit]'
 const solicitationDetailObservation = document.querySelector('[data-detail-observation]');
 const closeSolicitationDetail = document.querySelector('[data-close-solicitation-detail]');
 const exportSolicitationPdfButton = document.querySelector('[data-export-solicitation-pdf]');
+const pageHeadingActions = document.querySelector('[data-page-heading-actions]');
+const pageActionsSkeleton = document.querySelector('[data-page-actions-skeleton]');
 const biSection = document.querySelector('[data-bi-section]');
 const reportsTrigger = document.querySelector('[data-reports-trigger]');
 const closeBiButton = document.querySelector('[data-close-bi]');
@@ -251,6 +253,12 @@ let nextTriageItemNumber = 0;
 
 function setMasterOnlySectionsVisible(visible) {
   for (const section of masterOnlySections) section.hidden = !visible;
+}
+
+function setPageActionsLoading(loading) {
+  pageHeadingActions.setAttribute('aria-busy', String(loading));
+  pageActionsSkeleton.hidden = !loading;
+  if (loading) newActionMenu.hidden = true;
 }
 
 function setBiVisible(visible) {
@@ -2428,6 +2436,7 @@ async function loadLocalProfile(session) {
       setAuthFeedback('Conta autenticada, mas ainda não aprovada neste painel.');
     }
   }
+  setPageActionsLoading(false);
 }
 
 async function openNewSolicitationForm() {
@@ -2615,12 +2624,14 @@ async function renderSession(session) {
     resetTriageCompletion();
     setNewActionMenu(null, false);
     setMasterOnlySectionsVisible(false);
+    setPageActionsLoading(false);
     return;
   }
 
   currentSessionUserId = session.user.id;
   authScreen.hidden = true;
   appShell.hidden = false;
+  setPageActionsLoading(true);
   sessionUser.textContent = session.user.email ?? session.user.id;
   logoutButton.hidden = false;
   logoutButton.disabled = false;
@@ -2630,6 +2641,7 @@ async function renderSession(session) {
   try {
     await loadLocalProfile(session);
   } catch (error) {
+    setPageActionsLoading(false);
     catalogStatus.textContent = 'Falha na leitura do perfil local';
     setAuthFeedback(error.message || 'Não foi possível carregar o perfil local.', true);
   }

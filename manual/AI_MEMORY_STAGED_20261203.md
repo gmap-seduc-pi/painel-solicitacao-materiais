@@ -605,3 +605,9 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 
 - O subtítulo do relatório passou a ser `Filtro de Período`.
 - Status, GRE, Tipologia e Município selecionados são exibidos como tags logo abaixo do período.
+
+## Ajuste de carregamento: ações do cabeçalho (2026-12-15)
+
+- A área `page-heading-actions` agora exibe skeletons enquanto perfil, permissões, catálogos e filtros do BI são carregados.
+- Os botões `Relatórios` e `Nova Ação` só ficam disponíveis após a conclusão desse carregamento; o estado vale para todos os perfis.
+- Isso impede abrir Relatórios antes da renderização dos filtros de catálogo e das ações disponíveis.
