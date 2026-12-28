@@ -82,6 +82,14 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .button-primary { background: var(--brand); color: #fff; opacity: 0.48; }
 .button-primary:not(:disabled) { opacity: 1; }
 .button-secondary { background: var(--soft); color: var(--brand); }
+.button-confirmation { background: var(--ok); color: #fff; opacity: 0.48; }
+.button-confirmation:not(:disabled) { opacity: 1; }
+.button-danger { background: var(--red); color: #fff; opacity: 0.86; }
+.button-danger:not(:disabled) { opacity: 1; }
+.button:focus-visible { outline: 3px solid rgba(3, 78, 162, 0.28); outline-offset: 2px; }
+.dialog-header-actions .button-confirmation, .dialog-header-actions .button-primary { order: 1; }
+.dialog-header-actions .button-secondary { order: 2; }
+.dialog-header-actions .button-danger { order: 3; }
 
 .notice, .content-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 .notice { align-items: flex-start; display: flex; gap: 16px; margin-bottom: 48px; padding: 22px 24px; }
@@ -249,6 +257,9 @@ h3 { font-size: 1rem; margin-top: 14px; }
 .modal-dialog { border: 1px solid var(--line); margin: auto; max-height: calc(100dvh - 32px); max-width: calc(100vw - 32px); overflow: auto; padding: 28px; width: min(1180px, calc(100vw - 32px)); }
 .modal-dialog.request-form-card { width: min(1120px, calc(100vw - 32px)); }
 .modal-dialog.request-detail-card { width: min(1240px, calc(100vw - 32px)); }
+.confirmation-dialog { width: min(560px, calc(100vw - 32px)); }
+.confirmation-dialog p { color: var(--muted); margin: 12px 0 20px; }
+.confirmation-actions { justify-content: flex-end; }
 .modal-dialog::backdrop { background: rgba(35, 31, 32, 0.48); backdrop-filter: blur(2px); }
 .modal-dialog[open] { animation: modal-enter 180ms ease-out; }
 @keyframes modal-enter {

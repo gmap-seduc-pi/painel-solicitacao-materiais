@@ -105,6 +105,10 @@ const pageActionsSkeleton = document.querySelector('[data-page-actions-skeleton]
 const biSection = document.querySelector('[data-bi-section]');
 const reportsTrigger = document.querySelector('[data-reports-trigger]');
 const closeBiButton = document.querySelector('[data-close-bi]');
+const confirmationDialog = document.querySelector('[data-confirmation-dialog]');
+const confirmationMessage = document.querySelector('[data-confirmation-message]');
+const confirmationAccept = document.querySelector('[data-confirmation-accept]');
+const confirmationCancel = document.querySelector('[data-confirmation-cancel]');
 const biFiltersForm = document.querySelector('[data-bi-filters]');
 const biDateStart = document.querySelector('[data-bi-date-start]');
 const biDateEnd = document.querySelector('[data-bi-date-end]');
@@ -653,7 +657,9 @@ function createRoleSelect(profile) {
 
 function createAdminButton(label, action, userId, disabled = false) {
   const button = document.createElement('button');
-  button.className = 'button button-secondary';
+  const danger = ['reject', 'block'].includes(action);
+  const confirmation = ['approve', 'unblock'].includes(action);
+  button.className = `button ${danger ? 'button-danger' : confirmation ? 'button-confirmation' : 'button-secondary'}`;
   button.type = 'button';
   button.textContent = label;
   button.dataset.profileAction = action;
@@ -987,6 +993,25 @@ function closeModal(modal) {
   modal.hidden = true;
   if (typeof modal.close === 'function' && wasOpen) modal.close();
   else modal.removeAttribute('open');
+}
+
+let confirmationResolver = null;
+
+function resolveConfirmation(confirmed) {
+  const resolver = confirmationResolver;
+  confirmationResolver = null;
+  closeModal(confirmationDialog);
+  resolver?.(confirmed);
+}
+
+function requestConfirmation({ message, confirmLabel = 'Confirmar' } = {}) {
+  if (confirmationResolver) resolveConfirmation(false);
+  confirmationMessage.textContent = message || 'Tem certeza que deseja realizar esta ação?';
+  confirmationAccept.textContent = confirmLabel;
+  openModal(confirmationDialog);
+  return new Promise((resolve) => {
+    confirmationResolver = resolve;
+  });
 }
 
 function setNewSolicitationLoading(loading) {
@@ -2488,7 +2513,11 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest('[data-new-action-trigger], [data-new-action-menu]')) closeNewActionMenu();
 });
 
-cancelNewSolicitationButton.addEventListener('click', () => {
+cancelNewSolicitationButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   const wasEditing = Boolean(editingSolicitation);
   closeNewSolicitationForm();
   if (wasEditing) solicitationDetailEditAction.focus();
@@ -2499,27 +2528,47 @@ newTriageTrigger.addEventListener('click', () => {
   void openNewTriageForm();
 });
 
-cancelNewTriageButton.addEventListener('click', () => {
+cancelNewTriageButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar a nova triagem? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   closeNewTriageForm();
   newTriageTrigger.focus();
 });
 
-cancelBulkTriageButton.addEventListener('click', () => {
+cancelBulkTriageButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar as triagens em lote? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   resetBulkTriage();
   newActionTrigger.focus();
 });
 
-cancelBulkSolicitationButton.addEventListener('click', () => {
+cancelBulkSolicitationButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar as solicitações em lote? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   resetBulkSolicitation();
   newActionTrigger.focus();
 });
 
-cancelBulkApprovalButton.addEventListener('click', () => {
+cancelBulkApprovalButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar as liberações em lote? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   resetBulkApproval();
   newActionTrigger.focus();
 });
 
-cancelBulkDelegationButton.addEventListener('click', () => {
+cancelBulkDelegationButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar as delegações em lote? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   resetBulkDelegation();
   newActionTrigger.focus();
 });
@@ -2729,6 +2778,16 @@ profileAdminRows.addEventListener('click', async (event) => {
   const row = button.closest('tr');
   const userId = button.dataset.userId;
   const perfil = row.querySelector('[data-role]')?.value;
+  const profileActionLabels = {
+    approve: 'aprovar este usuário',
+    reject: 'recusar este usuário',
+    block: 'bloquear este usuário',
+    unblock: 'desbloquear este usuário',
+  };
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja ${profileActionLabels[button.dataset.profileAction] || 'alterar este perfil'}?`,
+    confirmLabel: button.textContent.trim(),
+  })) return;
   button.disabled = true;
   setAdminFeedback('Salvando decisão…');
 
@@ -2808,6 +2867,12 @@ biSection.addEventListener('close', () => {
   if (!reportsTrigger.hidden) reportsTrigger.focus();
 });
 
+confirmationAccept.addEventListener('click', () => resolveConfirmation(true));
+confirmationCancel.addEventListener('click', () => resolveConfirmation(false));
+confirmationDialog.addEventListener('close', () => {
+  if (confirmationResolver) resolveConfirmation(false);
+});
+
 biExportPdf.addEventListener('click', exportBiReport);
 exportSolicitationPdfButton.addEventListener('click', exportSolicitationReport);
 
@@ -2867,6 +2932,15 @@ async function executeSolicitationAction(action) {
     ? currentSolicitationDetail.itens
     : [];
   if (!solicitation?.id) return;
+  const actionLabels = {
+    approve: 'realizar a liberação',
+    dispatch: 'despachar',
+    finalize: 'finalizar',
+  };
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja ${actionLabels[action] || 'executar esta ação'} a solicitação ${solicitation.id}?`,
+    confirmLabel: action === 'approve' ? 'Realizar liberação' : action === 'dispatch' ? 'Despachar' : 'Finalizar',
+  })) return;
 
   const buttons = solicitationDetailActions.querySelectorAll('[data-detail-action]');
   for (const button of buttons) button.disabled = true;
@@ -2957,7 +3031,11 @@ closeTimelineDetailButton.addEventListener('click', () => {
   closeModal(timelineDetail);
 });
 
-cancelTriageCompletionButton.addEventListener('click', () => {
+cancelTriageCompletionButton.addEventListener('click', async () => {
+  if (!await requestConfirmation({
+    message: 'Tem certeza que deseja cancelar a execução da triagem? Os dados não salvos serão perdidos.',
+    confirmLabel: 'Descartar e fechar',
+  })) return;
   resetTriageCompletion();
 });
 
@@ -2982,6 +3060,10 @@ triageCompletionForm.addEventListener('submit', async (event) => {
   const detail = currentTriageCompletion;
   const solicitation = detail?.solicitacao;
   if (!detail || !solicitation?.id || !solicitacoesTriage) return;
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja enviar a solicitação ${solicitation.id} para análise?`,
+    confirmLabel: 'Enviar para análise',
+  })) return;
 
   triageCompletionSubmit.disabled = true;
   triageCompletionFeedback.dataset.state = 'info';
@@ -3070,6 +3152,10 @@ bulkDelegationForm.addEventListener('submit', async (event) => {
     bulkDelegationFeedback.textContent = 'Selecione o usuário N2 de destino.';
     return;
   }
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja delegar ${solicitationIds.length} solicitação(ões) para o usuário selecionado?`,
+    confirmLabel: 'Delegar solicitações',
+  })) return;
   bulkDelegationSubmit.disabled = true;
   bulkDelegationFeedback.dataset.state = 'info';
   bulkDelegationFeedback.textContent = 'Gravando delegações…';
@@ -3097,6 +3183,10 @@ bulkApprovalForm.addEventListener('submit', async (event) => {
     bulkApprovalFeedback.textContent = 'Selecione ao menos uma solicitação.';
     return;
   }
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja realizar a liberação de ${bulkApprovalDetails.size} solicitação(ões)?`,
+    confirmLabel: 'Realizar liberações',
+  })) return;
   bulkApprovalSubmit.disabled = true;
   bulkApprovalFeedback.dataset.state = 'info';
   bulkApprovalFeedback.textContent = 'Validando liberações…';
@@ -3178,6 +3268,10 @@ bulkSolicitationForm.addEventListener('submit', async (event) => {
     return;
   }
 
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja abrir ${entityRefs.length} solicitação(ões) em lote?`,
+    confirmLabel: 'Abrir solicitações',
+  })) return;
   bulkSolicitationSubmit.disabled = true;
   bulkSolicitationFeedback.dataset.state = 'info';
   bulkSolicitationFeedback.textContent = 'Validando e abrindo solicitações…';
@@ -3242,6 +3336,15 @@ bulkTriageForm.addEventListener('submit', async (event) => {
   if (!solicitacoesTriage) return;
   const entityRefs = [...bulkTriageEntities.selectedOptions].map((option) => option.value);
   const materialRefs = [...bulkTriageMaterials.selectedOptions].map((option) => option.value);
+  if (!entityRefs.length || !materialRefs.length) {
+    bulkTriageFeedback.dataset.state = 'error';
+    bulkTriageFeedback.textContent = 'Selecione ao menos uma Entidade e um Material.';
+    return;
+  }
+  if (!await requestConfirmation({
+    message: `Tem certeza que deseja abrir ${entityRefs.length} triagem(ns) em lote?`,
+    confirmLabel: 'Abrir triagens',
+  })) return;
   bulkTriageSubmit.disabled = true;
   bulkTriageFeedback.dataset.state = 'info';
   bulkTriageFeedback.textContent = 'Abrindo triagens…';
@@ -3279,6 +3382,10 @@ newTriageForm.addEventListener('submit', async (event) => {
     if (!itemRefs.length || itemRefs.some((value) => !value)) {
       throw new Error('Selecione um Material válido para cada item da triagem.');
     }
+    if (!await requestConfirmation({
+      message: `Tem certeza que deseja abrir uma nova triagem para a entidade selecionada com ${itemRefs.length} material(is)?`,
+      confirmLabel: 'Abrir triagem',
+    })) return;
     if (!await catalogGateway.getEntity(entidadeRef)) {
       throw new Error('A Entidade não foi encontrada no cadastro canônico.');
     }
@@ -3319,6 +3426,12 @@ newSolicitationForm.addEventListener('submit', async (event) => {
   let persisted = false;
   let proofsAttached = false;
   try {
+    if (!await requestConfirmation({
+      message: isEditing
+        ? `Tem certeza que deseja confirmar a edição da solicitação ${solicitationBeingEdited.id}?`
+        : 'Tem certeza que deseja abrir esta nova solicitação?',
+      confirmLabel: isEditing ? 'Confirmar edição' : 'Abrir solicitação',
+    })) return;
     setNewSolicitationLoading(true);
     if (typeof globalThis.crypto?.randomUUID !== 'function') {
       throw new Error('O navegador não oferece UUID seguro para o upload.');

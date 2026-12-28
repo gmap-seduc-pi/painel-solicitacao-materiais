@@ -35,7 +35,7 @@
       </a>
       <div class="session-actions">
         <span class="session-user" data-session-user></span>
-        <button class="button button-secondary" type="button" data-logout hidden>Sair</button>
+        <button class="button button-danger" type="button" data-logout hidden>Sair</button>
       </div>
     </header>
 
@@ -51,7 +51,7 @@
             <span class="skeleton skeleton-action"></span>
             <span class="skeleton skeleton-action skeleton-action-wide"></span>
           </div>
-          <button class="button button-secondary" type="button" data-reports-trigger hidden disabled aria-expanded="false" aria-controls="bi-reports-modal">
+          <button class="button button-primary" type="button" data-reports-trigger hidden disabled aria-expanded="false" aria-controls="bi-reports-modal">
             Relatórios
           </button>
           <button class="button button-primary" type="button" data-new-action-trigger hidden disabled aria-expanded="false" aria-controls="new-action-menu">
@@ -84,7 +84,7 @@
             <button class="button button-primary" type="submit" form="bi-filters">Aplicar filtros</button>
             <button class="button button-secondary" type="button" data-bi-reset>Limpar</button>
             <button class="button button-secondary" type="button" data-bi-export-pdf>Exportar BI em PDF</button>
-            <button class="button button-secondary" type="button" data-close-bi>Fechar</button>
+            <button class="button button-danger" type="button" data-close-bi>Fechar</button>
           </div>
         </div>
         <form id="bi-filters" class="bi-filters" data-bi-filters>
@@ -104,6 +104,20 @@
           <section class="bi-panel"><h3>Top 10 entidades solicitantes</h3><div class="bi-bars" data-bi-entities-chart></div></section>
           <section class="bi-panel"><h3>Idade média por status</h3><div class="bi-table" data-bi-aging></div></section>
           <section class="bi-panel"><h3>Tempos médios do fluxo</h3><div class="bi-table" data-bi-timing></div></section>
+        </div>
+      </dialog>
+
+      <dialog class="content-card confirmation-dialog modal-dialog" data-confirmation-dialog hidden aria-labelledby="confirmation-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Confirmação</p>
+            <h2 id="confirmation-title">Confirmar ação</h2>
+          </div>
+        </div>
+        <p data-confirmation-message></p>
+        <div class="form-actions confirmation-actions">
+          <button class="button button-danger" type="button" data-confirmation-cancel>Não, voltar</button>
+          <button class="button button-confirmation" type="button" data-confirmation-accept>Confirmar</button>
         </div>
       </dialog>
 
@@ -220,10 +234,10 @@
             <h2 id="solicitation-detail-title">Solicitação</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-detail-edit hidden>Editar solicitação</button>
+            <button class="button button-primary" type="button" data-detail-edit hidden>Editar solicitação</button>
             <button class="button button-secondary" type="button" data-export-solicitation-pdf>Exportar PDF</button>
             <button class="button button-primary" type="button" data-detail-action="complete-triage" hidden>Executar triagem</button>
-            <button class="button button-secondary" type="button" data-close-solicitation-detail>Fechar detalhe</button>
+            <button class="button button-danger" type="button" data-close-solicitation-detail>Fechar detalhe</button>
           </div>
         </div>
         <p class="form-feedback" data-detail-feedback></p>
@@ -277,9 +291,9 @@
             <textarea data-detail-observation rows="2" placeholder="Opcional"></textarea>
           </label>
           <div class="form-actions">
-            <button class="button button-primary" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
-            <button class="button button-primary" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
-            <button class="button button-primary" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
+            <button class="button button-confirmation" type="button" data-detail-action="approve" hidden>Realizar liberação</button>
+            <button class="button button-confirmation" type="button" data-detail-action="dispatch" hidden>Despachar solicitação</button>
+            <button class="button button-confirmation" type="button" data-detail-action="finalize" hidden>Finalizar solicitação</button>
           </div>
         </div>
       </dialog>
@@ -290,7 +304,7 @@
             <p class="eyebrow">Análise da prova visual</p>
             <h2 id="proof-zoom-title">Prova visual em destaque</h2>
           </div>
-          <button class="button button-secondary" type="button" data-close-proof-zoom>Fechar</button>
+            <button class="button button-danger" type="button" data-close-proof-zoom>Fechar</button>
         </div>
         <figure class="proof-zoom-figure">
           <img class="proof-zoom-image" data-proof-zoom-image alt="" hidden />
@@ -309,7 +323,7 @@
             <p class="eyebrow">Histórico</p>
             <h2 id="timeline-detail-title">Detalhes da timeline</h2>
           </div>
-          <button class="button button-secondary" type="button" data-close-timeline-detail>Fechar</button>
+          <button class="button button-danger" type="button" data-close-timeline-detail>Fechar</button>
         </div>
         <div class="timeline-detail-list" data-timeline-detail-list></div>
       </dialog>
@@ -321,8 +335,8 @@
             <h2 id="bulk-triage-title">Novas triagens em lote</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-bulk-triage>Cancelar</button>
-            <button class="button button-primary" type="submit" form="bulk-triage-form" data-bulk-triage-submit>Abrir triagens</button>
+            <button class="button button-danger" type="button" data-cancel-bulk-triage>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="bulk-triage-form" data-bulk-triage-submit>Abrir triagens</button>
           </div>
         </div>
         <form id="bulk-triage-form" class="request-form bulk-action-form" data-bulk-triage-form>
@@ -356,8 +370,8 @@
             <h2 id="bulk-solicitation-title">Novas solicitações em lote</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-bulk-solicitation>Cancelar</button>
-            <button class="button button-primary" type="submit" form="bulk-solicitation-form" data-bulk-solicitation-submit>Abrir solicitações</button>
+            <button class="button button-danger" type="button" data-cancel-bulk-solicitation>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="bulk-solicitation-form" data-bulk-solicitation-submit>Abrir solicitações</button>
           </div>
         </div>
         <form id="bulk-solicitation-form" class="request-form bulk-action-form" data-bulk-solicitation-form>
@@ -405,8 +419,8 @@
             <h2 id="bulk-approval-title">Realizar liberações em lote</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-bulk-approval>Cancelar</button>
-            <button class="button button-primary" type="submit" form="bulk-approval-form" data-bulk-approval-submit>Realizar liberações</button>
+            <button class="button button-danger" type="button" data-cancel-bulk-approval>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="bulk-approval-form" data-bulk-approval-submit>Realizar liberações</button>
           </div>
         </div>
         <form id="bulk-approval-form" class="request-form bulk-action-form" data-bulk-approval-form>
@@ -433,8 +447,8 @@
             <h2 id="bulk-delegation-title">Delegar solicitações</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-bulk-delegation>Cancelar</button>
-            <button class="button button-primary" type="submit" form="bulk-delegation-form" data-bulk-delegation-submit>Delegar solicitações</button>
+            <button class="button button-danger" type="button" data-cancel-bulk-delegation>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="bulk-delegation-form" data-bulk-delegation-submit>Delegar solicitações</button>
           </div>
         </div>
         <form id="bulk-delegation-form" class="request-form bulk-action-form" data-bulk-delegation-form>
@@ -457,8 +471,8 @@
             <h2 id="new-triage-title">Nova triagem</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-new-triage>Cancelar</button>
-            <button class="button button-primary" type="submit" form="new-triage-form" data-new-triage-submit>Abrir triagem</button>
+            <button class="button button-danger" type="button" data-cancel-new-triage>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="new-triage-form" data-new-triage-submit>Abrir triagem</button>
           </div>
         </div>
         <form id="new-triage-form" class="request-form triage-form" data-new-triage-form>
@@ -480,7 +494,7 @@
             <div class="solicitation-items" data-triage-items></div>
             <template data-triage-item-template>
               <fieldset class="solicitation-item" data-triage-item>
-                <legend><span data-triage-item-title>Material</span><button class="button button-secondary item-remove" type="button" data-remove-triage-item>Remover</button></legend>
+                <legend><span data-triage-item-title>Material</span><button class="button button-danger item-remove" type="button" data-remove-triage-item>Remover</button></legend>
                 <label> Material
                   <input data-triage-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />
                   <input type="hidden" data-triage-material-ref />
@@ -500,8 +514,8 @@
             <h2 id="triage-completion-title">Executar triagem</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-primary" type="submit" form="triage-completion-form" data-triage-completion-submit>Enviar para análise</button>
-            <button class="button button-secondary" type="button" data-cancel-triage-completion>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="triage-completion-form" data-triage-completion-submit>Enviar para análise</button>
+            <button class="button button-danger" type="button" data-cancel-triage-completion>Cancelar</button>
           </div>
         </div>
         <form id="triage-completion-form" class="request-form triage-completion-form" data-triage-completion-form>
@@ -526,8 +540,8 @@
             <h2 id="new-solicitation-title" data-new-solicitation-title>Nova solicitação</h2>
           </div>
           <div class="form-actions dialog-header-actions">
-            <button class="button button-secondary" type="button" data-cancel-new-solicitation>Cancelar</button>
-            <button class="button button-primary" type="submit" form="new-solicitation-form" data-new-solicitation-submit>Abrir solicitação</button>
+            <button class="button button-danger" type="button" data-cancel-new-solicitation>Cancelar</button>
+            <button class="button button-confirmation" type="submit" form="new-solicitation-form" data-new-solicitation-submit>Abrir solicitação</button>
           </div>
         </div>
         <div class="panel-loading-skeleton" data-new-solicitation-loading hidden aria-hidden="true">
@@ -566,7 +580,7 @@
             <div class="solicitation-items" data-solicitation-items></div>
             <template data-solicitation-item-template>
               <fieldset class="solicitation-item new-solicitation-item" data-solicitation-item>
-                <legend><span data-item-title>Item</span><button class="button button-secondary item-remove" type="button" data-remove-solicitation-item>Remover</button></legend>
+                <legend><span data-item-title>Item</span><button class="button button-danger item-remove" type="button" data-remove-solicitation-item>Remover</button></legend>
                 <div class="item-fields">
                   <label class="item-material-field"> Material
                     <input data-item-material-search autocomplete="off" list="material-options" required placeholder="Digite para buscar um material" />

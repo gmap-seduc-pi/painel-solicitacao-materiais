@@ -612,6 +612,13 @@ Removida a tag visual `environment-badge` do cabeçalho do painel.
 - Os botões `Relatórios` e `Nova Ação` só ficam disponíveis após a conclusão desse carregamento; o estado vale para todos os perfis.
 - Isso impede abrir Relatórios antes da renderização dos filtros de catálogo e das ações disponíveis.
 
+## Incremento de UX/UI: hierarquia e confirmação de ações (2026-12-28)
+
+- A convenção visual passou a separar botões principais azuis, auxiliares em azul-claro, confirmações em verde e rejeições/cancelamentos em vermelho.
+- Ações que alteram dados agora solicitam confirmação dinâmica antes da persistência, incluindo abertura, edição, liberação, despacho, finalização, triagem, delegação e administração de perfis.
+- Cancelamentos de formulários com dados de operação solicitam confirmação de descarte; fechamentos sem alteração pendente continuam diretos.
+- O modal de confirmação é reutilizável e aplica-se a qualquer Role autorizada para a ação.
+
 ## Ajuste de nomenclatura: timeline (2026-12-15)
 
 - O estágio `ANALISADA` passou a ser exibido como `Analisada` no detalhe da solicitação, substituindo `Em análise`.
